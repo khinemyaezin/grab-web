@@ -57,6 +57,9 @@ describe("useSessionOperations", () => {
 
     mockIdentityService = {
       getProfile: vi.fn().mockResolvedValue(sampleProfile),
+      listAccessContexts: vi.fn().mockResolvedValue([]),
+      selectContext: vi.fn().mockResolvedValue(undefined),
+      switchContext: vi.fn().mockResolvedValue(undefined),
       login: vi.fn().mockResolvedValue(undefined),
       logout: vi.fn().mockResolvedValue(undefined),
     };
@@ -221,6 +224,67 @@ describe("useSessionOperations", () => {
       expect(publishSnapshot).not.toHaveBeenCalled();
       expect(onSessionCleared).not.toHaveBeenCalled();
       expect(mockEvents.emit).not.toHaveBeenCalledWith("auth:logout:v1", {});
+    });
+  });
+
+  describe("context switching operations", () => {
+    it("delegates listAccessContexts, selectContext, and switchContext to authService", async () => {
+      const contexts = [
+        {
+          assignmentId: "asg-1",
+          roleCodes: ["OWNER"],
+          scopeKey: "merchant",
+          scopeId: "m-1",
+          title: "Store A",
+          selectHref: "/api/v1/identity/session/contexts/asg-1/select",
+        },
+      ];
+      vi.mocked(mockIdentityService.listAccessContexts).mockResolvedValueOnce(contexts);
+
+      const { result } = renderHook(() =>
+        useSessionOperations({
+          authService: mockIdentityService,
+          publishSnapshot,
+          snapshotRef,
+          onSessionCleared,
+          events: mockEvents,
+        }),
+      );
+
+      let loaded;
+      await act(async () => {
+        loaded = await result.current.listAccessContexts();
+        await result.current.selectContext("/api/v1/identity/session/contexts/asg-1/select");
+        await result.current.switchContext();
+      });
+
+      expect(loaded).toEqual(contexts);
+      expect(mockIdentityService.selectContext).toHaveBeenCalledWith(
+        "/api/v1/identity/session/contexts/asg-1/select",
+      );
+      expect(mockIdentityService.switchContext).toHaveBeenCalledTimes(1);
+    });
+
+    it("throws if authService is unavailable", async () => {
+      const { result } = renderHook(() =>
+        useSessionOperations({
+          authService: null,
+          publishSnapshot,
+          snapshotRef,
+          onSessionCleared,
+          events: mockEvents,
+        }),
+      );
+
+      await expect(result.current.listAccessContexts()).rejects.toThrow(
+        "Identity module link is not available",
+      );
+      await expect(result.current.selectContext("/select")).rejects.toThrow(
+        "Identity module link is not available",
+      );
+      await expect(result.current.switchContext()).rejects.toThrow(
+        "Identity module link is not available",
+      );
     });
   });
 

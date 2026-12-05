@@ -1,18 +1,55 @@
 import type { HateoasLink } from "../hateoas.js";
 import type {
+  AccessContextOption,
   IdentityProfile,
   IdentityService,
   PlatformApiClient,
 } from "@khinemyaezin/seller-contracts";
-import type { IdentityLinks, RawIdentityProfile } from "./types.js";
+import type { IdentityLinks, RawAccessContextCollection, RawIdentityProfile } from "./types.js";
 import { identityLinkDiscovery } from "./link-discovery.js";
+import { SellerApiLinks } from "../hateoas/api-links.js";
+import { resolveLink } from "../hateoas/link-resolver.js";
 import { isApiError } from "../client.js";
+
+function resolveFormAction(href: string): string {
+  return window.location?.href ? new URL(href, window.location.href).toString() : href;
+}
+
+async function submitCsrfFormPost(
+  api: PlatformApiClient,
+  csrfLink: HateoasLink,
+  actionHref: string,
+): Promise<void> {
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    throw new Error("Form navigation requires a browser window");
+  }
+
+  const csrf = await api.followLink<{ parameterName?: string; token?: string }>(csrfLink, "GET");
+  if (!csrf?.parameterName || !csrf?.token) {
+    throw new Error("CSRF endpoint returned an invalid token response");
+  }
+
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = resolveFormAction(actionHref);
+  form.hidden = true;
+
+  const input = document.createElement("input");
+  input.type = "hidden";
+  input.name = csrf.parameterName;
+  input.value = csrf.token;
+  form.append(input);
+
+  document.body.append(form);
+  form.submit();
+}
 
 export function createIdentityService(
   api: PlatformApiClient,
   entryLink: HateoasLink,
 ): IdentityService {
   let discoveryPromise: Promise<IdentityLinks> | null = null;
+  let profileLinks: Pick<IdentityLinks, "listAccessContext" | "switchContext"> = {};
 
   function ensureDiscovery(): Promise<IdentityLinks> {
     if (!discoveryPromise) {
@@ -24,24 +61,85 @@ export function createIdentityService(
     return discoveryPromise;
   }
 
+  async function fetchProfile(root: IdentityLinks): Promise<IdentityProfile> {
+    if (!root.getProfile) {
+      throw new Error("Identity root does not expose a 'get-profile' link");
+    }
+    const res = await api.followLink<RawIdentityProfile>(root.getProfile, "GET");
+    profileLinks = {
+      listAccessContext: resolveLink(res._links, SellerApiLinks.session.listAccessContexts),
+      switchContext: resolveLink(res._links, SellerApiLinks.session.switchContext),
+    };
+    return {
+      id: res.id,
+      email: res.email,
+      name: res.name || res.email?.split("@")[0] || "",
+      avatar: res.avatar || undefined,
+      createdAt: res.createdAt,
+      roles: res.roles || [],
+      permissions: res.permissions || [],
+      accessContexts: [...(res.accessContexts || [])],
+      currentAccessContext: res.currentAccessContext,
+      contextSelectionRequired: res.contextSelectionRequired ?? !res.currentAccessContext,
+    };
+  }
+
   return {
     async getProfile(): Promise<IdentityProfile> {
       const root = await ensureDiscovery();
-      if (!root.getProfile) {
-        throw new Error("Identity root does not expose a 'get-profile' link");
+      return fetchProfile(root);
+    },
+
+    async listAccessContexts(): Promise<AccessContextOption[]> {
+      const root = await ensureDiscovery();
+      let listLink = profileLinks.listAccessContext ?? root.listAccessContext;
+      if (!listLink && root.getProfile) {
+        await fetchProfile(root);
+        listLink = profileLinks.listAccessContext;
       }
-      const res = await api.followLink<RawIdentityProfile>(root.getProfile, "GET");
-      return {
-        id: res.id,
-        email: res.email,
-        name: res.name || res.email?.split("@")[0] || "",
-        avatar: res.avatar || undefined,
-        createdAt: res.createdAt,
-        roles: res.roles || [],
-        permissions: res.permissions || [],
-        accessContexts: [...(res.accessContexts || [])],
-        currentAccessContext: res.currentAccessContext,
-      };
+      if (!listLink) {
+        throw new Error("Identity service does not expose a 'list-access-contexts' link");
+      }
+
+      const res = await api.followLink<RawAccessContextCollection>(listLink, "GET");
+      const items = res?._embedded?.accessContextResponseList ?? [];
+      return items.map((item) => ({
+        assignmentId: item.assignmentId,
+        roleCodes: Array.isArray(item.roleCodes) ? [...item.roleCodes] : [],
+        scopeKey: item.scopeKey,
+        scopeId: item.scopeId,
+        expiresAt: item.expiresAt ?? undefined,
+        title: item.title || item.scopeId,
+        subtitle: item.subtitle ?? undefined,
+        selectHref: resolveLink(item._links, SellerApiLinks.session.selectContext)?.href,
+      }));
+    },
+
+    async selectContext(selectHref: string): Promise<void> {
+      if (!selectHref?.trim()) {
+        throw new Error("Context selection requires a valid 'select-context' link");
+      }
+      const root = await ensureDiscovery();
+      if (!root.csrfToken) {
+        throw new Error("Identity root does not expose a 'get-csrf-token' link");
+      }
+      await submitCsrfFormPost(api, root.csrfToken, selectHref);
+    },
+
+    async switchContext(): Promise<void> {
+      const root = await ensureDiscovery();
+      if (!root.csrfToken) {
+        throw new Error("Identity root does not expose a 'get-csrf-token' link");
+      }
+      let switchLink = profileLinks.switchContext ?? root.switchContext;
+      if (!switchLink && root.getProfile) {
+        await fetchProfile(root);
+        switchLink = profileLinks.switchContext;
+      }
+      if (!switchLink?.href) {
+        throw new Error("Identity service does not expose a 'switch-context' link");
+      }
+      await submitCsrfFormPost(api, root.csrfToken, switchLink.href);
     },
 
     async login(): Promise<void> {
@@ -71,10 +169,7 @@ export function createIdentityService(
 
       let logoutUrl: string | undefined;
       try {
-        const res = await api.followLink<{ logoutUrl?: string; url?: string }>(
-          root.logout,
-          "POST",
-        );
+        const res = await api.followLink<{ logoutUrl?: string; url?: string }>(root.logout, "POST");
         logoutUrl = res?.logoutUrl || res?.url;
       } catch (err: unknown) {
         if (isApiError(err)) {
@@ -84,6 +179,13 @@ export function createIdentityService(
           }
           if (!logoutUrl && (err.status === 303 || err.status === 302)) {
             logoutUrl = "/";
+          }
+        } else if (typeof document !== "undefined" && root.csrfToken) {
+          try {
+            await submitCsrfFormPost(api, root.csrfToken, root.logout.href);
+            return;
+          } catch {
+            // Fall back to home navigation below if CSRF retrieval or form submission fails
           }
         }
       }

@@ -7,11 +7,22 @@ export type UserRole = string;
 
 export type AccessContext = {
   assignmentId: string;
-  platformCode: string;
+  platformCode?: string;
   roleCode: string;
   scopeKey: string;
   scopeId: string;
   status: string;
+};
+
+export type AccessContextOption = {
+  assignmentId: string;
+  roleCodes: string[];
+  scopeKey: string;
+  scopeId: string;
+  expiresAt?: string;
+  title: string;
+  subtitle?: string;
+  selectHref?: string;
 };
 
 export type SessionUser = {
@@ -21,6 +32,7 @@ export type SessionUser = {
   avatar?: string;
   accessContexts: AccessContext[];
   currentAccessContext?: AccessContext;
+  contextSelectionRequired?: boolean;
 };
 
 export type User = SessionUser & {
@@ -46,6 +58,8 @@ export interface SessionApi {
   expire(reason?: SessionExpiredReason): void;
   login?(): Promise<void>;
   logout(): Promise<void>;
+  selectContext?(selectHref: string): Promise<void>;
+  switchContext?(): Promise<void>;
 }
 
 export interface SellerPlatform {

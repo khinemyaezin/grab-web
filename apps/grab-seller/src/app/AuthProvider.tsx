@@ -23,7 +23,16 @@ export function AuthProvider({
   const authService = useAuthService(platform.api);
   const { snapshotRef, publishSnapshot, subscribe } = useSessionState();
 
-  const { loadSession, expireSession, refresh, login, logout } = useSessionOperations({
+  const {
+    loadSession,
+    expireSession,
+    refresh,
+    listAccessContexts,
+    selectContext,
+    switchContext,
+    login,
+    logout,
+  } = useSessionOperations({
     authService,
     publishSnapshot,
     snapshotRef,
@@ -39,8 +48,10 @@ export function AuthProvider({
       expire: expireSession,
       login,
       logout,
+      selectContext,
+      switchContext,
     }),
-    [expireSession, login, logout, refresh, snapshotRef, subscribe],
+    [expireSession, login, logout, refresh, selectContext, snapshotRef, subscribe, switchContext],
   );
 
   useLayoutEffect(() => {
@@ -69,8 +80,11 @@ export function AuthProvider({
       login,
       refresh,
       logout,
+      listAccessContexts,
+      selectContext,
+      switchContext,
     }),
-    [login, logout, platform, refresh, snapshot],
+    [listAccessContexts, login, logout, platform, refresh, selectContext, snapshot, switchContext],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

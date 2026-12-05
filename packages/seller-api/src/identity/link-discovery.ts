@@ -13,6 +13,7 @@ export const convertToIdentityLinks = (resp: { _links: HalLinks }): IdentityLink
     logout: resolveLink(resp._links, SellerApiLinks.auth.logout),
     csrfToken: resolveLink(resp._links, SellerApiLinks.auth.csrf),
     listAccessContext: resolveLink(resp._links, SellerApiLinks.session.listAccessContexts),
+    switchContext: resolveLink(resp._links, SellerApiLinks.session.switchContext),
   };
 };
 

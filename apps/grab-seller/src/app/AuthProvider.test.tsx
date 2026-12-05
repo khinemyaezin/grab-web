@@ -14,7 +14,10 @@ import { ShellPlatformProvider } from "./ShellPlatformProvider";
 import { EntryLinkContext } from "./EntryLinkContext";
 
 const mockGetProfile = vi.fn();
-const mockRefreshToken = vi.fn();
+const mockListAccessContexts = vi.fn();
+const mockSelectContext = vi.fn();
+const mockSwitchContext = vi.fn();
+const mockLogin = vi.fn();
 const mockLogout = vi.fn();
 
 vi.mock("@khinemyaezin/seller-api", async (importOriginal) => {
@@ -23,7 +26,10 @@ vi.mock("@khinemyaezin/seller-api", async (importOriginal) => {
     ...actual,
     createIdentityService: vi.fn(() => ({
       getProfile: mockGetProfile,
-      refreshToken: mockRefreshToken,
+      listAccessContexts: mockListAccessContexts,
+      selectContext: mockSelectContext,
+      switchContext: mockSwitchContext,
+      login: mockLogin,
       logout: mockLogout,
     })),
   };
@@ -200,5 +206,30 @@ describe("AuthProvider", () => {
     });
 
     expect(observedAuthSnapshot).toEqual(observedPlatformSnapshot);
+  });
+
+  it("redirects to /contexts when contextSelectionRequired is true and contexts exist", async () => {
+    mockGetProfile.mockResolvedValue({
+      ...sampleProfile,
+      currentAccessContext: undefined,
+      contextSelectionRequired: true,
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/dashboard"]}>
+        <ShellPlatformProvider runtimeConfig={runtimeConfig}>
+          <EntryLinkContext.Provider value={{ identity: { href: "/api/v1/identity" } }}>
+            <AuthProvider>
+              <TestConsumer />
+            </AuthProvider>
+          </EntryLinkContext.Provider>
+        </ShellPlatformProvider>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("status").textContent).toBe("authenticated");
+      expect(screen.getByTestId("pathname").textContent).toBe("/contexts");
+    });
   });
 });

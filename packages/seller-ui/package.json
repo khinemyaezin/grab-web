@@ -32,7 +32,6 @@
     "@base-ui/react": "^1.6.0",
     "@fontsource-variable/inter": "^5.2.8",
     "@hookform/resolvers": "^5.4.0",
-    "@khinemyaezin/seller-api": "workspace:*",
     "@khinemyaezin/seller-contracts": "workspace:*",
     "@radix-ui/react-avatar": "^1.2.0",
     "@radix-ui/react-dialog": "^1.1.17",
@@ -68,6 +67,7 @@
     "react-router": "^7.18.0"
   },
   "devDependencies": {
+    "@khinemyaezin/seller-api": "workspace:*",
     "@testing-library/react": "^16.3.2",
     "@types/lodash": "^4.17.24",
     "@types/react": "^19.2.17",

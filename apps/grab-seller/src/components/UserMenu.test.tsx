@@ -1,25 +1,99 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import type { AccessContextOption, SessionUser } from "@khinemyaezin/seller-contracts";
+import { AuthContext, type AuthContextValue } from "../app/AuthContext";
 import { UserMenu } from "./UserMenu";
-import type { User } from "@khinemyaezin/seller-contracts";
+
+const sampleContexts: AccessContextOption[] = [
+  {
+    assignmentId: "asg-1",
+    roleCodes: ["MERCHANT_OWNER"],
+    scopeKey: "merchant",
+    scopeId: "m-1",
+    title: "Sunrise Bakery",
+    subtitle: "Merchant · Phnom Penh",
+    selectHref: "/api/v1/identity/session/contexts/asg-1/select",
+  },
+  {
+    assignmentId: "asg-2",
+    roleCodes: ["STORE_MANAGER"],
+    scopeKey: "store",
+    scopeId: "s-2",
+    title: "Riverside Cafe",
+    subtitle: "Store · Siem Reap",
+    selectHref: "/api/v1/identity/session/contexts/asg-2/select",
+  },
+];
 
 describe("UserMenu", () => {
-  const mockUser: User = {
+  const mockUser: SessionUser = {
     id: "user-1",
     name: "John Doe",
     email: "john@example.com",
     avatar: "https://avatar.test/pic.png",
-    accessContexts: [],
+    accessContexts: [
+      {
+        assignmentId: "asg-1",
+        roleCode: "MERCHANT_OWNER",
+        scopeKey: "merchant",
+        scopeId: "m-1",
+        status: "ACTIVE",
+      },
+      {
+        assignmentId: "asg-2",
+        roleCode: "STORE_MANAGER",
+        scopeKey: "store",
+        scopeId: "s-2",
+        status: "ACTIVE",
+      },
+    ],
+    currentAccessContext: {
+      assignmentId: "asg-1",
+      roleCode: "MERCHANT_OWNER",
+      scopeKey: "merchant",
+      scopeId: "m-1",
+      status: "ACTIVE",
+    },
   };
 
-  it("renders trigger and displays user details and logout option when opened", () => {
+  it("renders user details, context switcher section, and logout option when opened", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
     const handleLogout = vi.fn();
+    const selectContext = vi.fn().mockResolvedValue(undefined);
+    const authValue: AuthContextValue = {
+      snapshot: {
+        status: "authenticated",
+        user: mockUser,
+        roles: ["MERCHANT_OWNER"],
+        permissions: [],
+      },
+      user: mockUser,
+      roles: ["MERCHANT_OWNER"],
+      permissions: [],
+      isAuthenticated: true,
+      isLoading: false,
+      platform: {} as AuthContextValue["platform"],
+      login: vi.fn(),
+      refresh: vi.fn(),
+      logout: handleLogout,
+      listAccessContexts: vi.fn().mockResolvedValue(sampleContexts),
+      selectContext,
+      switchContext: vi.fn().mockResolvedValue(undefined),
+    };
+
     render(
-      <UserMenu
-        user={mockUser}
-        onLogout={handleLogout}
-        trigger={<button>User Profile</button>}
-      />,
+      <QueryClientProvider client={queryClient}>
+        <AuthContext.Provider value={authValue}>
+          <UserMenu
+            user={mockUser}
+            onLogout={handleLogout}
+            trigger={<button>User Profile</button>}
+          />
+        </AuthContext.Provider>
+      </QueryClientProvider>,
     );
 
     const trigger = screen.getByRole("button", { name: "User Profile" });
@@ -28,6 +102,15 @@ describe("UserMenu", () => {
     fireEvent.pointerDown(trigger);
 
     expect(screen.getByText("john@example.com")).toBeInTheDocument();
+    expect(screen.getByText("Switch context")).toBeInTheDocument();
+
+    const otherContextItem = await screen.findByRole("menuitem", { name: /riverside cafe/i });
+    fireEvent.click(otherContextItem);
+
+    await waitFor(() => {
+      expect(selectContext).toHaveBeenCalledWith("/api/v1/identity/session/contexts/asg-2/select");
+    });
+
     const logoutItem = screen.getByRole("menuitem", { name: /log out/i });
     expect(logoutItem).toBeInTheDocument();
 

@@ -1,7 +1,6 @@
-export interface HateoasLink {
-  href: string;
-  templated?: boolean;
-}
+import type { HateoasLink } from "@khinemyaezin/seller-contracts";
+
+export type { HateoasLink };
 
 export interface HateoasPageMetadata {
   size: number;

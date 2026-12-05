@@ -14,6 +14,13 @@ const isAuthPath = (pathname: string) => {
   );
 };
 
+const isContextSelectionPath = (pathname: string) => {
+  const normalized = pathname.startsWith("/") ? pathname.slice(1) : pathname;
+  return (
+    normalized === routes.contextSelection || normalized.startsWith(`${routes.contextSelection}/`)
+  );
+};
+
 const currentPath = (location: ReturnType<typeof useLocation>) =>
   `${location.pathname}${location.search}${location.hash}`;
 
@@ -80,7 +87,11 @@ export function useSessionEffects({
         if (!location.pathname.startsWith("/onboarding")) {
           navigate("/onboarding", { replace: true });
         }
-      } else if (isAuthPath(location.pathname)) {
+      } else if (snapshot.user.contextSelectionRequired) {
+        if (!isContextSelectionPath(location.pathname)) {
+          navigate(`/${routes.contextSelection}`, { replace: true });
+        }
+      } else if (isAuthPath(location.pathname) || isContextSelectionPath(location.pathname)) {
         navigate("", { replace: true });
       }
     }
@@ -95,6 +106,8 @@ export function useSessionEffects({
 
         if (nonGlobalContexts.length === 0) {
           navigate("/onboarding", { replace: true });
+        } else if (next.user.contextSelectionRequired) {
+          navigate(`/${routes.contextSelection}`, { replace: true });
         } else {
           navigate("", { replace: true });
         }

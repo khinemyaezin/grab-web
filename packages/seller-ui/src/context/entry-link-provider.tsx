@@ -1,5 +1,5 @@
 import { createContext, ReactNode, useContext } from "react";
-import { HateoasLink } from "@khinemyaezin/seller-api";
+import type { HateoasLink } from "@khinemyaezin/seller-contracts";
 
 const ENTRY_LINK_CONTEXT_KEY = Symbol.for("@khinemyaezin/seller-ui/EntryLinkContext");
 

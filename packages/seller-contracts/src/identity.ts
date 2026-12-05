@@ -1,4 +1,4 @@
-import type { AccessContext, User } from "./auth.js";
+import type { AccessContext, AccessContextOption, User } from "./auth.js";
 import type { PlatformLink } from "./api.js";
 
 export type AccessContextSummary = AccessContext;
@@ -9,6 +9,7 @@ export interface IdentityProfile extends User {
   permissions?: string[];
   accessContexts: AccessContextSummary[];
   currentAccessContext?: AccessContextSummary;
+  contextSelectionRequired?: boolean;
 }
 
 export interface RegisterUserResponse {
@@ -29,6 +30,7 @@ export interface ProfileResponse {
   createdAt: string;
   accessContexts: AccessContextResponse[];
   currentAccessContext?: AccessContextResponse;
+  contextSelectionRequired?: boolean;
   _links?: Record<string, PlatformLink>;
 }
 
@@ -43,6 +45,9 @@ export interface UserProfile extends User {
 
 export interface IdentityService {
   getProfile(): Promise<IdentityProfile>;
+  listAccessContexts(): Promise<AccessContextOption[]>;
+  selectContext(selectHref: string): Promise<void>;
+  switchContext(): Promise<void>;
   login(): Promise<void>;
   logout(): Promise<void>;
 }

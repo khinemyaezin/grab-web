@@ -1,4 +1,4 @@
-import type { HateoasLink } from "../hateoas.js";
+import type { HalLinks, HateoasLink } from "../hateoas.js";
 import type { AccessContext } from "@khinemyaezin/seller-contracts";
 
 export interface IdentityLinks {
@@ -9,6 +9,7 @@ export interface IdentityLinks {
   logout?: HateoasLink;
   csrfToken?: HateoasLink;
   listAccessContext?: HateoasLink;
+  switchContext?: HateoasLink;
 }
 
 export interface RawIdentityProfile {
@@ -22,5 +23,24 @@ export interface RawIdentityProfile {
   status?: string;
   accessContexts: AccessContext[];
   currentAccessContext?: AccessContext;
-  _links?: Record<string, unknown>;
+  contextSelectionRequired?: boolean;
+  _links?: HalLinks;
+}
+
+export interface RawAccessContextItem {
+  assignmentId: string;
+  roleCodes?: string[];
+  scopeKey: string;
+  scopeId: string;
+  expiresAt?: string | null;
+  title?: string;
+  subtitle?: string | null;
+  _links?: HalLinks;
+}
+
+export interface RawAccessContextCollection {
+  _embedded?: {
+    accessContextResponseList?: RawAccessContextItem[];
+  };
+  _links?: HalLinks;
 }

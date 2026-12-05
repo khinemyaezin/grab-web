@@ -108,6 +108,7 @@ describe("createIdentityService", () => {
         permissions: ["product:write"],
         accessContexts: sampleRawProfile.accessContexts,
         currentAccessContext: sampleRawProfile.currentAccessContext,
+        contextSelectionRequired: false,
       });
     });
 
@@ -133,6 +134,181 @@ describe("createIdentityService", () => {
       await expect(service.getProfile()).rejects.toThrow(
         "Identity root does not expose a 'get-profile' link",
       );
+    });
+
+    it("derives contextSelectionRequired=true when currentAccessContext is missing", async () => {
+      vi.mocked(identityLinkDiscovery.root).mockResolvedValueOnce(mockIdentityRoot);
+      vi.mocked(mockApi.followLink).mockResolvedValueOnce({
+        ...sampleRawProfile,
+        currentAccessContext: undefined,
+      });
+
+      const service = createIdentityService(mockApi, mockEntryLink);
+      const profile = await service.getProfile();
+
+      expect(profile.contextSelectionRequired).toBe(true);
+    });
+  });
+
+  describe("listAccessContexts", () => {
+    it("fetches and maps _embedded.accessContextResponseList from profile-discovered link", async () => {
+      vi.mocked(identityLinkDiscovery.root).mockResolvedValueOnce(mockIdentityRoot);
+      vi.mocked(mockApi.followLink)
+        .mockResolvedValueOnce({
+          ...sampleRawProfile,
+          _links: {
+            "list-access-contexts": { href: "/api/v1/identity/session/contexts" },
+          },
+        })
+        .mockResolvedValueOnce({
+          _embedded: {
+            accessContextResponseList: [
+              {
+                assignmentId: "asg-1",
+                roleCodes: ["MERCHANT_OWNER"],
+                scopeKey: "merchant",
+                scopeId: "m-123",
+                title: "Acme Coffee",
+                subtitle: "Merchant · Phnom Penh",
+                _links: {
+                  "select-context": {
+                    href: "/api/v1/identity/session/contexts/asg-1/select",
+                  },
+                },
+              },
+            ],
+          },
+        });
+
+      const service = createIdentityService(mockApi, mockEntryLink);
+      const contexts = await service.listAccessContexts();
+
+      expect(mockApi.followLink).toHaveBeenNthCalledWith(
+        2,
+        { href: "/api/v1/identity/session/contexts" },
+        "GET",
+      );
+      expect(contexts).toEqual([
+        {
+          assignmentId: "asg-1",
+          roleCodes: ["MERCHANT_OWNER"],
+          scopeKey: "merchant",
+          scopeId: "m-123",
+          expiresAt: undefined,
+          title: "Acme Coffee",
+          subtitle: "Merchant · Phnom Penh",
+          selectHref: "/api/v1/identity/session/contexts/asg-1/select",
+        },
+      ]);
+    });
+
+    it("returns an empty array when _embedded is omitted", async () => {
+      vi.mocked(identityLinkDiscovery.root).mockResolvedValueOnce({
+        ...mockIdentityRoot,
+        listAccessContext: { href: "/api/v1/identity/session/contexts" },
+      });
+      vi.mocked(mockApi.followLink).mockResolvedValueOnce({});
+
+      const service = createIdentityService(mockApi, mockEntryLink);
+      const contexts = await service.listAccessContexts();
+
+      expect(contexts).toEqual([]);
+    });
+
+    it("throws when neither root nor profile exposes list-access-contexts", async () => {
+      vi.mocked(identityLinkDiscovery.root).mockResolvedValueOnce({});
+      const service = createIdentityService(mockApi, mockEntryLink);
+
+      await expect(service.listAccessContexts()).rejects.toThrow(
+        "Identity service does not expose a 'list-access-contexts' link",
+      );
+    });
+  });
+
+  describe("selectContext", () => {
+    it("fetches CSRF token and submits a hidden POST form to selectHref", async () => {
+      vi.mocked(identityLinkDiscovery.root).mockResolvedValueOnce(mockIdentityRoot);
+      vi.mocked(mockApi.followLink).mockResolvedValueOnce({
+        parameterName: "_csrf",
+        token: "csrf-123",
+      });
+
+      const form = {
+        method: "",
+        action: "",
+        hidden: false,
+        append: vi.fn(),
+        submit: vi.fn(),
+      };
+      const input = { type: "", name: "", value: "" };
+      const documentMock = {
+        createElement: vi.fn((tag: string) => (tag === "form" ? form : input)),
+        body: { append: vi.fn() },
+      };
+      vi.stubGlobal("document", documentMock);
+      vi.stubGlobal("window", { location: { href: "http://localhost:3000/" } });
+
+      const service = createIdentityService(mockApi, mockEntryLink);
+      await service.selectContext("/api/v1/identity/session/contexts/asg-2/select");
+
+      expect(mockApi.followLink).toHaveBeenCalledWith(mockIdentityRoot.csrfToken, "GET");
+      expect(form.method).toBe("POST");
+      expect(form.action).toBe(
+        "http://localhost:3000/api/v1/identity/session/contexts/asg-2/select",
+      );
+      expect(form.hidden).toBe(true);
+      expect(input).toEqual({ type: "hidden", name: "_csrf", value: "csrf-123" });
+      expect(documentMock.body.append).toHaveBeenCalledWith(form);
+      expect(form.submit).toHaveBeenCalledOnce();
+      vi.unstubAllGlobals();
+    });
+
+    it("throws when selectHref is empty", async () => {
+      const service = createIdentityService(mockApi, mockEntryLink);
+      await expect(service.selectContext("   ")).rejects.toThrow(
+        "Context selection requires a valid 'select-context' link",
+      );
+    });
+  });
+
+  describe("switchContext", () => {
+    it("discovers switch-context from profile and submits CSRF-protected POST form", async () => {
+      vi.mocked(identityLinkDiscovery.root).mockResolvedValueOnce(mockIdentityRoot);
+      vi.mocked(mockApi.followLink)
+        .mockResolvedValueOnce({
+          ...sampleRawProfile,
+          _links: {
+            "switch-context": { href: "/api/v1/identity/session/contexts/switch" },
+          },
+        })
+        .mockResolvedValueOnce({
+          parameterName: "_csrf",
+          token: "csrf-456",
+        });
+
+      const form = {
+        method: "",
+        action: "",
+        hidden: false,
+        append: vi.fn(),
+        submit: vi.fn(),
+      };
+      const input = { type: "", name: "", value: "" };
+      const documentMock = {
+        createElement: vi.fn((tag: string) => (tag === "form" ? form : input)),
+        body: { append: vi.fn() },
+      };
+      vi.stubGlobal("document", documentMock);
+      vi.stubGlobal("window", { location: { href: "http://localhost:3000/" } });
+
+      const service = createIdentityService(mockApi, mockEntryLink);
+      await service.switchContext();
+
+      expect(form.method).toBe("POST");
+      expect(form.action).toBe("http://localhost:3000/api/v1/identity/session/contexts/switch");
+      expect(input).toEqual({ type: "hidden", name: "_csrf", value: "csrf-456" });
+      expect(form.submit).toHaveBeenCalledOnce();
+      vi.unstubAllGlobals();
     });
   });
 

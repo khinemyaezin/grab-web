@@ -23,6 +23,7 @@ export const SellerSessionApiLinks = {
   getProfile: relation("get-profile"),
   listAccessContexts: relation("list-access-contexts"),
   selectContext: relation("select-context"),
+  switchContext: relation("switch-context"),
 } as const;
 
 export const SellerMerchantApiLinks = {

@@ -9,6 +9,7 @@ export const profileToSnapshot = (profile: IdentityProfile): SessionSnapshot => 
     avatar: profile.avatar,
     accessContexts: profile.accessContexts,
     currentAccessContext: profile.currentAccessContext,
+    contextSelectionRequired: profile.contextSelectionRequired ?? !profile.currentAccessContext,
   };
   return {
     status: "authenticated",

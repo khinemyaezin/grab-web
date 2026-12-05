@@ -65,4 +65,21 @@ describe("profileToSnapshot", () => {
     expect(snapshot.roles).toEqual(["SELLER", "ADMIN"]);
     expect(snapshot.permissions).toEqual(["catalog:write", "orders:read"]);
   });
+
+  it("propagates contextSelectionRequired and derives true when currentAccessContext is absent", () => {
+    const selectedSnapshot = profileToSnapshot(profile);
+    expect(selectedSnapshot.status).toBe("authenticated");
+    if (selectedSnapshot.status === "authenticated") {
+      expect(selectedSnapshot.user.contextSelectionRequired).toBe(false);
+    }
+
+    const unselectedSnapshot = profileToSnapshot({
+      ...profile,
+      currentAccessContext: undefined,
+    });
+    expect(unselectedSnapshot.status).toBe("authenticated");
+    if (unselectedSnapshot.status === "authenticated") {
+      expect(unselectedSnapshot.user.contextSelectionRequired).toBe(true);
+    }
+  });
 });

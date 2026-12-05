@@ -9,14 +9,12 @@ const __dirname = dirname(__filename);
 const rootDir = resolve(__dirname, "..");
 
 const ALLOWED_REMOTE_SPECIFIERS = new Set([
-  // Route modules
   "grab_seller_account/Routes",
   "grab_seller_account/StorefrontRoutes",
   "grab_seller_product/Routes",
   "grab_seller_inventory/DashboardRoutes",
   "grab_seller_inventory/LocationRoutes",
   "grab_seller_inventory/StockRoutes",
-  // Slot and UI Widgets
   "grab_seller_pricing/PricingCreateWidget",
   "grab_seller_pricing/PricingEditWidget",
   "grab_seller_inventory/ProductInventoryWidget",
@@ -61,8 +59,6 @@ function checkBoundaries() {
   const appFiles = collectSourceFiles(appsDir);
   const packageFiles = collectSourceFiles(packagesDir);
 
-  // Rule 1: Shell Host boundary check
-  // apps/grab-seller/src must not import implementation modules or compiled-types from remotes
   const shellFiles = appFiles.filter((f) => f.includes("/apps/grab-seller/src/"));
   for (const file of shellFiles) {
     const content = readFileSync(file, "utf8");
@@ -95,7 +91,6 @@ function checkBoundaries() {
     }
   }
 
-  // Rule 2: Shared packages must never import from apps or remotes
   for (const file of packageFiles) {
     const content = readFileSync(file, "utf8");
     const relFile = relative(rootDir, file);
@@ -125,7 +120,6 @@ function checkBoundaries() {
     }
   }
 
-  // Rule 3: MFEs must not import other MFEs via relative paths
   for (const file of appFiles) {
     const content = readFileSync(file, "utf8");
     const relFile = relative(rootDir, file);
@@ -150,16 +144,11 @@ function checkBoundaries() {
               });
             }
           }
-        } catch {
-          // Ignore path resolution issues for non-existent files (caught by typecheck)
-        }
+        } catch {}
       }
     }
   }
 
-  // Rule 4: Single Shell SSE Connection Invariant (ADR-003)
-  // Remotes must never import createBackendEventStream or instantiate EventSource.
-  // Shell routes must never instantiate SSE or import legacy stream hooks.
   for (const file of appFiles) {
     const relFile = relative(rootDir, file);
     const content = readFileSync(file, "utf8");
@@ -204,6 +193,21 @@ function checkBoundaries() {
         file: relFile,
         specifier: "createBackendEventStream",
         message: `createBackendEventStream may only be used by EventStreamProvider in the shell host.`,
+      });
+    }
+  }
+
+  // Rule 5: Shared workspace UI package must not declare runtime dependency on @khinemyaezin/seller-api
+  // Otherwise @module-federation/vite falls back to eager local re-exports and splits ApiError across MFEs.
+  const sellerUiPkgPath = join(packagesDir, "seller-ui", "package.json");
+  const sellerUiPkg = JSON.parse(readFileSync(sellerUiPkgPath, "utf8"));
+  for (const field of ["dependencies", "peerDependencies", "optionalDependencies"]) {
+    if (sellerUiPkg[field]?.["@khinemyaezin/seller-api"]) {
+      violations.push({
+        rule: "RULE_5_SHARED_SINGLETON_PEER_ISOLATION",
+        file: "packages/seller-ui/package.json",
+        specifier: `@khinemyaezin/seller-api (${field})`,
+        message: `@khinemyaezin/seller-ui must not declare @khinemyaezin/seller-api in ${field}; move type-only contracts to @khinemyaezin/seller-contracts and keep seller-api in devDependencies if needed for tests.`,
       });
     }
   }
