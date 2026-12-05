@@ -54,8 +54,17 @@ export function ShellPlatformProvider({
       subscribe: (listener) => sessionBridge.current?.subscribe(listener) ?? (() => {}),
       refresh: () => (sessionBridge.current ? sessionBridge.current.refresh() : Promise.resolve()),
       expire: (reason) => sessionBridge.current?.expire(reason),
-      login: () => (sessionBridge.current?.login ? sessionBridge.current.login() : Promise.resolve()),
+      login: () =>
+        sessionBridge.current?.login ? sessionBridge.current.login() : Promise.resolve(),
       logout: () => (sessionBridge.current ? sessionBridge.current.logout() : Promise.resolve()),
+      selectContext: (selectHref) =>
+        sessionBridge.current?.selectContext
+          ? sessionBridge.current.selectContext(selectHref)
+          : Promise.resolve(),
+      switchContext: () =>
+        sessionBridge.current?.switchContext
+          ? sessionBridge.current.switchContext()
+          : Promise.resolve(),
     }),
     [],
   );

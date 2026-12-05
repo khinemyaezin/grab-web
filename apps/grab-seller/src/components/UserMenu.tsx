@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@khinemyaezin/seller-ui/components/dropdown-menu";
 import type { User } from "@khinemyaezin/seller-contracts";
+import { ContextSwitcher } from "./ContextSwitcher";
 
 export type UserMenuProps = {
   user: User;
@@ -30,6 +31,7 @@ export function UserMenu({ user, onLogout, trigger }: UserMenuProps) {
             <UserAvatarDetails avatar={user.avatar} email={user.email} />
           </div>
         </DropdownMenuLabel>
+        <ContextSwitcher />
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={onLogout} variant="destructive">
           <LogOutIcon className="mr-2 size-4" />

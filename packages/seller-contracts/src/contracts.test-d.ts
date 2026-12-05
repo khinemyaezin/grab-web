@@ -1,5 +1,7 @@
 import type {
+  AccessContextOption,
   HateoasLink,
+  IdentityService,
   PageInfo,
   PlatformApiClient,
   PlatformLink,
@@ -21,6 +23,12 @@ export type _TestSessionRefresh = Expect<HasProperty<SessionApi, "refresh">>;
 export type _TestSessionLogout = Expect<HasProperty<SessionApi, "logout">>;
 export type _TestSessionGetSnapshot = Expect<HasProperty<SessionApi, "getSnapshot">>;
 export type _TestSessionSubscribe = Expect<HasProperty<SessionApi, "subscribe">>;
+export type _TestSessionSelectContext = Expect<HasProperty<SessionApi, "selectContext">>;
+export type _TestSessionSwitchContext = Expect<HasProperty<SessionApi, "switchContext">>;
+export type _TestIdentityListContexts = Expect<HasProperty<IdentityService, "listAccessContexts">>;
+export type _TestIdentitySelectContext = Expect<HasProperty<IdentityService, "selectContext">>;
+export type _TestIdentitySwitchContext = Expect<HasProperty<IdentityService, "switchContext">>;
+export type _TestAccessContextOptionTitle = Expect<HasProperty<AccessContextOption, "title">>;
 export type _TestPlatformSession = Expect<Equal<SellerPlatform["session"], SessionApi>>;
 export type _TestSnapshotObject = Expect<HasProperty<SessionSnapshot, "status">>;
 

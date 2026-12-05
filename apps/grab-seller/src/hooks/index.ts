@@ -1,4 +1,6 @@
 export { useEntryGet } from "./use-entry";
+export * from "./use-access-contexts";
+export * from "./use-context-switch";
 export * from "./use-auth-service";
 export * from "./use-session-effect";
 export * from "./use-session-operations";

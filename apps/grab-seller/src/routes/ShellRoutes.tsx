@@ -3,6 +3,7 @@ import { routes } from "@khinemyaezin/seller-contracts";
 import { DashboardLayout } from "../components/DashboardLayout";
 import { SimpleLayout } from "../components/SimpleLayout";
 import DashboardPage from "../pages/DashboardPage";
+import ContextSelectionPage from "../pages/ContextSelectionPage";
 import { CatalogRemote } from "./catalog";
 import {
   InventoryDashboardRemote,
@@ -17,6 +18,9 @@ export function ShellRoutes() {
   return (
     <Routes>
       <Route element={<RequireAuth />}>
+        <Route element={<SimpleLayout />}>
+          <Route path={`/${routes.contextSelection}`} element={<ContextSelectionPage />} />
+        </Route>
         <Route path={routes.home} element={<DashboardLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path={`/${routes.products}/*`} element={<CatalogRemote />} />

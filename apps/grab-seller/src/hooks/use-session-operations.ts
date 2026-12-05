@@ -120,6 +120,30 @@ export function useSessionOperations({
     [events, expireSession, authService, publishSnapshot],
   );
 
+  const listAccessContexts = useCallback(async () => {
+    if (!authService) {
+      throw new Error("Identity module link is not available");
+    }
+    return authService.listAccessContexts();
+  }, [authService]);
+
+  const selectContext = useCallback(
+    async (selectHref: string) => {
+      if (!authService) {
+        throw new Error("Identity module link is not available");
+      }
+      await authService.selectContext(selectHref);
+    },
+    [authService],
+  );
+
+  const switchContext = useCallback(async () => {
+    if (!authService) {
+      throw new Error("Identity module link is not available");
+    }
+    await authService.switchContext();
+  }, [authService]);
+
   const login = useCallback(async () => {
     if (!authService) {
       throw new Error("Identity module link is not available");
@@ -138,6 +162,9 @@ export function useSessionOperations({
     loadSession,
     expireSession,
     refresh,
+    listAccessContexts,
+    selectContext,
+    switchContext,
     login,
     logout,
   };

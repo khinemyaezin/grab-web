@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import {
+  type AccessContextOption,
   type SellerPlatform,
   type SessionSnapshot,
   type SessionUser,
@@ -20,6 +21,9 @@ export type AuthContextValue = {
   login: () => Promise<void>;
   refresh: () => Promise<void>;
   logout: () => Promise<void>;
+  listAccessContexts: () => Promise<AccessContextOption[]>;
+  selectContext: (selectHref: string) => Promise<void>;
+  switchContext: () => Promise<void>;
 };
 
 const AUTH_CONTEXT_KEY = Symbol.for("@khinemyaezin/grab-seller/AuthContext");

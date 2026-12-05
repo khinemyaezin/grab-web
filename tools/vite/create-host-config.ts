@@ -101,6 +101,16 @@ export function createHostConfig(options: CreateHostConfigOptions = {}) {
               "X-Platform": "SELLER_PORTAL",
             },
           },
+          "/oauth2": {
+            target: env.VITE_API_URL,
+            changeOrigin: true,
+            xfwd: true,
+          },
+          "/login/oauth2": {
+            target: env.VITE_API_URL,
+            changeOrigin: true,
+            xfwd: true,
+          },
           ...remoteProxies,
           ...(options.server?.proxy ?? {}),
         },
