@@ -144,12 +144,10 @@ function checkBoundaries() {
               });
             }
           }
-        } catch {
-        }
+        } catch {}
       }
     }
   }
-
 
   for (const file of appFiles) {
     const relFile = relative(rootDir, file);
