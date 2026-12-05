@@ -111,8 +111,6 @@ describe("ContextSwitcher", () => {
     });
 
     expect(screen.getByText("Riverside Cafe")).toBeInTheDocument();
-    expect(screen.getByText("Store · Siem Reap")).toBeInTheDocument();
-    expect(screen.getByText("Store Manager")).toBeInTheDocument();
 
     const activeItem = screen.getByRole("menuitem", { name: /sunrise bakery/i });
     expect(activeItem).toHaveAttribute("aria-current", "true");

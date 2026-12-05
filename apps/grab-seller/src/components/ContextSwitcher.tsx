@@ -1,5 +1,4 @@
 import { AlertCircle, Check, ExternalLink, Loader2, RefreshCw } from "lucide-react";
-import { Badge } from "@khinemyaezin/seller-ui/components/badge";
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -9,7 +8,7 @@ import {
 import { Skeleton } from "@khinemyaezin/seller-ui/components/skeleton";
 import { useAuth } from "../app/AuthContext";
 import { useAccessContexts } from "../hooks/use-access-contexts";
-import { formatRoleLabel, useContextSwitch } from "../hooks/use-context-switch";
+import { useContextSwitch } from "../hooks/use-context-switch";
 
 export function ContextSwitcher() {
   const { user } = useAuth();
@@ -89,18 +88,6 @@ export function ContextSwitcher() {
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="truncate font-medium">{option.title}</div>
-                  {option.subtitle && (
-                    <div className="text-muted-foreground truncate text-xs">{option.subtitle}</div>
-                  )}
-                  {option.roleCodes.length > 0 && (
-                    <div className="flex flex-wrap gap-1 pt-0.5">
-                      {option.roleCodes.map((role) => (
-                        <Badge key={role} variant="secondary" className="px-1.5 py-0 text-[10px]">
-                          {formatRoleLabel(role)}
-                        </Badge>
-                      ))}
-                    </div>
-                  )}
                 </div>
                 <div className="mt-0.5 flex size-4 shrink-0 items-center justify-center">
                   {isOptionSwitching ? (
@@ -112,20 +99,6 @@ export function ContextSwitcher() {
               </DropdownMenuItem>
             );
           })
-        )}
-
-        {!isError && contexts.length > 0 && (
-          <DropdownMenuItem
-            disabled={isSwitching}
-            onSelect={(event) => {
-              event.preventDefault();
-              openManualPicker();
-            }}
-            className="text-muted-foreground text-xs"
-          >
-            <ExternalLink className="mr-2 size-3.5" />
-            Open full context picker
-          </DropdownMenuItem>
         )}
       </DropdownMenuGroup>
     </>
