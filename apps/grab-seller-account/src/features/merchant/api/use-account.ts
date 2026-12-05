@@ -41,13 +41,7 @@ export function useC2CApplicationGet(link?: HateoasLink) {
   return useQuery<C2CApplicationStatusResponse, ApiError>({
     queryKey: ["c2c-application", link?.href],
     queryFn: () => api.followLink(link!, "GET"),
-    enabled: !!link,
-    retry: (failureCount, error) => {
-      if (error instanceof ApiError && error.status === 404) {
-        return false;
-      }
-      return failureCount < 2;
-    },
+    enabled: !!link
   });
 }
 
@@ -56,13 +50,7 @@ export function useRetailerApplicationGet(link?: HateoasLink) {
   return useQuery<RetailerApplicationStatusResponse, ApiError>({
     queryKey: ["retailer-application", link?.href],
     queryFn: () => api.followLink(link!, "GET"),
-    enabled: !!link,
-    retry: (failureCount, error) => {
-      if (error instanceof ApiError && error.status === 404) {
-        return false;
-      }
-      return failureCount < 2;
-    },
+    enabled: !!link
   });
 }
 

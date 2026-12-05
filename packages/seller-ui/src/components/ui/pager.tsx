@@ -7,7 +7,7 @@ import {
   PaginationLink,
   PaginationNext,
 } from "./pagination";
-import type { PageInfo } from "@khinemyaezin/seller-api";
+import type { PageInfo } from "@khinemyaezin/seller-contracts";
 
 function generatePagination(currentPage: number, totalPages: number) {
   if (totalPages <= 7) {

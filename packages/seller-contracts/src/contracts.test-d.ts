@@ -1,4 +1,12 @@
-import type { PlatformApiClient, SellerPlatform, SessionApi, SessionSnapshot } from "./index.js";
+import type {
+  HateoasLink,
+  PageInfo,
+  PlatformApiClient,
+  PlatformLink,
+  SellerPlatform,
+  SessionApi,
+  SessionSnapshot,
+} from "./index.js";
 import type { WorkflowUpdatedV1 } from "./events/index.js";
 
 // Pure compile-time type verification utilities
@@ -26,3 +34,10 @@ export type _TestPlatformApiClientFollowLink = Expect<HasProperty<PlatformApiCli
 export type _TestWorkflowUpdatedWorkflowId = Expect<HasProperty<WorkflowUpdatedV1, "workflowId">>;
 export type _TestWorkflowUpdatedStatus = Expect<HasProperty<WorkflowUpdatedV1, "status">>;
 export type _TestWorkflowUpdatedProducerId = Expect<HasProperty<WorkflowUpdatedV1, "producerId">>;
+
+// 4. Link and pagination contracts
+export type _TestHateoasLinkMatchesPlatformLink = Expect<Equal<HateoasLink, PlatformLink>>;
+export type _TestPageInfoNumber = Expect<HasProperty<PageInfo, "number">>;
+export type _TestPageInfoSize = Expect<HasProperty<PageInfo, "size">>;
+export type _TestPageInfoTotalElements = Expect<HasProperty<PageInfo, "totalElements">>;
+export type _TestPageInfoTotalPages = Expect<HasProperty<PageInfo, "totalPages">>;

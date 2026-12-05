@@ -85,6 +85,33 @@ export function createIdentityService(
           if (!logoutUrl && (err.status === 303 || err.status === 302)) {
             logoutUrl = "/";
           }
+        } else if (typeof document !== "undefined" && root.csrfToken) {
+          try {
+            const csrf = await api.followLink<{ parameterName?: string; token?: string }>(
+              root.csrfToken,
+              "GET",
+            );
+            if (csrf?.parameterName && csrf?.token) {
+              const form = document.createElement("form");
+              form.method = "POST";
+              form.action = window.location?.href
+                ? new URL(root.logout.href, window.location.href).toString()
+                : root.logout.href;
+              form.hidden = true;
+
+              const input = document.createElement("input");
+              input.type = "hidden";
+              input.name = csrf.parameterName;
+              input.value = csrf.token;
+              form.append(input);
+
+              document.body.append(form);
+              form.submit();
+              return;
+            }
+          } catch {
+            // Fall back to home navigation below if CSRF retrieval or form submission fails
+          }
         }
       }
 

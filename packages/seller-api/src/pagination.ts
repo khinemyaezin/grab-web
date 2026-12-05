@@ -1,9 +1,6 @@
-export interface PageInfo {
-  number: number;
-  size: number;
-  totalElements: number;
-  totalPages: number;
-}
+import type { PageInfo } from "@khinemyaezin/seller-contracts";
+
+export type { PageInfo };
 
 export interface Pageable {
   page: number;

@@ -10,6 +10,15 @@ export interface PlatformLink {
   templated?: boolean;
 }
 
+export type HateoasLink = PlatformLink;
+
+export interface PageInfo {
+  number: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
 export interface PlatformApiClient {
   get<T>(
     endpoint: string,
