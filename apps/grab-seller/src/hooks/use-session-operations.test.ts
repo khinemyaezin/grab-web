@@ -265,6 +265,40 @@ describe("useSessionOperations", () => {
       expect(mockIdentityService.switchContext).toHaveBeenCalledTimes(1);
     });
 
+    it("deduplicates concurrent switchContext calls", async () => {
+      let resolveSwitch!: () => void;
+      vi.mocked(mockIdentityService.switchContext).mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            resolveSwitch = resolve;
+          }),
+      );
+
+      const { result } = renderHook(() =>
+        useSessionOperations({
+          authService: mockIdentityService,
+          publishSnapshot,
+          snapshotRef,
+          onSessionCleared,
+          events: mockEvents,
+        }),
+      );
+
+      let first!: Promise<void>;
+      let second!: Promise<void>;
+      act(() => {
+        first = result.current.switchContext();
+        second = result.current.switchContext();
+      });
+
+      expect(mockIdentityService.switchContext).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        resolveSwitch();
+        await Promise.all([first, second]);
+      });
+    });
+
     it("throws if authService is unavailable", async () => {
       const { result } = renderHook(() =>
         useSessionOperations({

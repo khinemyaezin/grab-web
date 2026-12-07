@@ -64,6 +64,7 @@ export function AuthProvider({
     snapshot,
     loadSession,
     refresh,
+    switchContext,
     onSessionCleared,
     events,
   });

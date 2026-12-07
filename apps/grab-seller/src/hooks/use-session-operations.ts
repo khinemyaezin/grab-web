@@ -31,6 +31,7 @@ export function useSessionOperations({
 }) {
   const refreshCoordinatorRef = useRef(new RefreshCoordinator());
   const inFlightLoadRef = useRef<Promise<SessionSnapshot> | null>(null);
+  const inFlightSwitchRef = useRef<Promise<void> | null>(null);
 
   const expireSession = useCallback(
     (reason?: SessionExpiredReason) => {
@@ -137,11 +138,16 @@ export function useSessionOperations({
     [authService],
   );
 
-  const switchContext = useCallback(async () => {
+  const switchContext = useCallback(() => {
     if (!authService) {
-      throw new Error("Identity module link is not available");
+      return Promise.reject(new Error("Identity module link is not available"));
     }
-    await authService.switchContext();
+    if (!inFlightSwitchRef.current) {
+      inFlightSwitchRef.current = authService.switchContext().finally(() => {
+        inFlightSwitchRef.current = null;
+      });
+    }
+    return inFlightSwitchRef.current;
   }, [authService]);
 
   const login = useCallback(async () => {
