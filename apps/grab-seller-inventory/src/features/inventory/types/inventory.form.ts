@@ -23,6 +23,8 @@ export type LocationFormValues = {
 
 export type LocationsFilterForm = {
   query?: string;
+  type?: string;
+  active?: boolean;
 };
 
 export type ZoneFormValues = {

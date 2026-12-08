@@ -60,7 +60,8 @@ export function VariationTypeField({
   });
 
   const getFilteredItems = (response: GetVariationTypeResult) => {
-    const data: VariationType[] = response.types.map((t) => ({
+    const rawTypes = response._embedded?.variantTypeResponseList ?? response.types ?? [];
+    const data: VariationType[] = rawTypes.map((t) => ({
       uuid: t.id,
       name: t.name,
       options: [],

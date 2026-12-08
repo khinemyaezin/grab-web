@@ -47,6 +47,7 @@ describe("SellerApiLinks", () => {
 
   it("defines discovery root relations and the standard self relation", () => {
     expect(SellerDiscoveryApiLinks.self).toBe("self");
+    expect(SellerDiscoveryApiLinks.eventStream).toBe("event-stream");
     expect(SellerDiscoveryApiLinks.identityRoot).toBe("get-identity-root");
     expect(SellerDiscoveryApiLinks.merchantRoot).toBe("get-merchant-root");
   });
@@ -60,7 +61,10 @@ describe("SellerApiLinks", () => {
     const canonical = new Set(relationValues());
     const pending = Object.values(PendingSellerApiLinks);
 
-    expect(pending).toContain("event-stream");
+    expect(canonical).toContain("event-stream");
+    expect(canonical).toContain("create-staged-media-upload");
+    expect(canonical).toContain("generate-variation-matrix");
+    expect(canonical).toContain("search-locations");
     expect(pending).toContain("list-variant-price-links");
     expect(pending.some((rel) => canonical.has(rel))).toBe(false);
     expect(SellerAuthApiLinks.csrf).not.toBe("csrf-token");

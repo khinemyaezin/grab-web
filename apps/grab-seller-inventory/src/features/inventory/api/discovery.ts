@@ -11,7 +11,7 @@ export async function fetchInventoryRoot(
 
   return {
     self: resolveLink(response._links, SellerApiLinks.discovery.self),
-    searchLocation: resolveLink(response._links, SellerApiLinks.pending.searchLocations),
+    searchLocation: resolveLink(response._links, SellerApiLinks.facility.searchLocations),
     location: resolveLink(response._links, SellerApiLinks.facility.getLocation),
     createLocation: resolveLink(response._links, SellerApiLinks.facility.createLocation),
     searchInventoryItems: resolveLink(response._links, SellerApiLinks.pending.searchInventoryItems),

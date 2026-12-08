@@ -26,11 +26,45 @@ export const locationService = {
     headers?: Record<string, string>,
   ) => api.followLink<LocationResponse>(link, "GET", undefined, undefined, headers),
 
-  searchLocations: (
+  searchLocations: async (
     api: PlatformApiClient,
     link: HateoasLink,
     filters?: LocationsFilterForm & Pageable,
-  ) => api.followLink<LocationsResponse>(link, "POST", filters),
+  ): Promise<LocationsResponse> => {
+    const params: Record<string, string> = {};
+    if (filters?.query) {
+      params.query = filters.query;
+    }
+    if (filters?.type) {
+      params.type = filters.type;
+    }
+    if (filters?.active !== undefined) {
+      params.active = String(filters.active);
+    }
+    if (filters?.page !== undefined) {
+      params.page = String(filters.page);
+    }
+    if (filters?.size !== undefined) {
+      params.size = String(filters.size);
+    }
+    const response = await api.followLink<LocationsResponse>(
+      link,
+      "GET",
+      undefined,
+      Object.keys(params).length > 0 ? params : undefined,
+    );
+    const locations =
+      response?._embedded?.locationResponseList ??
+      response?._embedded?.facilityLocationResponseList ??
+      [];
+    return {
+      ...response,
+      _embedded: {
+        ...response?._embedded,
+        locationResponseList: locations,
+      },
+    };
+  },
 
   removeLocation: (api: PlatformApiClient, link: HateoasLink, headers?: Record<string, string>) =>
     api.followLink<void>(link, "DELETE", undefined, undefined, headers),
