@@ -208,9 +208,38 @@ describe("AuthProvider", () => {
     expect(observedAuthSnapshot).toEqual(observedPlatformSnapshot);
   });
 
-  it("redirects to /contexts when contextSelectionRequired is true and contexts exist", async () => {
+  it("initiates context selection via switchContext without redirecting to /contexts when contextSelectionRequired is true and contexts exist", async () => {
     mockGetProfile.mockResolvedValue({
       ...sampleProfile,
+      currentAccessContext: undefined,
+      contextSelectionRequired: true,
+    });
+    mockSwitchContext.mockResolvedValue(undefined);
+
+    render(
+      <MemoryRouter initialEntries={["/dashboard"]}>
+        <ShellPlatformProvider runtimeConfig={runtimeConfig}>
+          <EntryLinkContext.Provider value={{ identity: { href: "/api/v1/identity" } }}>
+            <AuthProvider>
+              <TestConsumer />
+            </AuthProvider>
+          </EntryLinkContext.Provider>
+        </ShellPlatformProvider>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("status").textContent).toBe("authenticated");
+      expect(mockSwitchContext).toHaveBeenCalledTimes(1);
+    });
+
+    expect(screen.getByTestId("pathname").textContent).toBe("/dashboard");
+  });
+
+  it("redirects to /onboarding when no non-global access contexts exist", async () => {
+    mockGetProfile.mockResolvedValue({
+      ...sampleProfile,
+      accessContexts: [],
       currentAccessContext: undefined,
       contextSelectionRequired: true,
     });
@@ -229,7 +258,9 @@ describe("AuthProvider", () => {
 
     await waitFor(() => {
       expect(screen.getByTestId("status").textContent).toBe("authenticated");
-      expect(screen.getByTestId("pathname").textContent).toBe("/contexts");
+      expect(screen.getByTestId("pathname").textContent).toBe("/onboarding");
     });
+
+    expect(mockSwitchContext).not.toHaveBeenCalled();
   });
 });

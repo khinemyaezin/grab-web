@@ -8,6 +8,14 @@ x-app-common: &app-common
   restart: unless-stopped
   environment:
     API_UPSTREAM: ${API_UPSTREAM:-host.docker.internal:8080}
+  deploy:
+    resources:
+      limits:
+        cpus: "0.25"
+        memory: 64M
+      reservations:
+        cpus: "0.05"
+        memory: 16M
 
 x-app-build: &app-build
   context: .
@@ -72,6 +80,14 @@ services:
         HEALTHCHECK_PATH: /
     ports:
       - "${SELLER_PORT:-3000}:80"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 128M
+        reservations:
+          cpus: "0.10"
+          memory: 32M
     depends_on:
       grab-seller-account:
         condition: service_started

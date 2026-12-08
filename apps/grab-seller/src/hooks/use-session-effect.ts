@@ -1,6 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { type PlatformEvents, SessionSnapshot, routes } from "@khinemyaezin/seller-contracts";
+import {
+  type PlatformEvents,
+  type SessionSnapshot,
+  type SessionUser,
+  routes,
+} from "@khinemyaezin/seller-contracts";
 
 const GLOBAL_SCOPE_KEY = "*";
 
@@ -14,12 +19,8 @@ const isAuthPath = (pathname: string) => {
   );
 };
 
-const isContextSelectionPath = (pathname: string) => {
-  const normalized = pathname.startsWith("/") ? pathname.slice(1) : pathname;
-  return (
-    normalized === routes.contextSelection || normalized.startsWith(`${routes.contextSelection}/`)
-  );
-};
+const hasNonGlobalContext = (user: SessionUser) =>
+  user.accessContexts.some((ctx) => ctx.scopeId !== GLOBAL_SCOPE_KEY);
 
 const currentPath = (location: ReturnType<typeof useLocation>) =>
   `${location.pathname}${location.search}${location.hash}`;
@@ -28,18 +29,31 @@ export function useSessionEffects({
   snapshot,
   loadSession,
   refresh,
+  switchContext,
   onSessionCleared,
   events,
 }: {
   snapshot: SessionSnapshot;
   loadSession: (signal?: AbortSignal) => Promise<SessionSnapshot>;
   refresh: () => Promise<void>;
+  switchContext?: () => Promise<void>;
   onSessionCleared?: () => void;
   events: PlatformEvents;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
   const bootstrappedRef = useRef(false);
+  const contextSwitchAttemptedRef = useRef(false);
+
+  const requestContextSelection = useCallback(() => {
+    if (!switchContext || contextSwitchAttemptedRef.current) {
+      return;
+    }
+    contextSwitchAttemptedRef.current = true;
+    void switchContext().catch((err) => {
+      console.warn("[Session] Failed to initiate context selection", err);
+    });
+  }, [switchContext]);
 
   useEffect(() => {
     if (bootstrappedRef.current) return;
@@ -70,44 +84,41 @@ export function useSessionEffects({
   }, [refresh, snapshot.status]);
 
   useEffect(() => {
-    if (snapshot.status === "anonymous" && !isAuthPath(location.pathname)) {
-      navigate(`/${routes.login}`, {
-        replace: true,
-        state: { from: currentPath(location) },
-      });
+    if (snapshot.status === "anonymous") {
+      contextSwitchAttemptedRef.current = false;
+      if (!isAuthPath(location.pathname)) {
+        navigate(`/${routes.login}`, {
+          replace: true,
+          state: { from: currentPath(location) },
+        });
+      }
       return;
     }
 
     if (snapshot.status === "authenticated") {
-      const nonGlobalContexts = snapshot.user.accessContexts.filter(
-        (ctx) => ctx.scopeId !== GLOBAL_SCOPE_KEY,
-      );
-
-      if (nonGlobalContexts.length === 0) {
+      if (!hasNonGlobalContext(snapshot.user)) {
+        contextSwitchAttemptedRef.current = false;
         if (!location.pathname.startsWith("/onboarding")) {
           navigate("/onboarding", { replace: true });
         }
       } else if (snapshot.user.contextSelectionRequired) {
-        if (!isContextSelectionPath(location.pathname)) {
-          navigate(`/${routes.contextSelection}`, { replace: true });
+        requestContextSelection();
+      } else {
+        contextSwitchAttemptedRef.current = false;
+        if (isAuthPath(location.pathname)) {
+          navigate("", { replace: true });
         }
-      } else if (isAuthPath(location.pathname) || isContextSelectionPath(location.pathname)) {
-        navigate("", { replace: true });
       }
     }
-  }, [location, navigate, snapshot]);
+  }, [location, navigate, requestContextSelection, snapshot]);
 
   useEffect(() => {
     const handleAuthRedirect = (next: SessionSnapshot) => {
       if (next.status === "authenticated") {
-        const nonGlobalContexts = next.user.accessContexts.filter(
-          (ctx) => ctx.scopeId !== GLOBAL_SCOPE_KEY,
-        );
-
-        if (nonGlobalContexts.length === 0) {
+        if (!hasNonGlobalContext(next.user)) {
           navigate("/onboarding", { replace: true });
         } else if (next.user.contextSelectionRequired) {
-          navigate(`/${routes.contextSelection}`, { replace: true });
+          requestContextSelection();
         } else {
           navigate("", { replace: true });
         }
@@ -115,6 +126,7 @@ export function useSessionEffects({
     };
 
     const unsubAccessContextOnSelect = events.subscribe("auth:context-selected:v1", () => {
+      contextSwitchAttemptedRef.current = false;
       onSessionCleared?.();
       events.clear();
       void loadSession().then(handleAuthRedirect);
@@ -123,5 +135,5 @@ export function useSessionEffects({
     return () => {
       unsubAccessContextOnSelect();
     };
-  }, [events, loadSession, navigate, onSessionCleared]);
+  }, [events, loadSession, navigate, onSessionCleared, requestContextSelection]);
 }
