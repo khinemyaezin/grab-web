@@ -45,10 +45,15 @@ export const itemService = {
   searchItems: (
     api: PlatformApiClient,
     link: HateoasLink,
-    filters?: ItemsFilterForm & Pageable,
-  ) => {
-    const { page = 0, size = 20, ...body } = filters ?? {};
-    return api.followLink<InventoryItemsResponse>(link, "POST", body, toPageParams({ page, size }));
+    filters?: ItemsFilterForm & { locationId?: string; status?: string } & Pageable,
+  ): Promise<InventoryItemsResponse> => {
+    const { page = 0, size = 20, sku, locationId, status, variantId } = filters ?? {};
+    return api.followLink<InventoryItemsResponse>(
+      link,
+      "GET",
+      undefined,
+      toPageParams({ page, size }),
+    );
   },
 
   checkExistence: (

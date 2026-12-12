@@ -24,7 +24,7 @@ export type ItemTableProps = {
 export default function ItemTable({ filter, onPageChange }: ItemTableProps) {
   const searchLink = useInventoryLink("searchInventoryItems");
   const { data } = useItems(searchLink, filter);
-  const items = data?._embedded?.inventoryResponseList ?? [];
+  const items = data?._embedded?.inventoryItemResponseList ?? [];
   const showPagination = (data?.page.totalPages ?? 0) > 1;
 
   if (items.length == 0) return <NoItems />;

@@ -63,7 +63,7 @@ export interface ProductResponse {
 
 export interface ProductSearchResponse {
   _embedded?: {
-    productSearchResponseList: ProductResponse[];
+    productSummaryResponseList?: ProductResponse[];
   };
   _links?: Record<string, HateoasLink>;
   page: HateoasPageMetadata;

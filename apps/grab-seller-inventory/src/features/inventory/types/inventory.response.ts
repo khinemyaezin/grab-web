@@ -46,8 +46,8 @@ export interface ListBinResponse {
 }
 
 export interface InventoryItemsResponse {
-  _embedded: {
-    inventoryResponseList: InventoryItemResponse[];
+  _embedded?: {
+    inventoryItemResponseList?: InventoryItemResponse[];
   };
   _links: Record<string, HateoasLink>;
   page: HateoasPageMetadata;
