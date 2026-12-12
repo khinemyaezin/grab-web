@@ -40,13 +40,11 @@ describe("itemService.searchItems", () => {
     };
 
     const result = await itemService.searchItems(api, link, {
-      variantId: "var-1",
       page: 0,
       size: 100,
     });
 
     expect(followLink).toHaveBeenCalledWith(link, "GET", undefined, {
-      variantId: "var-1",
       page: "0",
       size: "100",
     });
