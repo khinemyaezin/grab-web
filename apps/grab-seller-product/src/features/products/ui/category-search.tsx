@@ -21,11 +21,11 @@ export default function CategorySearch({
   const [query, setQuery] = useState<string>(value);
   const { data, isLoading } = useCategoryLeaveSearch(link, query);
 
-  const items: DisplayItem[] =
-    data?.leaves?.map((leaf) => ({
-      id: leaf.id,
-      name: leaf.name,
-    })) ?? [];
+  const leaves = data?._embedded?.categoryResponseList ?? data?.leaves ?? [];
+  const items: DisplayItem[] = leaves.map((leaf) => ({
+    id: leaf.id,
+    name: leaf.name,
+  }));
 
   useEffect(() => setQuery(value), [value]);
 

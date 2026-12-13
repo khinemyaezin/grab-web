@@ -38,7 +38,7 @@ export default function AdminProductsPage() {
       {catalogRoot?.searchProducts && (
         <ProductsView
           link={catalogRoot.searchProducts}
-          canCreate={!!catalogRoot.createProduct}
+          canCreate={!!catalogRoot.createSellableProduct}
           onLifecycleEvent={handleEvent}
         />
       )}

@@ -12,8 +12,9 @@ export interface InventoryRootResponse {
 }
 
 export interface LocationsResponse {
-  _embedded: {
-    locationResponseList: LocationResponse[];
+  _embedded?: {
+    locationResponseList?: LocationResponse[];
+    facilityLocationResponseList?: LocationResponse[];
   };
   _links: Record<string, HateoasLink>;
   page: HateoasPageMetadata;
@@ -45,8 +46,8 @@ export interface ListBinResponse {
 }
 
 export interface InventoryItemsResponse {
-  _embedded: {
-    inventoryResponseList: InventoryItemResponse[];
+  _embedded?: {
+    inventoryItemResponseList?: InventoryItemResponse[];
   };
   _links: Record<string, HateoasLink>;
   page: HateoasPageMetadata;

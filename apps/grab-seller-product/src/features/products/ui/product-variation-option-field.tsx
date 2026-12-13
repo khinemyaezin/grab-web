@@ -58,7 +58,8 @@ export function VariationOptionField({
   const { data } = useVariationOptionSearch(link, query, type?.uuid ?? "");
 
   const getFilteredItems = (response: GetVariationOptionResult): DisplayItem[] => {
-    const data: VariationOption[] = response.options.map((t) => ({
+    const rawOptions = response._embedded?.variantOptionResponseList ?? response.options ?? [];
+    const data: VariationOption[] = rawOptions.map((t) => ({
       uuid: t.id,
       name: t.name,
     }));

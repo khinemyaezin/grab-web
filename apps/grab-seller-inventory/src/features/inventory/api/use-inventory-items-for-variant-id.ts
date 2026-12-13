@@ -17,7 +17,7 @@ export function useInventoryItemsForVariantId(variantId?: string) {
         page: 0,
         size: 100,
       });
-      return search._embedded?.inventoryResponseList ?? [];
+      return search._embedded?.inventoryItemResponseList ?? [];
     },
     enabled: !!searchLink && !!trimmed,
     staleTime: 1000 * 60,

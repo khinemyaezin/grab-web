@@ -26,7 +26,7 @@ export async function fetchCatalogRoot(
     ),
     createStagedMediaUpload: resolveLink(
       response._links,
-      SellerApiLinks.pending.createStagedMediaUpload,
+      SellerApiLinks.product.createStagedMediaUpload,
     ),
     replaceProductMedia: resolveLink(response._links, SellerApiLinks.pending.replaceProductMedia),
     replaceProductDescriptions: resolveLink(
@@ -38,7 +38,7 @@ export async function fetchCatalogRoot(
     searchVariantOptions: resolveLink(response._links, SellerApiLinks.variantOption.searchOptions),
     generateVariationMatrix: resolveLink(
       response._links,
-      SellerApiLinks.pending.generateVariationMatrix,
+      SellerApiLinks.variantOption.generateVariationMatrix,
     ),
     createSellableProduct: resolveLink(
       response._links,

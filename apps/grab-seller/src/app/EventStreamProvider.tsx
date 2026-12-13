@@ -68,7 +68,7 @@ export function EventStreamProvider({ children, handlers }: EventStreamProviderP
     if (platform?.config.eventStreamUrl) {
       return platform.config.eventStreamUrl;
     }
-    const discovered = resolveLink(data?._links, SellerApiLinks.pending.eventStream)?.href;
+    const discovered = resolveLink(data?._links, SellerApiLinks.discovery.eventStream)?.href;
     if (discovered) {
       return discovered;
     }

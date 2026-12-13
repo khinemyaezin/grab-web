@@ -58,18 +58,17 @@ export type ProductTableProps = {
 };
 
 function transformToProducts(data?: ProductSearchResponse): FeatureProduct[] {
-  return (
-    data?._embedded?.productSearchResponseList?.map((product) => ({
-      productId: product.productId,
-      name: product.productName,
-      status: product.status,
-      slug: product.slug,
-      categoryName: product.categoryName,
-      thumbnailUrl: product.thumbnail?.url,
-      publications: product.publications,
-      _links: product._links,
-    })) ?? []
-  );
+  const items = data?._embedded?.productSummaryResponseList ?? [];
+  return items.map((product) => ({
+    productId: product.productId,
+    name: product.productName,
+    status: product.status,
+    slug: product.slug,
+    categoryName: product.categoryName,
+    thumbnailUrl: product.thumbnail?.url,
+    publications: product.publications,
+    _links: product._links,
+  }));
 }
 
 export default function ProductTable({

@@ -63,7 +63,7 @@ export interface ProductResponse {
 
 export interface ProductSearchResponse {
   _embedded?: {
-    productSearchResponseList: ProductResponse[];
+    productSummaryResponseList?: ProductResponse[];
   };
   _links?: Record<string, HateoasLink>;
   page: HateoasPageMetadata;
@@ -206,25 +206,42 @@ export interface GetFullProductResponse {
 }
 
 export interface CategoryLeavesResult {
-  leaves: CategoryLeaf[];
+  leaves?: CategoryLeaf[];
+  _embedded?: {
+    categoryResponseList?: CategoryLeaf[];
+  };
   _links?: Record<string, HateoasLink>;
 }
 
 export interface GetVariationTypeResult {
-  types: {
+  types?: {
     id: string;
     name: string;
   }[];
+  _embedded?: {
+    variantTypeResponseList?: {
+      id: string;
+      name: string;
+    }[];
+  };
   _links?: Record<string, HateoasLink>;
 }
 
 export interface GetVariationOptionResult {
-  options: {
+  options?: {
     id: string;
     name: string;
     typeId: string;
     typeName: string;
   }[];
+  _embedded?: {
+    variantOptionResponseList?: {
+      id: string;
+      name: string;
+      typeId: string;
+      typeName: string;
+    }[];
+  };
   _links?: Record<string, HateoasLink>;
 }
 export interface ProductModerationResponse {

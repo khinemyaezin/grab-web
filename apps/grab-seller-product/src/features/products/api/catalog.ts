@@ -31,7 +31,7 @@ import type {
   ProductPublicationResponse,
 } from "@/features/products/types";
 import type { PlatformApiClient } from "@khinemyaezin/seller-contracts";
-import type { HateoasLink } from "@khinemyaezin/seller-api";
+import { toPageParams, type HateoasLink } from "@khinemyaezin/seller-api";
 
 export const catalogService = {
   createVariationMatrix: (
@@ -65,10 +65,15 @@ export const catalogService = {
     link: HateoasLink,
     request: ProductSearchRequest,
     headers?: Record<string, string>,
-  ) => {
-    const { page, size, ...body } = request;
-    const params = { page: String(page), size: String(size) };
-    return api.followLink<ProductSearchResponse>(link, "POST", body, params, headers);
+  ): Promise<ProductSearchResponse> => {
+    const { page, size } = request;
+    return api.followLink<ProductSearchResponse>(
+      link,
+      "GET",
+      undefined,
+      toPageParams({ page, size }),
+      headers,
+    );
   },
 
   getFullProduct: (api: PlatformApiClient, link: HateoasLink, headers?: Record<string, string>) =>

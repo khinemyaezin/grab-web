@@ -2,6 +2,7 @@ const relation = <T extends string>(value: T): T => value;
 
 export const SellerDiscoveryApiLinks = {
   self: relation("self"),
+  eventStream: relation("event-stream"),
   catalogRoot: relation("get-catalog-root"),
   identityRoot: relation("get-identity-root"),
   inventoryRoot: relation("get-inventory-root"),
@@ -64,6 +65,7 @@ export const SellerFacilityApiLinks = {
   getBin: relation("get-bin"),
   getLocation: relation("get-location"),
   getZone: relation("get-zone"),
+  searchLocations: relation("search-locations"),
 } as const;
 
 export const SellerInventoryApiLinks = {
@@ -87,6 +89,7 @@ export const SellerCategoryApiLinks = {
 
 export const SellerProductApiLinks = {
   createProduct: relation("create-product"),
+  createStagedMediaUpload: relation("create-staged-media-upload"),
   deleteProduct: relation("delete-product"),
   getProduct: relation("get-product"),
   getProductBySlug: relation("get-product-by-slug"),
@@ -98,6 +101,7 @@ export const SellerProductApiLinks = {
 } as const;
 
 export const SellerVariantOptionApiLinks = {
+  generateVariationMatrix: relation("generate-variation-matrix"),
   searchOptions: relation("search-variant-options"),
   searchTypes: relation("search-variant-types"),
 } as const;
@@ -164,7 +168,6 @@ export const PendingSellerApiLinks = {
   checkInventoryItemsExistence: relation("check-inventory-items-existence"),
   createBin: relation("create-bin"),
   createProductMediaUpload: relation("create-product-media-upload"),
-  createStagedMediaUpload: relation("create-staged-media-upload"),
   createZone: relation("create-zone"),
   damageInventoryItem: relation("damage-inventory-item"),
   deleteVariant: relation("delete-variant"),
@@ -172,8 +175,6 @@ export const PendingSellerApiLinks = {
   editBin: relation("edit-bin"),
   editLocation: relation("edit-location"),
   editZone: relation("edit-zone"),
-  eventStream: relation("event-stream"),
-  generateVariationMatrix: relation("generate-variation-matrix"),
   inventorySummary: relation("inventory-summary"),
   linkLocationToChannel: relation("link-location-to-channel"),
   listInventoryItemMovements: relation("list-inventory-item-movements"),
@@ -191,7 +192,6 @@ export const PendingSellerApiLinks = {
   returnInventoryItemToVendor: relation("return-inventory-item-to-vendor"),
   searchBins: relation("search-bins"),
   searchInventoryItems: relation("search-inventory-items"),
-  searchLocations: relation("search-locations"),
   searchProductVariants: relation("search-product-variants"),
   searchZones: relation("search-zones"),
   suspendInventoryItem: relation("suspend-inventory-item"),
