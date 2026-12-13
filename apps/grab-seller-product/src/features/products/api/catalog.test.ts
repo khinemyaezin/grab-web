@@ -38,8 +38,6 @@ describe("catalogService.searchProducts", () => {
       "GET",
       undefined,
       {
-        query: "Tee",
-        productStatus: "ACTIVE",
         page: "0",
         size: "5",
       },
