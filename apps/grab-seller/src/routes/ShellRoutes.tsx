@@ -3,6 +3,7 @@ import { routes } from "@khinemyaezin/seller-contracts";
 import { DashboardLayout } from "../components/DashboardLayout";
 import { SimpleLayout } from "../components/SimpleLayout";
 import DashboardPage from "../pages/DashboardPage";
+import NotFoundPage from "../pages/NotFoundPage";
 import { CatalogRemote } from "./catalog";
 import {
   InventoryDashboardRemote,
@@ -16,6 +17,10 @@ import { RequireAuth } from "./RequireAuth";
 export function ShellRoutes() {
   return (
     <Routes>
+      <Route element={<SimpleLayout />}>
+        <Route path={`/${routes.login}/*`} element={<LoginRedirectPage />} />
+        <Route path={`/${routes.register}/*`} element={<LoginRedirectPage />} />
+      </Route>
       <Route element={<RequireAuth />}>
         <Route path={routes.home} element={<DashboardLayout />}>
           <Route index element={<DashboardPage />} />
@@ -25,10 +30,10 @@ export function ShellRoutes() {
           <Route path={`/${routes.locations}/*`} element={<InventoryLocationsRemote />} />
           <Route path={`/${routes.stock}/*`} element={<InventoryStockRemote />} />
         </Route>
-      </Route>
-      <Route element={<SimpleLayout />}>
-        <Route path="/onboarding/*" element={<AccountRemote />} />
-        <Route path="/*" element={<LoginRedirectPage />} />
+        <Route element={<SimpleLayout />}>
+          <Route path={`/${routes.onboarding}/*`} element={<AccountRemote />} />
+          <Route path="/*" element={<NotFoundPage />} />
+        </Route>
       </Route>
     </Routes>
   );

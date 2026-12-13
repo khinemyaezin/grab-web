@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
 import {
+  ACCESS_CONTEXT_STATUS,
+  GLOBAL_SCOPE_ID,
   type PlatformEvents,
   type SessionSnapshot,
   type SessionUser,
   routes,
 } from "@khinemyaezin/seller-contracts";
 
-const GLOBAL_SCOPE_KEY = "*";
+const ONBOARDING_PATH = `/${routes.onboarding}`;
 
 const isAuthPath = (pathname: string) => {
   const normalized = pathname.startsWith("/") ? pathname.slice(1) : pathname;
@@ -20,7 +22,9 @@ const isAuthPath = (pathname: string) => {
 };
 
 const hasNonGlobalContext = (user: SessionUser) =>
-  user.accessContexts.some((ctx) => ctx.scopeId !== GLOBAL_SCOPE_KEY);
+  user.accessContexts.some(
+    (ctx) => ctx.scopeId !== GLOBAL_SCOPE_ID && ctx.status === ACCESS_CONTEXT_STATUS.ACTIVE,
+  );
 
 const currentPath = (location: ReturnType<typeof useLocation>) =>
   `${location.pathname}${location.search}${location.hash}`;
@@ -98,8 +102,8 @@ export function useSessionEffects({
     if (snapshot.status === "authenticated") {
       if (!hasNonGlobalContext(snapshot.user)) {
         contextSwitchAttemptedRef.current = false;
-        if (!location.pathname.startsWith("/onboarding")) {
-          navigate("/onboarding", { replace: true });
+        if (!location.pathname.startsWith(ONBOARDING_PATH)) {
+          navigate(ONBOARDING_PATH, { replace: true });
         }
       } else if (snapshot.user.contextSelectionRequired) {
         requestContextSelection();
@@ -116,7 +120,7 @@ export function useSessionEffects({
     const handleAuthRedirect = (next: SessionSnapshot) => {
       if (next.status === "authenticated") {
         if (!hasNonGlobalContext(next.user)) {
-          navigate("/onboarding", { replace: true });
+          navigate(ONBOARDING_PATH, { replace: true });
         } else if (next.user.contextSelectionRequired) {
           requestContextSelection();
         } else {

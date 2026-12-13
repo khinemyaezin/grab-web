@@ -1,9 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router";
-import { routes } from "@khinemyaezin/seller-contracts";
+import { GLOBAL_SCOPE_ID, routes } from "@khinemyaezin/seller-contracts";
 import { useAuth } from "../app/AuthContext";
-
-const GLOBAL_SCOPE_KEY = "*";
 
 export function useMerchantOnboardingEffect() {
   const navigate = useNavigate();
@@ -25,7 +23,7 @@ export function useMerchantOnboardingEffect() {
         }
 
         const hasMerchantContext = snapshot.user.accessContexts.some(
-          (ctx) => ctx.scopeId !== GLOBAL_SCOPE_KEY,
+          (ctx) => ctx.scopeId !== GLOBAL_SCOPE_ID,
         );
         if (!hasMerchantContext) {
           return;

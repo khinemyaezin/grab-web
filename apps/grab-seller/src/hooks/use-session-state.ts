@@ -7,6 +7,7 @@ export const profileToSnapshot = (profile: IdentityProfile): SessionSnapshot => 
     email: profile.email,
     name: profile.name || "",
     avatar: profile.avatar,
+    merchantType: profile.merchantType ?? null,
     accessContexts: profile.accessContexts,
     currentAccessContext: profile.currentAccessContext,
     contextSelectionRequired: profile.contextSelectionRequired ?? !profile.currentAccessContext,

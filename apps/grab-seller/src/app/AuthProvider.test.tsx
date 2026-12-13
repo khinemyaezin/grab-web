@@ -263,4 +263,39 @@ describe("AuthProvider", () => {
 
     expect(mockSwitchContext).not.toHaveBeenCalled();
   });
+
+  it("redirects to /onboarding when merchant access contexts are not ACTIVE", async () => {
+    mockGetProfile.mockResolvedValue({
+      ...sampleProfile,
+      accessContexts: [
+        {
+          assignmentId: "assignment-suspended",
+          platformCode: "SELLER",
+          roleCode: "OWNER",
+          scopeKey: "merchant.account",
+          scopeId: "merchant-1",
+          status: "SUSPENDED",
+        },
+      ],
+      currentAccessContext: undefined,
+      contextSelectionRequired: true,
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/dashboard"]}>
+        <ShellPlatformProvider runtimeConfig={runtimeConfig}>
+          <EntryLinkContext.Provider value={{ identity: { href: "/api/v1/identity" } }}>
+            <AuthProvider>
+              <TestConsumer />
+            </AuthProvider>
+          </EntryLinkContext.Provider>
+        </ShellPlatformProvider>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("status").textContent).toBe("authenticated");
+      expect(screen.getByTestId("pathname").textContent).toBe("/onboarding");
+    });
+  });
 });

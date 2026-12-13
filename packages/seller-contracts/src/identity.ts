@@ -7,6 +7,7 @@ export type AccessContextResponse = AccessContext;
 export interface IdentityProfile extends User {
   roles?: string[];
   permissions?: string[];
+  merchantType?: string | null;
   accessContexts: AccessContextSummary[];
   currentAccessContext?: AccessContextSummary;
   contextSelectionRequired?: boolean;

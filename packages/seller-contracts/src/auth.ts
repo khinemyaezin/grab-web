@@ -5,6 +5,13 @@ import type { SellerRuntimeConfig } from "./runtime.js";
 
 export type UserRole = string;
 
+export const GLOBAL_SCOPE_ID = "*";
+
+export const ACCESS_CONTEXT_STATUS = {
+  ACTIVE: "ACTIVE",
+  SUSPENDED: "SUSPENDED",
+} as const;
+
 export type AccessContext = {
   assignmentId: string;
   platformCode?: string;
@@ -30,6 +37,7 @@ export type SessionUser = {
   email: string;
   name: string;
   avatar?: string;
+  merchantType?: string | null;
   accessContexts: AccessContext[];
   currentAccessContext?: AccessContext;
   contextSelectionRequired?: boolean;

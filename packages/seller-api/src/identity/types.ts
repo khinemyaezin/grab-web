@@ -20,6 +20,7 @@ export interface RawIdentityProfile {
   createdAt: string;
   roles?: string[];
   permissions?: string[];
+  merchantType?: string | null;
   status?: string;
   accessContexts: AccessContext[];
   currentAccessContext?: AccessContext;

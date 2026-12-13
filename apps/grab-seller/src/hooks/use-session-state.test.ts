@@ -49,11 +49,12 @@ describe("profileToSnapshot", () => {
     expect(snapshot.permissions).toEqual([]);
   });
 
-  it("passes through profile roles and permissions when present", () => {
+  it("passes through profile roles, permissions, and merchantType when present", () => {
     const profileWithPerms: IdentityProfile = {
       ...profile,
       roles: ["SELLER", "ADMIN"],
       permissions: ["catalog:write", "orders:read"],
+      merchantType: "C2C_SELLER",
     };
 
     const snapshot = profileToSnapshot(profileWithPerms);
@@ -64,6 +65,7 @@ describe("profileToSnapshot", () => {
 
     expect(snapshot.roles).toEqual(["SELLER", "ADMIN"]);
     expect(snapshot.permissions).toEqual(["catalog:write", "orders:read"]);
+    expect(snapshot.user.merchantType).toBe("C2C_SELLER");
   });
 
   it("propagates contextSelectionRequired and derives true when currentAccessContext is absent", () => {
