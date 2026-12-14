@@ -78,6 +78,7 @@ export function createIdentityService(
       createdAt: res.createdAt,
       roles: res.roles || [],
       permissions: res.permissions || [],
+      merchantType: res.merchantType ?? null,
       accessContexts: [...(res.accessContexts || [])],
       currentAccessContext: res.currentAccessContext,
       contextSelectionRequired: res.contextSelectionRequired ?? !res.currentAccessContext,

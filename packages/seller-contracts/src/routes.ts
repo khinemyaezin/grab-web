@@ -97,6 +97,7 @@ export const routes = {
   home: "",
   login: "login",
   register: "register",
+  onboarding: "onboarding",
   contextSelection: "contexts",
   individualOnboarding: "individual",
   retailerOnboarding: "retailer",

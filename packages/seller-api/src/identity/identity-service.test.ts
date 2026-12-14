@@ -106,10 +106,24 @@ describe("createIdentityService", () => {
         createdAt: "2024-01-01T00:00:00Z",
         roles: ["MERCHANT_ADMIN"],
         permissions: ["product:write"],
+        merchantType: null,
         accessContexts: sampleRawProfile.accessContexts,
         currentAccessContext: sampleRawProfile.currentAccessContext,
         contextSelectionRequired: false,
       });
+    });
+
+    it("maps merchantType when provided by BFF session profile", async () => {
+      vi.mocked(identityLinkDiscovery.root).mockResolvedValueOnce(mockIdentityRoot);
+      vi.mocked(mockApi.followLink).mockResolvedValueOnce({
+        ...sampleRawProfile,
+        merchantType: "THIRD_PARTY",
+      });
+
+      const service = createIdentityService(mockApi, mockEntryLink);
+      const profile = await service.getProfile();
+
+      expect(profile.merchantType).toBe("THIRD_PARTY");
     });
 
     it("falls back to email local-part for name and undefined for missing avatar", async () => {
