@@ -8,6 +8,7 @@ import type {
   RetailerApplicationStatusResponse,
   CreateAccountRequest,
   UpdateBasicMerchantProfileRequest,
+  UpdateC2cProfileRequest,
   UpdateRetailerRegistrationRequest,
 } from "@/features/merchant/types";
 
@@ -29,7 +30,10 @@ export function useUpdateAccount() {
     Error,
     {
       link: HateoasLink;
-      request: UpdateBasicMerchantProfileRequest | UpdateRetailerRegistrationRequest;
+      request:
+        | UpdateBasicMerchantProfileRequest
+        | UpdateC2cProfileRequest
+        | UpdateRetailerRegistrationRequest;
     }
   >({
     mutationFn: ({ link, request }) => api.followLink(link, "PATCH", request),

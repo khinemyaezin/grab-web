@@ -19,11 +19,11 @@ export async function fetchMerchantRoot(
     ),
     createRetailerApplication: resolveLink(
       response?._links,
-      SellerApiLinks.merchantApplication.createFirstPartyRetailerApplication,
+      SellerApiLinks.merchantApplication.createBusinessMerchantApplication,
     ),
     getRetailerApplication: resolveLink(
       response?._links,
-      SellerApiLinks.merchantApplication.getFirstPartyRetailerApplication,
+      SellerApiLinks.merchantApplication.getBusinessMerchantApplication,
     ),
     listRegionCountries: resolveLink(response?._links, SellerApiLinks.region.listRegionCountries),
     getMerchant: resolveLink(response?._links, SellerApiLinks.merchant.getMerchant),

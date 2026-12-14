@@ -12,6 +12,7 @@ import {
   type OnboardingStepId,
 } from "@/features/merchant/onboarding/use-onboarding-flow";
 import { LockedStep } from "@/features/merchant/ui/locked-step";
+import type { RetailerApplicationStatusResponse } from "@/features/merchant/types";
 
 export type AccountOnboardingViewProps = {
   listRegionCountriesLink?: HateoasLink;
@@ -41,11 +42,13 @@ export default function RetailerAccountOnboardingView({
     variant: "retailer",
   });
 
+  const businessState = applicationState as RetailerApplicationStatusResponse | undefined;
+
   const steps: OnboardingWizardStep<OnboardingStepId>[] = [
     {
       id: "account-registration",
       title: "Account Registration",
-      description: "Enter your business details to create an account",
+      description: "Enter your store name and primary market to create an account",
       content: createApplicationLink ? (
         <AccountBasicForm
           link={createApplicationLink}
@@ -58,10 +61,14 @@ export default function RetailerAccountOnboardingView({
     },
     {
       id: "profile-details",
-      title: "Complete Your Profile",
-      description: "Add additional information to complete your profile",
+      title: "Business Profile",
+      description: "Add legal, contact, and business registration details",
       content: completeProfileLink ? (
-        <RetailerProfileForm link={completeProfileLink} onSuccess={onProfileSuccess} />
+        <RetailerProfileForm
+          link={completeProfileLink}
+          applicationState={businessState}
+          onSuccess={onProfileSuccess}
+        />
       ) : (
         <LockedStep>Profile setup is not available right now.</LockedStep>
       ),
@@ -69,9 +76,13 @@ export default function RetailerAccountOnboardingView({
     {
       id: "review",
       title: "Submit for Review",
-      description: "Confirm that your account is ready to be reviewed.",
+      description: "Review your details and submit your application for approval.",
       content: submitApplicationLink ? (
-        <AccountOnboardingSubmit link={submitApplicationLink} onSuccess={onSubmitSuccess} />
+        <AccountOnboardingSubmit
+          link={submitApplicationLink}
+          summary={businessState}
+          onSuccess={onSubmitSuccess}
+        />
       ) : (
         <LockedStep>Account setup is not available right now.</LockedStep>
       ),

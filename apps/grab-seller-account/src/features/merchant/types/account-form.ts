@@ -15,6 +15,17 @@ export type AccountBusinessRegistrationFormValues = {
   registrationNumber: string;
 };
 
+export type AccountAddressFormValues = {
+  addressLine1: string;
+  addressLine2?: string;
+  addressCity: string;
+  addressRegion?: string;
+  addressPostalCode: string;
+  addressCountryCode: string;
+};
+
+export interface C2cProfileFormValues extends AccountProfileFormValues, AccountAddressFormValues {}
+
 export interface RetailerProfileFormValues
   extends AccountProfileFormValues, AccountBusinessRegistrationFormValues {}
 

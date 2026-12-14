@@ -1,10 +1,15 @@
+import { useEffect } from "react";
 import { FormProvider, useForm } from "react-hook-form";
-import { RetailerProfileFormValues } from "@/features/merchant/types";
+import { toast } from "sonner";
+import {
+  type RetailerApplicationStatusResponse,
+  type RetailerProfileFormValues,
+  type UpdateRetailerRegistrationRequest,
+  type UpdateSellerAccountResponse,
+} from "@/features/merchant/types";
 import { Button } from "@khinemyaezin/seller-ui/components/button";
-import { UpdateRetailerRegistrationRequest } from "@/features/merchant/types";
 import { HalLinks, HateoasLink } from "@khinemyaezin/seller-api";
 import { useUpdateAccount } from "@/features/merchant/api/use-account";
-import { UpdateSellerAccountResponse } from "@/features/merchant/types";
 import AccountProfileFieldSet from "@/features/merchant/ui/account-profile-fieldset";
 import AccountBusinessRegistrationFieldSet from "./account-business-registration-fieldset";
 import { FieldGroup } from "@khinemyaezin/seller-ui/components/field";
@@ -12,23 +17,53 @@ import { ButtonStatus } from "@khinemyaezin/seller-ui/components/index";
 
 export type RetailerProfileFormProps = {
   link?: HateoasLink;
+  applicationState?: RetailerApplicationStatusResponse;
   onSuccess?: (links: HalLinks) => void;
 };
 
-export default function RetailerProfileForm({ link, onSuccess }: RetailerProfileFormProps) {
-  const form = useForm<RetailerProfileFormValues>();
-  const { handleSubmit } = form;
+export default function RetailerProfileForm({
+  link,
+  applicationState,
+  onSuccess,
+}: RetailerProfileFormProps) {
+  const form = useForm<RetailerProfileFormValues>({
+    defaultValues: {
+      legalName: applicationState?.legalName ?? "",
+      displayName: applicationState?.displayName ?? "",
+      contactEmail: applicationState?.contactEmail ?? "",
+      contactPhone: applicationState?.contactPhone ?? "",
+      countryCode:
+        applicationState?.registrationCountryCode ??
+        applicationState?.primaryMarketCountryCode ??
+        "",
+      registrationNumber: applicationState?.registrationNumber ?? "",
+    },
+  });
+  const { handleSubmit, reset } = form;
   const updateAccount = useUpdateAccount();
+
+  useEffect(() => {
+    if (!applicationState) return;
+    reset({
+      legalName: applicationState.legalName ?? "",
+      displayName: applicationState.displayName ?? "",
+      contactEmail: applicationState.contactEmail ?? "",
+      contactPhone: applicationState.contactPhone ?? "",
+      countryCode:
+        applicationState.registrationCountryCode ?? applicationState.primaryMarketCountryCode ?? "",
+      registrationNumber: applicationState.registrationNumber ?? "",
+    });
+  }, [applicationState, reset]);
 
   function handleOnSubmit(value: RetailerProfileFormValues) {
     if (!link) return;
     const payload: UpdateRetailerRegistrationRequest = {
-      legalName: value.legalName,
-      displayName: value.displayName,
-      contactEmail: value.contactEmail,
-      contactPhone: value.contactPhone,
-      registrationCountryCode: value.countryCode,
-      registrationNumber: value.registrationNumber,
+      legalName: value.legalName.trim(),
+      displayName: value.displayName.trim(),
+      contactEmail: value.contactEmail.trim(),
+      contactPhone: value.contactPhone.trim(),
+      registrationCountryCode: value.countryCode.trim().toUpperCase(),
+      registrationNumber: value.registrationNumber.trim(),
     };
     updateAccount.mutate(
       { link, request: payload },
@@ -37,6 +72,13 @@ export default function RetailerProfileForm({ link, onSuccess }: RetailerProfile
           if (onSuccess) {
             onSuccess(response._links);
           }
+        },
+        onError: (error) => {
+          toast.error(
+            error instanceof Error && error.message.trim()
+              ? error.message
+              : "Could not save business profile",
+          );
         },
       },
     );

@@ -15,6 +15,12 @@ describe("merchant discovery", () => {
               self: { href: "/merchants" },
               "list-merchants": { href: "/merchants/accounts" },
               "get-merchant": { href: "/api/v1/merchants/{merchantId}", templated: true },
+              "create-business-merchant-application": {
+                href: "/api/v1/merchants/applications/business",
+              },
+              "get-business-merchant-application": {
+                href: "/api/v1/merchants/applications/business",
+              },
               "list-storefronts": { href: "/merchants/storefronts" },
               "create-storefront": { href: "/merchants/storefronts" },
               "get-storefront": { href: "/merchants/storefronts/{id}", templated: true },
@@ -26,6 +32,8 @@ describe("merchant discovery", () => {
     );
 
     const root = await fetchMerchantRoot(api, { href: "/merchants" });
+    expect(root.createRetailerApplication?.href).toBe("/api/v1/merchants/applications/business");
+    expect(root.getRetailerApplication?.href).toBe("/api/v1/merchants/applications/business");
     expect(root.listStorefronts?.href).toBe("/merchants/storefronts");
     expect(root.createStorefront?.href).toBe("/merchants/storefronts");
     expect(root.getStorefront?.href).toBe("/merchants/storefronts/{id}");

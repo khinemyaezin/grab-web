@@ -25,7 +25,7 @@ describe("seller account service", () => {
   const sampleAccount: SellerAccount = {
     merchantId: "merchant-1",
     applicantUserId: "user-1",
-    type: "FIRST_PARTY_RETAILER",
+    type: "THIRD_PARTY",
     legalName: "Grab Mart SG Pte Ltd",
     displayName: "Grab Mart SG",
     status: "ACTIVE",

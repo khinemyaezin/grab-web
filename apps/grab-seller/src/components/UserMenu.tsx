@@ -1,4 +1,5 @@
-import { LogOutIcon } from "lucide-react";
+import { LogOutIcon, StoreIcon } from "lucide-react";
+import { Link } from "react-router";
 import { UserAvatarDetails } from "@khinemyaezin/seller-ui";
 import {
   DropdownMenu,
@@ -8,7 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@khinemyaezin/seller-ui/components/dropdown-menu";
-import type { User } from "@khinemyaezin/seller-contracts";
+import { routes, type User } from "@khinemyaezin/seller-contracts";
 import { ContextSwitcher } from "./ContextSwitcher";
 
 export type UserMenuProps = {
@@ -32,6 +33,13 @@ export function UserMenu({ user, onLogout, trigger }: UserMenuProps) {
           </div>
         </DropdownMenuLabel>
         <ContextSwitcher />
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link to={`/${routes.onboarding}`}>
+            <StoreIcon className="mr-2 size-4" />
+            Onboarding
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={onLogout} variant="destructive">
           <LogOutIcon className="mr-2 size-4" />

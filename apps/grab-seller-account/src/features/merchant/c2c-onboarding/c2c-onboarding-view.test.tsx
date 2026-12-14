@@ -68,12 +68,13 @@ describe("C2cAccountOnboardingView", () => {
     });
   });
 
-  it("renders status view when application status is not DRAFT", async () => {
+  it("renders status view when application status is ACTIVE", async () => {
     mockApi.followLink.mockResolvedValue({
-      status: "UNDER_REVIEW",
-      type: "INDIVIDUAL",
+      status: "ACTIVE",
+      type: "C2C_SELLER",
       completedBasicInfo: true,
       completedContactInfo: true,
+      completedAddressInfo: true,
       _links: {},
     });
 
@@ -87,7 +88,75 @@ describe("C2cAccountOnboardingView", () => {
 
     await waitFor(() => {
       expect(screen.getByRole("status")).toBeInTheDocument();
-      expect(screen.getByText(/Application under review/i)).toBeInTheDocument();
+      expect(screen.getByText("Casual C2C Seller")).toBeInTheDocument();
+      expect(screen.getByText(/Account active/i)).toBeInTheDocument();
+    });
+  });
+
+  it("resumes Step 2 with pickup/return address fields and zero business registration fields", async () => {
+    mockApi.followLink.mockResolvedValue({
+      status: "DRAFT",
+      type: "C2C_SELLER",
+      primaryMarketCountryCode: "SG",
+      displayName: "Alex Closet",
+      completedBasicInfo: true,
+      completedContactInfo: false,
+      completedAddressInfo: false,
+      _links: {
+        "update-merchant-profile": { href: "/api/v1/merchants/mer-c2c/profile" },
+      },
+    });
+
+    render(
+      <C2cAccountOnboardingView
+        createApplicationLink={{ href: "/api/merchant/c2c" }}
+        getApplicationLink={{ href: "/api/merchant/c2c/status" }}
+      />,
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Contact & Pickup Address" })).toBeInTheDocument();
+      expect(screen.getByLabelText(/Pickup \/ Return Street Address/i)).toBeInTheDocument();
+      expect(screen.getByDisplayValue("Alex Closet")).toBeInTheDocument();
+      expect(screen.getByDisplayValue("SG")).toBeInTheDocument();
+      expect(screen.queryByLabelText(/Registration Number/i)).not.toBeInTheDocument();
+    });
+  });
+
+  it("renders Step 3 review summary with pickup/return address and Activate Store CTA", async () => {
+    mockApi.followLink.mockResolvedValue({
+      status: "DRAFT",
+      type: "C2C_SELLER",
+      primaryMarketCountryCode: "SG",
+      displayName: "Alex Closet",
+      legalName: "Alex Tan",
+      contactEmail: "alex@test.com",
+      contactPhone: "+6591112222",
+      addressLine1: "12 Orchard Rd",
+      addressCity: "Singapore",
+      addressPostalCode: "238858",
+      addressCountryCode: "SG",
+      completedBasicInfo: true,
+      completedContactInfo: true,
+      completedAddressInfo: true,
+      _links: {
+        "submit-merchant-application": { href: "/api/v1/merchants/applications/mer-c2c/submit" },
+      },
+    });
+
+    render(
+      <C2cAccountOnboardingView
+        createApplicationLink={{ href: "/api/merchant/c2c" }}
+        getApplicationLink={{ href: "/api/merchant/c2c/status" }}
+      />,
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Review & Activate" })).toBeInTheDocument();
+      expect(screen.getByText("12 Orchard Rd, Singapore, 238858, SG")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Activate Store/i })).toBeInTheDocument();
     });
   });
 });
