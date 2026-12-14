@@ -10,6 +10,15 @@ export interface UpdateBasicMerchantProfileRequest {
   contactPhone: string;
 }
 
+export interface UpdateC2cProfileRequest extends UpdateBasicMerchantProfileRequest {
+  addressLine1: string;
+  addressLine2?: string;
+  addressCity: string;
+  addressRegion?: string;
+  addressPostalCode: string;
+  addressCountryCode: string;
+}
+
 export interface UpdateRetailerRegistrationRequest extends UpdateBasicMerchantProfileRequest {
   registrationNumber: string;
   registrationCountryCode: string;

@@ -50,8 +50,21 @@ export interface C2CApplicationStatusResponse {
   applicantUserId: string;
   type: MerchantType;
   status: MerchantStatus;
+  primaryMarketCountryCode?: string | null;
+  legalName?: string | null;
+  displayName?: string | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+  addressLine1?: string | null;
+  addressLine2?: string | null;
+  addressCity?: string | null;
+  addressRegion?: string | null;
+  addressPostalCode?: string | null;
+  addressCountryCode?: string | null;
+  lifecycleReason?: string | null;
   completedContactInfo: boolean;
   completedBasicInfo: boolean;
+  completedAddressInfo: boolean;
   _links: HalLinks;
 }
 

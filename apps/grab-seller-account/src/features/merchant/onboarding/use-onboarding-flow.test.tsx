@@ -99,11 +99,40 @@ describe("useOnboardingFlow", () => {
     expect(result.current.completeProfileLink?.href).toBe("/api/merchant/profile");
   });
 
-  it("derives review step when completedContactInfo is true", async () => {
+  it("keeps c2c on profile-details until completedAddressInfo is also true", async () => {
     mockApi.followLink.mockResolvedValue({
       status: "DRAFT",
       completedBasicInfo: true,
       completedContactInfo: true,
+      completedAddressInfo: false,
+      _links: {
+        [SellerApiLinks.merchant.updateMerchantProfile]: {
+          href: "/api/merchant/profile",
+        },
+      },
+    });
+
+    const getLink: HateoasLink = { href: "/api/merchant/c2c-app" };
+    const { result } = renderHook(
+      () =>
+        useOnboardingFlow({
+          getApplicationLink: getLink,
+          variant: "c2c",
+        }),
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(result.current.activeStepId).toBe("profile-details");
+    });
+  });
+
+  it("derives review step when completedContactInfo and completedAddressInfo are true", async () => {
+    mockApi.followLink.mockResolvedValue({
+      status: "DRAFT",
+      completedBasicInfo: true,
+      completedContactInfo: true,
+      completedAddressInfo: true,
       _links: {
         [SellerApiLinks.merchantApplication.submitMerchantApplication]: {
           href: "/api/merchant/submit",
@@ -172,6 +201,7 @@ describe("useOnboardingFlow", () => {
       status: "DRAFT",
       completedBasicInfo: true,
       completedContactInfo: true,
+      completedAddressInfo: true,
       _links: {},
     });
 

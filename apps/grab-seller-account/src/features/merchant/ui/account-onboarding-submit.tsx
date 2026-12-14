@@ -13,20 +13,31 @@ export type OnboardingApplicationSummary = {
   contactPhone?: string | null;
   registrationCountryCode?: string | null;
   registrationNumber?: string | null;
+  addressLine1?: string | null;
+  addressLine2?: string | null;
+  addressCity?: string | null;
+  addressRegion?: string | null;
+  addressPostalCode?: string | null;
+  addressCountryCode?: string | null;
   completedBasicInfo?: boolean;
   completedContactInfo?: boolean;
   completedBusinessRegistration?: boolean;
+  completedAddressInfo?: boolean;
 };
 
 export type AccountOnboardingSubmitProps = {
   link: HateoasLink;
   summary?: OnboardingApplicationSummary;
+  submitLabel?: string;
+  description?: string;
   onSuccess?: () => void;
 };
 
 export default function AccountOnboardingSubmit({
   link,
   summary,
+  submitLabel = "Submit for Review",
+  description = "Review your saved details below and submit your application for platform review.",
   onSuccess,
 }: AccountOnboardingSubmitProps) {
   const submitApplication = useAccountApplicationSubmit();
@@ -46,14 +57,25 @@ export default function AccountOnboardingSubmit({
     }
   }
 
+  const formattedAddress = summary
+    ? [
+        summary.addressLine1,
+        summary.addressLine2,
+        summary.addressCity,
+        summary.addressRegion,
+        summary.addressPostalCode,
+        summary.addressCountryCode,
+      ]
+        .filter((part) => Boolean(part && part.trim()))
+        .join(", ")
+    : "";
+
   return (
     <div className="space-y-5">
       <div className="rounded-lg border bg-muted/20 p-4 space-y-3">
         <div>
           <p className="font-medium">Your application is ready</p>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">
-            Review your saved details below and submit your application for platform review.
-          </p>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
         </div>
 
         {summary && (
@@ -67,6 +89,9 @@ export default function AccountOnboardingSubmit({
               )}
               {summary.completedBusinessRegistration && (
                 <Badge variant="secondary">Business Registration Complete</Badge>
+              )}
+              {summary.completedAddressInfo && (
+                <Badge variant="secondary">Pickup / Return Address Complete</Badge>
               )}
             </div>
             <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -110,6 +135,12 @@ export default function AccountOnboardingSubmit({
                   </dd>
                 </div>
               )}
+              {formattedAddress && (
+                <div className="sm:col-span-2">
+                  <dt className="text-xs text-muted-foreground">Pickup / Return Address</dt>
+                  <dd className="font-medium">{formattedAddress}</dd>
+                </div>
+              )}
             </dl>
           </div>
         )}
@@ -132,7 +163,7 @@ export default function AccountOnboardingSubmit({
           pendingLabel="Submitting…"
           successLabel="Submitted"
         >
-          Submit for Review
+          {submitLabel}
         </ButtonStatus>
       </Button>
     </div>

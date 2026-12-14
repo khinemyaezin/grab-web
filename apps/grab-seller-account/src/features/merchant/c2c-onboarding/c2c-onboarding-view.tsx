@@ -13,6 +13,7 @@ import {
   type OnboardingStepId,
 } from "@/features/merchant/onboarding/use-onboarding-flow";
 import { LockedStep } from "@/features/merchant/ui/locked-step";
+import type { C2CApplicationStatusResponse } from "@/features/merchant/types";
 
 export type AccountOnboardingViewProps = {
   createApplicationLink?: HateoasLink;
@@ -41,11 +42,13 @@ export default function C2cAccountOnboardingView({
     variant: "c2c",
   });
 
+  const c2cState = applicationState as C2CApplicationStatusResponse | undefined;
+
   const steps: OnboardingWizardStep<OnboardingStepId>[] = [
     {
       id: "account-registration",
       title: "Account Registration",
-      description: "Enter your business details to create an account",
+      description: "Enter your store name and primary market to open your personal shop",
       content: createApplicationLink ? (
         <AccountBasicForm
           link={createApplicationLink}
@@ -58,20 +61,30 @@ export default function C2cAccountOnboardingView({
     },
     {
       id: "profile-details",
-      title: "Profile details",
-      description: "Add the contact information customers can use to reach you.",
+      title: "Contact & Pickup Address",
+      description: "Add your contact details and pickup/return address.",
       content: completeProfileLink ? (
-        <C2cAccountProfileForm link={completeProfileLink} onSuccess={onProfileSuccess} />
+        <C2cAccountProfileForm
+          link={completeProfileLink}
+          applicationState={c2cState}
+          onSuccess={onProfileSuccess}
+        />
       ) : (
         <LockedStep>Account setup is not available right now.</LockedStep>
       ),
     },
     {
       id: "review",
-      title: "Submit for Review",
-      description: "Confirm that your account is ready to be reviewed.",
+      title: "Review & Activate",
+      description: "Confirm your details to activate your personal store.",
       content: submitApplicationLink ? (
-        <AccountOnboardingSubmit link={submitApplicationLink} onSuccess={onSubmitSuccess} />
+        <AccountOnboardingSubmit
+          link={submitApplicationLink}
+          summary={c2cState}
+          submitLabel="Activate Store"
+          description="Review your saved contact and pickup/return address details, then activate your personal store."
+          onSuccess={onSubmitSuccess}
+        />
       ) : (
         <LockedStep>Account setup is not available right now.</LockedStep>
       ),

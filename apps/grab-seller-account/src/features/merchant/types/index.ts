@@ -10,12 +10,15 @@ export type {
   AccountBasicFormValues,
   AccountProfileFormValues,
   AccountBusinessRegistrationFormValues,
+  AccountAddressFormValues,
+  C2cProfileFormValues,
   RetailerProfileFormValues,
   StorefrontFormValues,
 } from "./account-form";
 export type {
   CreateAccountRequest,
   UpdateBasicMerchantProfileRequest,
+  UpdateC2cProfileRequest,
   UpdateRetailerRegistrationRequest,
   CreateStorefrontRequest,
   UpdateStorefrontProfileRequest,

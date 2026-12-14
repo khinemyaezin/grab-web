@@ -126,4 +126,26 @@ describe("AccountOnboardingSubmit", () => {
     expect(screen.getByText("Urban Wear Pte Ltd")).toBeInTheDocument();
     expect(screen.getByText("SG · UEN-12345")).toBeInTheDocument();
   });
+
+  it("renders pickup/return address and custom submitLabel when provided", () => {
+    render(
+      <AccountOnboardingSubmit
+        link={{ href: "/api/merchant/submit" }}
+        submitLabel="Activate Store"
+        summary={{
+          displayName: "Alex Closet",
+          addressLine1: "12 Orchard Rd",
+          addressCity: "Singapore",
+          addressPostalCode: "238858",
+          addressCountryCode: "SG",
+          completedAddressInfo: true,
+        }}
+      />,
+      { wrapper: createWrapper() },
+    );
+
+    expect(screen.getByText("Pickup / Return Address Complete")).toBeInTheDocument();
+    expect(screen.getByText("12 Orchard Rd, Singapore, 238858, SG")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Activate Store/i })).toBeInTheDocument();
+  });
 });

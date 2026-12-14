@@ -76,7 +76,10 @@ export function useOnboardingFlow({
             (applicationState as RetailerApplicationStatusResponse | undefined)
               ?.completedBusinessRegistration,
           )
-        : Boolean(applicationState?.completedContactInfo);
+        : Boolean(
+            applicationState?.completedContactInfo &&
+            (applicationState as C2CApplicationStatusResponse | undefined)?.completedAddressInfo,
+          );
 
     if (applicationState?.completedBasicInfo && isProfileComplete) {
       return "review";
