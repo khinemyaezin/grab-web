@@ -35,11 +35,12 @@ export const SellerMerchantApiLinks = {
 } as const;
 
 export const SellerMerchantApplicationApiLinks = {
+  createBusinessMerchantApplication: relation("create-business-merchant-application"),
   createC2cApplication: relation("create-c2c-application"),
-  createFirstPartyRetailerApplication: relation("create-first-party-retailer-application"),
   createMerchantApplication: relation("create-merchant-application"),
+  getBusinessMerchantApplication: relation("get-business-merchant-application"),
   getC2cApplication: relation("get-c2c-application"),
-  getFirstPartyRetailerApplication: relation("get-first-party-retailer-application"),
+  getMerchantApplication: relation("get-merchant-application"),
   submitMerchantApplication: relation("submit-merchant-application"),
 } as const;
 

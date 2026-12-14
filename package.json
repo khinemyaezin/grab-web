@@ -18,6 +18,7 @@
     "check:mf-types": "node scripts/check-mf-types.mjs",
     "mf:types": "node scripts/mf-types.mjs",
     "docker:smoke": "bash scripts/docker-smoke.sh",
+    "ci:local": "bash scripts/ci.sh",
     "verify": "pnpm mf:types && MF_DTS=0 turbo lint typecheck test build && pnpm format:check && pnpm check:hateoas && pnpm check:boundaries && pnpm check:mf-types",
     "verify:fast": "pnpm check:mf-types && MF_DTS=0 turbo lint typecheck test build && pnpm format:check && pnpm check:hateoas && pnpm check:boundaries",
     "clean": "turbo clean && rm -rf node_modules apps/*/node_modules packages/*/node_modules apps/*/dist packages/*/dist"

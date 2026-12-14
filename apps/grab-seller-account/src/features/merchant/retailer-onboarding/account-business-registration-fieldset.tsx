@@ -27,10 +27,18 @@ export default function AccountBusinessRegistrationFieldSet() {
           <FieldError errors={[errors.registrationNumber]} />
         </Field>
         <Field data-invalid={!!errors.countryCode}>
-          <FieldLabel htmlFor="countryCode">Country Code</FieldLabel>
+          <FieldLabel htmlFor="countryCode">Registration Country (ISO)</FieldLabel>
           <Input
             id="countryCode"
-            {...register("countryCode", { required: "Country Code is required" })}
+            maxLength={2}
+            placeholder="SG"
+            {...register("countryCode", {
+              required: "Country Code is required",
+              pattern: {
+                value: /^[A-Za-z]{2}$/,
+                message: "Must be a 2-letter ISO country code",
+              },
+            })}
             required
             aria-invalid={Boolean(errors.countryCode)}
           />

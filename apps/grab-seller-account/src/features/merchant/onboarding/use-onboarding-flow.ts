@@ -69,14 +69,23 @@ export function useOnboardingFlow({
     ) {
       return "account-registration";
     }
-    if (applicationState?.completedContactInfo) {
+    const isProfileComplete =
+      variant === "retailer"
+        ? Boolean(
+            applicationState?.completedContactInfo &&
+            (applicationState as RetailerApplicationStatusResponse | undefined)
+              ?.completedBusinessRegistration,
+          )
+        : Boolean(applicationState?.completedContactInfo);
+
+    if (applicationState?.completedBasicInfo && isProfileComplete) {
       return "review";
     }
     if (applicationState?.completedBasicInfo) {
       return "profile-details";
     }
     return "account-registration";
-  }, [applicationState?.completedBasicInfo, applicationState?.completedContactInfo, error]);
+  }, [applicationState, error, variant]);
 
   const activeStepId = overrideStepId ?? derivedStepId;
 
@@ -106,6 +115,7 @@ export function useOnboardingFlow({
       setCompleteProfileLink(link);
     }
     setOverrideStepId("profile-details");
+    void refetch();
   }
 
   function onProfileSuccess(links: HalLinks) {
@@ -114,6 +124,7 @@ export function useOnboardingFlow({
       setSubmitApplicationLink(link);
     }
     setOverrideStepId("review");
+    void refetch();
   }
 
   async function onSubmitSuccess() {

@@ -203,6 +203,63 @@ describe("useOnboardingFlow", () => {
     expect(onSuccess).toHaveBeenCalledOnce();
   });
 
+  it("keeps retailer on profile-details until completedBusinessRegistration is also true", async () => {
+    mockApi.followLink.mockResolvedValue({
+      status: "DRAFT",
+      completedBasicInfo: true,
+      completedContactInfo: true,
+      completedBusinessRegistration: false,
+      _links: {
+        [SellerApiLinks.merchant.updateMerchantProfile]: {
+          href: "/api/merchant/profile",
+        },
+      },
+    });
+
+    const getLink: HateoasLink = { href: "/api/merchant/business" };
+    const { result } = renderHook(
+      () =>
+        useOnboardingFlow({
+          getApplicationLink: getLink,
+          variant: "retailer",
+        }),
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(result.current.activeStepId).toBe("profile-details");
+    });
+  });
+
+  it("derives review step for retailer when basic, contact, and business registration are complete", async () => {
+    mockApi.followLink.mockResolvedValue({
+      status: "DRAFT",
+      completedBasicInfo: true,
+      completedContactInfo: true,
+      completedBusinessRegistration: true,
+      _links: {
+        [SellerApiLinks.merchantApplication.submitMerchantApplication]: {
+          href: "/api/merchant/submit",
+        },
+      },
+    });
+
+    const getLink: HateoasLink = { href: "/api/merchant/business" };
+    const { result } = renderHook(
+      () =>
+        useOnboardingFlow({
+          getApplicationLink: getLink,
+          variant: "retailer",
+        }),
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(result.current.activeStepId).toBe("review");
+    });
+    expect(result.current.submitApplicationLink?.href).toBe("/api/merchant/submit");
+  });
+
   it("resets override state when getApplicationLink changes", async () => {
     mockApi.followLink.mockRejectedValue(new ApiError(404, "Not found", null));
 

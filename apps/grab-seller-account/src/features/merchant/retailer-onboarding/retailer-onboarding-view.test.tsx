@@ -60,26 +60,92 @@ describe("RetailerAccountOnboardingView", () => {
     });
   });
 
-  it("renders status view when application status is not DRAFT", async () => {
+  it("renders status view when application status is PENDING_REVIEW", async () => {
     mockApi.followLink.mockResolvedValue({
-      status: "APPROVED",
-      type: "FIRST_PARTY_RETAILER",
+      status: "PENDING_REVIEW",
+      type: "THIRD_PARTY",
       completedBasicInfo: true,
       completedContactInfo: true,
+      completedBusinessRegistration: true,
       _links: {},
     });
 
     render(
       <RetailerAccountOnboardingView
-        createApplicationLink={{ href: "/api/merchant/retailer" }}
-        getApplicationLink={{ href: "/api/merchant/retailer/status" }}
+        createApplicationLink={{ href: "/api/merchant/business" }}
+        getApplicationLink={{ href: "/api/merchant/business" }}
       />,
       { wrapper: createWrapper() },
     );
 
     await waitFor(() => {
       expect(screen.getByRole("status")).toBeInTheDocument();
+      expect(screen.getByText("3P Business Merchant (B2C)")).toBeInTheDocument();
       expect(screen.getByText(/Application under review/i)).toBeInTheDocument();
+    });
+  });
+
+  it("resumes Step 2 with pre-populated saved details", async () => {
+    mockApi.followLink.mockResolvedValue({
+      status: "DRAFT",
+      type: "THIRD_PARTY",
+      primaryMarketCountryCode: "SG",
+      displayName: "Urban Wear",
+      completedBasicInfo: true,
+      completedContactInfo: false,
+      completedBusinessRegistration: false,
+      _links: {
+        "update-merchant-profile": { href: "/api/v1/merchants/mer-1/profile" },
+      },
+    });
+
+    render(
+      <RetailerAccountOnboardingView
+        createApplicationLink={{ href: "/api/merchant/business" }}
+        getApplicationLink={{ href: "/api/merchant/business" }}
+      />,
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Business Profile" })).toBeInTheDocument();
+      expect(screen.getByDisplayValue("Urban Wear")).toBeInTheDocument();
+      expect(screen.getByDisplayValue("SG")).toBeInTheDocument();
+    });
+  });
+
+  it("renders Step 3 review summary before submission", async () => {
+    mockApi.followLink.mockResolvedValue({
+      status: "DRAFT",
+      type: "THIRD_PARTY",
+      primaryMarketCountryCode: "SG",
+      displayName: "Urban Wear",
+      legalName: "Urban Wear Pte Ltd",
+      contactEmail: "owner@urban.test",
+      contactPhone: "+6591234567",
+      registrationCountryCode: "SG",
+      registrationNumber: "UEN-12345",
+      completedBasicInfo: true,
+      completedContactInfo: true,
+      completedBusinessRegistration: true,
+      _links: {
+        "submit-merchant-application": { href: "/api/v1/merchants/applications/mer-1/submit" },
+      },
+    });
+
+    render(
+      <RetailerAccountOnboardingView
+        createApplicationLink={{ href: "/api/merchant/business" }}
+        getApplicationLink={{ href: "/api/merchant/business" }}
+      />,
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Submit for Review" })).toBeInTheDocument();
+      expect(screen.getByText("Urban Wear Pte Ltd")).toBeInTheDocument();
+      expect(screen.getByText("SG · UEN-12345")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /submit for review/i })).toBeInTheDocument();
     });
   });
 });

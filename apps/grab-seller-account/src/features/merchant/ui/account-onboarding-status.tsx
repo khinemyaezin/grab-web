@@ -14,8 +14,8 @@ export type AccountOnboardingStatusProps = {
 
 const merchantTypeLabels: Record<MerchantType, string> = {
   FIRST_PARTY_RETAILER: "First-Party Retailer",
-  THIRD_PARTY: "Third-Party",
-  C2C_SELLER: "C2C Seller",
+  THIRD_PARTY: "3P Business Merchant (B2C)",
+  C2C_SELLER: "Casual C2C Seller",
 };
 
 const statusConfig: Record<

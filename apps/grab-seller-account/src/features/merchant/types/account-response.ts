@@ -60,6 +60,14 @@ export interface RetailerApplicationStatusResponse {
   applicantUserId: string;
   type: MerchantType;
   status: MerchantStatus;
+  primaryMarketCountryCode?: string | null;
+  legalName?: string | null;
+  displayName?: string | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+  registrationCountryCode?: string | null;
+  registrationNumber?: string | null;
+  lifecycleReason?: string | null;
   completedContactInfo: boolean;
   completedBasicInfo: boolean;
   completedBusinessRegistration: boolean;

@@ -16,13 +16,13 @@ export type MerchantTypeSelectionViewProps = {};
 export default function MerchantTypeSelectionView(_props: MerchantTypeSelectionViewProps) {
   const items = [
     {
-      title: "Individual Seller (C2C)",
-      description: "For individuals and small independent sellers.",
+      title: "Casual C2C Seller",
+      description: "For individuals selling personal or secondhand items.",
       route: routes.individualOnboarding,
     },
     {
-      title: "Retailer & Business",
-      description: "For registered businesses and enterprise retailers.",
+      title: "3P Business Merchant (B2C)",
+      description: "For registered retail brands, boutiques, and business shops.",
       route: routes.retailerOnboarding,
     },
   ];

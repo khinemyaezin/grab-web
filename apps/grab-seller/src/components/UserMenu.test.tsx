@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { AccessContextOption, SessionUser } from "@khinemyaezin/seller-contracts";
+import { MemoryRouter } from "react-router";
 import { AuthContext, type AuthContextValue } from "../app/AuthContext";
 import { UserMenu } from "./UserMenu";
 
@@ -85,15 +86,17 @@ describe("UserMenu", () => {
     };
 
     render(
-      <QueryClientProvider client={queryClient}>
-        <AuthContext.Provider value={authValue}>
-          <UserMenu
-            user={mockUser}
-            onLogout={handleLogout}
-            trigger={<button>User Profile</button>}
-          />
-        </AuthContext.Provider>
-      </QueryClientProvider>,
+      <MemoryRouter>
+        <QueryClientProvider client={queryClient}>
+          <AuthContext.Provider value={authValue}>
+            <UserMenu
+              user={mockUser}
+              onLogout={handleLogout}
+              trigger={<button>User Profile</button>}
+            />
+          </AuthContext.Provider>
+        </QueryClientProvider>
+      </MemoryRouter>,
     );
 
     const trigger = screen.getByRole("button", { name: "User Profile" });
@@ -103,6 +106,9 @@ describe("UserMenu", () => {
 
     expect(screen.getByText("john@example.com")).toBeInTheDocument();
     expect(screen.getByText("Switch context")).toBeInTheDocument();
+
+    const onboardingItem = screen.getByRole("menuitem", { name: /onboarding/i });
+    expect(onboardingItem).toHaveAttribute("href", "/onboarding");
 
     const otherContextItem = await screen.findByRole("menuitem", { name: /riverside cafe/i });
     fireEvent.click(otherContextItem);

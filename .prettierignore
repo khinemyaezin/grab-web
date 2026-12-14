@@ -2,6 +2,7 @@ dist
 coverage
 node_modules
 @mf-types
+.mf
 .turbo
 pnpm-lock.yaml
 apps/*/dist

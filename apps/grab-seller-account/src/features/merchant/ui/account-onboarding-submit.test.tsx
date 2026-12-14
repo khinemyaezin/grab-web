@@ -48,7 +48,7 @@ describe("AccountOnboardingSubmit", () => {
       { wrapper: createWrapper() },
     );
 
-    const submitBtn = screen.getByRole("button", { name: /submit application/i });
+    const submitBtn = screen.getByRole("button", { name: /submit for review/i });
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
@@ -66,7 +66,7 @@ describe("AccountOnboardingSubmit", () => {
       { wrapper: createWrapper() },
     );
 
-    const submitBtn = screen.getByRole("button", { name: /submit application/i });
+    const submitBtn = screen.getByRole("button", { name: /submit for review/i });
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
@@ -88,7 +88,7 @@ describe("AccountOnboardingSubmit", () => {
       wrapper: createWrapper(),
     });
 
-    const submitBtn = screen.getByRole("button", { name: /submit application/i });
+    const submitBtn = screen.getByRole("button", { name: /submit for review/i });
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
@@ -100,5 +100,30 @@ describe("AccountOnboardingSubmit", () => {
     await waitFor(() => {
       expect(submitBtn).toBeDisabled(); // remains disabled on success
     });
+  });
+
+  it("renders saved business summary details when provided", () => {
+    render(
+      <AccountOnboardingSubmit
+        link={{ href: "/api/merchant/submit" }}
+        summary={{
+          displayName: "Urban Wear",
+          primaryMarketCountryCode: "SG",
+          legalName: "Urban Wear Pte Ltd",
+          contactEmail: "owner@urban.test",
+          contactPhone: "+6591234567",
+          registrationCountryCode: "SG",
+          registrationNumber: "UEN-12345",
+          completedBasicInfo: true,
+          completedContactInfo: true,
+          completedBusinessRegistration: true,
+        }}
+      />,
+      { wrapper: createWrapper() },
+    );
+
+    expect(screen.getByText("Urban Wear")).toBeInTheDocument();
+    expect(screen.getByText("Urban Wear Pte Ltd")).toBeInTheDocument();
+    expect(screen.getByText("SG · UEN-12345")).toBeInTheDocument();
   });
 });
