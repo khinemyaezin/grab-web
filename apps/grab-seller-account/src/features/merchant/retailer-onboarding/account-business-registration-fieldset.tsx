@@ -1,3 +1,4 @@
+import type { HateoasLink } from "@khinemyaezin/seller-api";
 import {
   Field,
   FieldError,
@@ -6,9 +7,16 @@ import {
 } from "@khinemyaezin/seller-ui/components/field";
 import { Input } from "@khinemyaezin/seller-ui/components/input";
 import { useFormContext } from "react-hook-form";
-import { AccountBusinessRegistrationFormValues } from "@/features/merchant/types";
+import type { AccountBusinessRegistrationFormValues } from "@/features/merchant/types";
+import { CountrySelectField } from "@/features/merchant/ui/country-select-field";
 
-export default function AccountBusinessRegistrationFieldSet() {
+export type AccountBusinessRegistrationFieldSetProps = {
+  countriesLink?: HateoasLink;
+};
+
+export default function AccountBusinessRegistrationFieldSet({
+  countriesLink,
+}: AccountBusinessRegistrationFieldSetProps) {
   const {
     register,
     formState: { errors },
@@ -26,24 +34,13 @@ export default function AccountBusinessRegistrationFieldSet() {
           />
           <FieldError errors={[errors.registrationNumber]} />
         </Field>
-        <Field data-invalid={!!errors.countryCode}>
-          <FieldLabel htmlFor="countryCode">Registration Country (ISO)</FieldLabel>
-          <Input
-            id="countryCode"
-            maxLength={2}
-            placeholder="SG"
-            {...register("countryCode", {
-              required: "Country Code is required",
-              pattern: {
-                value: /^[A-Za-z]{2}$/,
-                message: "Must be a 2-letter ISO country code",
-              },
-            })}
-            required
-            aria-invalid={Boolean(errors.countryCode)}
-          />
-          <FieldError errors={[errors.countryCode]} />
-        </Field>
+        <CountrySelectField<AccountBusinessRegistrationFormValues>
+          name="countryCode"
+          id="countryCode"
+          label="Registration Country"
+          requiredMessage="Registration Country is required"
+          countriesLink={countriesLink}
+        />
       </div>
     </FieldGroup>
   );

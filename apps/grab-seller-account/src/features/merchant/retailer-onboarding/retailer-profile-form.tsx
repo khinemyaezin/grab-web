@@ -1,107 +1,96 @@
-import { useEffect } from "react";
+import { useMemo } from "react";
 import { FormProvider, useForm } from "react-hook-form";
-import { toast } from "sonner";
-import {
-  type RetailerApplicationStatusResponse,
-  type RetailerProfileFormValues,
-  type UpdateRetailerRegistrationRequest,
-  type UpdateSellerAccountResponse,
-} from "@/features/merchant/types";
+import type { HalLinks, HateoasLink } from "@khinemyaezin/seller-api";
 import { Button } from "@khinemyaezin/seller-ui/components/button";
-import { HalLinks, HateoasLink } from "@khinemyaezin/seller-api";
-import { useUpdateAccount } from "@/features/merchant/api/use-account";
-import AccountProfileFieldSet from "@/features/merchant/ui/account-profile-fieldset";
-import AccountBusinessRegistrationFieldSet from "./account-business-registration-fieldset";
 import { FieldGroup } from "@khinemyaezin/seller-ui/components/field";
 import { ButtonStatus } from "@khinemyaezin/seller-ui/components/index";
+import {
+  buildBasicProfilePayload,
+  useProfileUpdateSubmit,
+} from "@/features/merchant/onboarding/use-profile-update-submit";
+import type {
+  RetailerApplicationStatusResponse,
+  RetailerProfileFormValues,
+  UpdateRetailerRegistrationRequest,
+} from "@/features/merchant/types";
+import AccountProfileFieldSet from "@/features/merchant/ui/account-profile-fieldset";
+import AccountBusinessRegistrationFieldSet from "./account-business-registration-fieldset";
 
 export type RetailerProfileFormProps = {
   link?: HateoasLink;
+  countriesLink?: HateoasLink;
   applicationState?: RetailerApplicationStatusResponse;
+  initialDisplayName?: string;
+  initialMarketCountryCode?: string;
   onSuccess?: (links: HalLinks) => void;
 };
 
+function toRetailerProfileFormValues(
+  applicationState?: RetailerApplicationStatusResponse,
+  initialMarketCountryCode?: string,
+): RetailerProfileFormValues {
+  return {
+    legalName: applicationState?.legalName ?? "",
+    contactEmail: applicationState?.contactEmail ?? "",
+    contactPhone: applicationState?.contactPhone ?? "",
+    countryCode:
+      applicationState?.registrationCountryCode ??
+      applicationState?.primaryMarketCountryCode ??
+      initialMarketCountryCode ??
+      "",
+    registrationNumber: applicationState?.registrationNumber ?? "",
+  };
+}
+
 export default function RetailerProfileForm({
   link,
+  countriesLink,
   applicationState,
+  initialDisplayName,
+  initialMarketCountryCode,
   onSuccess,
 }: RetailerProfileFormProps) {
-  const form = useForm<RetailerProfileFormValues>({
-    defaultValues: {
-      legalName: applicationState?.legalName ?? "",
-      displayName: applicationState?.displayName ?? "",
-      contactEmail: applicationState?.contactEmail ?? "",
-      contactPhone: applicationState?.contactPhone ?? "",
-      countryCode:
-        applicationState?.registrationCountryCode ??
-        applicationState?.primaryMarketCountryCode ??
-        "",
-      registrationNumber: applicationState?.registrationNumber ?? "",
-    },
-  });
-  const { handleSubmit, reset } = form;
-  const updateAccount = useUpdateAccount();
+  const values = useMemo(
+    () => toRetailerProfileFormValues(applicationState, initialMarketCountryCode),
+    [applicationState, initialMarketCountryCode],
+  );
 
-  useEffect(() => {
-    if (!applicationState) return;
-    reset({
-      legalName: applicationState.legalName ?? "",
-      displayName: applicationState.displayName ?? "",
-      contactEmail: applicationState.contactEmail ?? "",
-      contactPhone: applicationState.contactPhone ?? "",
-      countryCode:
-        applicationState.registrationCountryCode ?? applicationState.primaryMarketCountryCode ?? "",
-      registrationNumber: applicationState.registrationNumber ?? "",
-    });
-  }, [applicationState, reset]);
+  const form = useForm<RetailerProfileFormValues>({
+    values,
+    resetOptions: { keepDirtyValues: true },
+  });
+
+  const { submitProfileUpdate, isPending, isSuccess } = useProfileUpdateSubmit({
+    link,
+    fallbackErrorMessage: "Could not save business profile",
+    onSuccess,
+  });
 
   function handleOnSubmit(value: RetailerProfileFormValues) {
-    if (!link) return;
     const payload: UpdateRetailerRegistrationRequest = {
-      legalName: value.legalName.trim(),
-      displayName: value.displayName.trim(),
-      contactEmail: value.contactEmail.trim(),
-      contactPhone: value.contactPhone.trim(),
+      ...buildBasicProfilePayload(value, applicationState?.displayName ?? initialDisplayName),
       registrationCountryCode: value.countryCode.trim().toUpperCase(),
       registrationNumber: value.registrationNumber.trim(),
     };
-    updateAccount.mutate(
-      { link, request: payload },
-      {
-        onSuccess: (response: UpdateSellerAccountResponse) => {
-          if (onSuccess) {
-            onSuccess(response._links);
-          }
-        },
-        onError: (error) => {
-          toast.error(
-            error instanceof Error && error.message.trim()
-              ? error.message
-              : "Could not save business profile",
-          );
-        },
-      },
-    );
+    submitProfileUpdate(payload);
   }
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={handleSubmit(handleOnSubmit)}>
+      <form onSubmit={form.handleSubmit(handleOnSubmit)}>
         <FieldGroup>
-          <AccountProfileFieldSet />
-          <AccountBusinessRegistrationFieldSet />
+          <AccountProfileFieldSet legalNameLabel="Legal Business Name" />
+          <AccountBusinessRegistrationFieldSet countriesLink={countriesLink} />
         </FieldGroup>
         <Button
           type="submit"
           variant="default"
           size="default"
           className="mt-6 w-full"
-          disabled={updateAccount.isPending}
+          disabled={isPending}
         >
           <ButtonStatus
-            status={
-              updateAccount.isPending ? "pending" : updateAccount.isSuccess ? "success" : "idle"
-            }
+            status={isPending ? "pending" : isSuccess ? "success" : "idle"}
             pendingLabel="Saving…"
             successLabel="Saved"
           >

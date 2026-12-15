@@ -109,7 +109,8 @@ describe("RetailerAccountOnboardingView", () => {
 
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Business Profile" })).toBeInTheDocument();
-      expect(screen.getByDisplayValue("Urban Wear")).toBeInTheDocument();
+      expect(screen.getByLabelText(/Legal Business Name/i)).toBeInTheDocument();
+      expect(screen.queryByLabelText(/Display Name/i)).not.toBeInTheDocument();
       expect(screen.getByDisplayValue("SG")).toBeInTheDocument();
     });
   });

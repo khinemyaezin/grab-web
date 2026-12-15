@@ -30,6 +30,8 @@ export default function RetailerAccountOnboardingView({
   const {
     activeStepId,
     applicationState,
+    initialDisplayName,
+    initialMarketCountryCode,
     completeProfileLink,
     submitApplicationLink,
     onBasicInfoSuccess,
@@ -43,6 +45,25 @@ export default function RetailerAccountOnboardingView({
   });
 
   const businessState = applicationState as RetailerApplicationStatusResponse | undefined;
+
+  if (!activeStepId) {
+    return (
+      <div className="flex w-full max-w-xs flex-col gap-2">
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-3/4" />
+      </div>
+    );
+  }
+
+  if (applicationState?.status && applicationState.status !== "DRAFT") {
+    return (
+      <AccountOnboardingStatus
+        accountStatus={applicationState.status}
+        merchantType={applicationState.type}
+      />
+    );
+  }
 
   const steps: OnboardingWizardStep<OnboardingStepId>[] = [
     {
@@ -66,7 +87,10 @@ export default function RetailerAccountOnboardingView({
       content: completeProfileLink ? (
         <RetailerProfileForm
           link={completeProfileLink}
+          countriesLink={listRegionCountriesLink}
           applicationState={businessState}
+          initialDisplayName={initialDisplayName}
+          initialMarketCountryCode={initialMarketCountryCode}
           onSuccess={onProfileSuccess}
         />
       ) : (
@@ -88,25 +112,6 @@ export default function RetailerAccountOnboardingView({
       ),
     },
   ];
-
-  if (!activeStepId) {
-    return (
-      <div className="flex w-full max-w-xs flex-col gap-2">
-        <Skeleton className="h-4 w-full" />
-        <Skeleton className="h-4 w-full" />
-        <Skeleton className="h-4 w-3/4" />
-      </div>
-    );
-  }
-
-  if (applicationState?.status && applicationState.status !== "DRAFT") {
-    return (
-      <AccountOnboardingStatus
-        accountStatus={applicationState.status}
-        merchantType={applicationState.type}
-      />
-    );
-  }
 
   return <OnboardingWizard steps={steps} activeStepId={activeStepId} />;
 }

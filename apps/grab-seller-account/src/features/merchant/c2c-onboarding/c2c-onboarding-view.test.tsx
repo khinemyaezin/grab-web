@@ -117,8 +117,9 @@ describe("C2cAccountOnboardingView", () => {
 
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Contact & Pickup Address" })).toBeInTheDocument();
+      expect(screen.getByLabelText(/Full Name/i)).toBeInTheDocument();
+      expect(screen.queryByLabelText(/Display Name/i)).not.toBeInTheDocument();
       expect(screen.getByLabelText(/Pickup \/ Return Street Address/i)).toBeInTheDocument();
-      expect(screen.getByDisplayValue("Alex Closet")).toBeInTheDocument();
       expect(screen.getByDisplayValue("SG")).toBeInTheDocument();
       expect(screen.queryByLabelText(/Registration Number/i)).not.toBeInTheDocument();
     });

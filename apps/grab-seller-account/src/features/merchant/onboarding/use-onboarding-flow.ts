@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useState } from "react";
 import {
   ApiError,
   type HalLinks,
@@ -13,6 +13,7 @@ import {
 } from "@/features/merchant/api/use-account";
 import type {
   C2CApplicationStatusResponse,
+  CreateSellerAccountResponse,
   RetailerApplicationStatusResponse,
 } from "@/features/merchant/types";
 
@@ -26,6 +27,61 @@ export type UseOnboardingFlowOptions = {
   onSuccess?: () => void;
   variant: "c2c" | "retailer";
 };
+
+type BasicInfoFallback = {
+  displayName?: string;
+  primaryMarketCountryCode?: string;
+};
+
+type OnboardingOverrides = {
+  forHref?: string;
+  stepId?: OnboardingStepId;
+  completeProfileLink?: HateoasLink;
+  submitApplicationLink?: HateoasLink;
+  basicInfoFallback?: BasicInfoFallback;
+};
+
+function isNotFoundError(error: unknown): boolean {
+  if (error instanceof ApiError) {
+    return error.status === 404;
+  }
+  return typeof error === "object" && error !== null && "status" in error && error.status === 404;
+}
+
+function isProfileCompleted(
+  variant: "c2c" | "retailer",
+  applicationState?: ApplicationState,
+): boolean {
+  if (!applicationState?.completedContactInfo) {
+    return false;
+  }
+  if (variant === "retailer") {
+    return (
+      "completedBusinessRegistration" in applicationState &&
+      Boolean(applicationState.completedBusinessRegistration)
+    );
+  }
+  return (
+    "completedAddressInfo" in applicationState && Boolean(applicationState.completedAddressInfo)
+  );
+}
+
+function deriveStepId(
+  variant: "c2c" | "retailer",
+  applicationState: ApplicationState | undefined,
+  error: unknown,
+): OnboardingStepId {
+  if (isNotFoundError(error)) {
+    return "account-registration";
+  }
+  if (applicationState?.completedBasicInfo && isProfileCompleted(variant, applicationState)) {
+    return "review";
+  }
+  if (applicationState?.completedBasicInfo) {
+    return "profile-details";
+  }
+  return "account-registration";
+}
 
 export function useOnboardingFlow({
   getApplicationLink,
@@ -42,91 +98,55 @@ export function useOnboardingFlow({
   const query = variant === "c2c" ? c2cQuery : retailerQuery;
   const { data: applicationState, error, refetch, isLoading } = query;
 
-  const [overrideStepId, setOverrideStepId] = useState<OnboardingStepId | undefined>(undefined);
-  const [completeProfileLink, setCompleteProfileLink] = useState<HateoasLink | undefined>(
-    undefined,
-  );
-  const [submitApplicationLink, setSubmitApplicationLink] = useState<HateoasLink | undefined>(
-    undefined,
-  );
+  const currentHref = getApplicationLink?.href;
+  const [overrides, setOverrides] = useState<OnboardingOverrides | undefined>(undefined);
+  const activeOverrides = overrides?.forHref === currentHref ? overrides : undefined;
 
-  // Reset local state when getApplicationLink changes
-  const prevGetLinkRef = useRef(getApplicationLink?.href);
-  useEffect(() => {
-    if (prevGetLinkRef.current !== getApplicationLink?.href) {
-      prevGetLinkRef.current = getApplicationLink?.href;
-      setOverrideStepId(undefined);
-      setCompleteProfileLink(undefined);
-      setSubmitApplicationLink(undefined);
-    }
-  }, [getApplicationLink?.href]);
+  const derivedStepId = deriveStepId(variant, applicationState, error);
+  const activeStepId = activeOverrides?.stepId ?? derivedStepId;
 
-  // Derive step from server state
-  const derivedStepId: OnboardingStepId = useMemo(() => {
-    if (
-      error &&
-      ((error instanceof ApiError && error.status === 404) || (error as any)?.status === 404)
-    ) {
-      return "account-registration";
-    }
-    const isProfileComplete =
-      variant === "retailer"
-        ? Boolean(
-            applicationState?.completedContactInfo &&
-            (applicationState as RetailerApplicationStatusResponse | undefined)
-              ?.completedBusinessRegistration,
-          )
-        : Boolean(
-            applicationState?.completedContactInfo &&
-            (applicationState as C2CApplicationStatusResponse | undefined)?.completedAddressInfo,
-          );
+  const resolvedProfileLink =
+    activeOverrides?.completeProfileLink ??
+    resolveLink(applicationState?._links, SellerApiLinks.merchant.updateMerchantProfile);
 
-    if (applicationState?.completedBasicInfo && isProfileComplete) {
-      return "review";
-    }
-    if (applicationState?.completedBasicInfo) {
-      return "profile-details";
-    }
-    return "account-registration";
-  }, [applicationState, error, variant]);
+  const resolvedSubmitLink =
+    activeOverrides?.submitApplicationLink ??
+    resolveLink(
+      applicationState?._links,
+      SellerApiLinks.merchantApplication.submitMerchantApplication,
+    );
 
-  const activeStepId = overrideStepId ?? derivedStepId;
-
-  // Resolve links from applicationState when available
-  const resolvedProfileLink = useMemo(() => {
-    if (completeProfileLink) return completeProfileLink;
-    if (applicationState?._links) {
-      return resolveLink(applicationState._links, SellerApiLinks.merchant.updateMerchantProfile);
-    }
-    return undefined;
-  }, [applicationState?._links, completeProfileLink]);
-
-  const resolvedSubmitLink = useMemo(() => {
-    if (submitApplicationLink) return submitApplicationLink;
-    if (applicationState?._links) {
-      return resolveLink(
-        applicationState._links,
-        SellerApiLinks.merchantApplication.submitMerchantApplication,
-      );
-    }
-    return undefined;
-  }, [applicationState?._links, submitApplicationLink]);
-
-  function onBasicInfoSuccess(links: HalLinks) {
+  function onBasicInfoSuccess(links: HalLinks, created?: CreateSellerAccountResponse) {
     const link = resolveLink(links, SellerApiLinks.merchant.updateMerchantProfile);
-    if (link) {
-      setCompleteProfileLink(link);
-    }
-    setOverrideStepId("profile-details");
+    setOverrides((prev) => {
+      const base = prev?.forHref === currentHref ? prev : undefined;
+      return {
+        ...base,
+        forHref: currentHref,
+        stepId: "profile-details",
+        completeProfileLink: link ?? base?.completeProfileLink,
+        basicInfoFallback: created
+          ? {
+              displayName: created.displayName,
+              primaryMarketCountryCode: created.primaryMarketCountryCode,
+            }
+          : base?.basicInfoFallback,
+      };
+    });
     void refetch();
   }
 
   function onProfileSuccess(links: HalLinks) {
     const link = resolveLink(links, SellerApiLinks.merchantApplication.submitMerchantApplication);
-    if (link) {
-      setSubmitApplicationLink(link);
-    }
-    setOverrideStepId("review");
+    setOverrides((prev) => {
+      const base = prev?.forHref === currentHref ? prev : undefined;
+      return {
+        ...base,
+        forHref: currentHref,
+        stepId: "review",
+        submitApplicationLink: link ?? base?.submitApplicationLink,
+      };
+    });
     void refetch();
   }
 
@@ -144,8 +164,13 @@ export function useOnboardingFlow({
   }
 
   return {
-    activeStepId: isLoading && !overrideStepId ? undefined : activeStepId,
+    activeStepId: isLoading && !activeOverrides?.stepId ? undefined : activeStepId,
     applicationState,
+    initialDisplayName:
+      applicationState?.displayName ?? activeOverrides?.basicInfoFallback?.displayName,
+    initialMarketCountryCode:
+      applicationState?.primaryMarketCountryCode ??
+      activeOverrides?.basicInfoFallback?.primaryMarketCountryCode,
     completeProfileLink: resolvedProfileLink,
     submitApplicationLink: resolvedSubmitLink,
     onBasicInfoSuccess,

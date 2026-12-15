@@ -5,7 +5,7 @@ export interface CreateAccountRequest {
 
 export interface UpdateBasicMerchantProfileRequest {
   legalName: string;
-  displayName: string;
+  displayName?: string;
   contactEmail: string;
   contactPhone: string;
 }

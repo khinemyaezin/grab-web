@@ -30,6 +30,8 @@ export default function C2cAccountOnboardingView({
   const {
     activeStepId,
     applicationState,
+    initialDisplayName,
+    initialMarketCountryCode,
     completeProfileLink,
     submitApplicationLink,
     onBasicInfoSuccess,
@@ -43,6 +45,25 @@ export default function C2cAccountOnboardingView({
   });
 
   const c2cState = applicationState as C2CApplicationStatusResponse | undefined;
+
+  if (!activeStepId) {
+    return (
+      <div className="flex w-full max-w-xs flex-col gap-2">
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-3/4" />
+      </div>
+    );
+  }
+
+  if (applicationState?.status && applicationState.status !== "DRAFT") {
+    return (
+      <AccountOnboardingStatus
+        accountStatus={applicationState.status}
+        merchantType={applicationState.type}
+      />
+    );
+  }
 
   const steps: OnboardingWizardStep<OnboardingStepId>[] = [
     {
@@ -66,7 +87,10 @@ export default function C2cAccountOnboardingView({
       content: completeProfileLink ? (
         <C2cAccountProfileForm
           link={completeProfileLink}
+          countriesLink={root?.listRegionCountries}
           applicationState={c2cState}
+          initialDisplayName={initialDisplayName}
+          initialMarketCountryCode={initialMarketCountryCode}
           onSuccess={onProfileSuccess}
         />
       ) : (
@@ -90,25 +114,6 @@ export default function C2cAccountOnboardingView({
       ),
     },
   ];
-
-  if (!activeStepId) {
-    return (
-      <div className="flex w-full max-w-xs flex-col gap-2">
-        <Skeleton className="h-4 w-full" />
-        <Skeleton className="h-4 w-full" />
-        <Skeleton className="h-4 w-3/4" />
-      </div>
-    );
-  }
-
-  if (applicationState?.status && applicationState.status !== "DRAFT") {
-    return (
-      <AccountOnboardingStatus
-        accountStatus={applicationState.status}
-        merchantType={applicationState.type}
-      />
-    );
-  }
 
   return <OnboardingWizard steps={steps} activeStepId={activeStepId} />;
 }
