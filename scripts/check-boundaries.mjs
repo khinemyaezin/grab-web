@@ -11,6 +11,7 @@ const rootDir = resolve(__dirname, "..");
 const ALLOWED_REMOTE_SPECIFIERS = new Set([
   "grab_seller_account/Routes",
   "grab_seller_account/StorefrontRoutes",
+  "grab_seller_account/StaffRoutes",
   "grab_seller_product/Routes",
   "grab_seller_inventory/DashboardRoutes",
   "grab_seller_inventory/LocationRoutes",

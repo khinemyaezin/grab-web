@@ -16,6 +16,12 @@ export type MerchantRoot = {
   listStorefronts?: HateoasLink;
   createStorefront?: HateoasLink;
   getStorefront?: HateoasLink;
+  listMyInvitations?: HateoasLink;
+  listMembers?: HateoasLink;
+  inviteMember?: HateoasLink;
+  listRoles?: HateoasLink;
+  createRole?: HateoasLink;
+  listAssignableAuthorities?: HateoasLink;
 };
 
 export type StorefrontLifecycleEvent =

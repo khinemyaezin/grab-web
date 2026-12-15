@@ -10,6 +10,7 @@ import {
 import { ChevronRightIcon } from "lucide-react";
 import { Link } from "react-router";
 import { routes } from "@khinemyaezin/seller-contracts";
+import { PendingInvitationsBanner } from "@/features/staff/invitations/pending-invitations-banner";
 
 export type MerchantTypeSelectionViewProps = {};
 
@@ -27,23 +28,26 @@ export default function MerchantTypeSelectionView(_props: MerchantTypeSelectionV
     },
   ];
   return (
-    <FieldSet>
-      <FieldLegend>What type of business do you have?</FieldLegend>
-      <div className="flex w-full max-w-md flex-col gap-3">
-        {items.map((value) => (
-          <Item variant="outline" key={value.route} asChild>
-            <Link to={value.route}>
-              <ItemContent>
-                <ItemTitle>{value.title}</ItemTitle>
-                <ItemDescription>{value.description}</ItemDescription>
-              </ItemContent>
-              <ItemActions>
-                <ChevronRightIcon className="size-4" />
-              </ItemActions>
-            </Link>
-          </Item>
-        ))}
-      </div>
-    </FieldSet>
+    <div className="w-full max-w-md space-y-6">
+      <PendingInvitationsBanner />
+      <FieldSet>
+        <FieldLegend>What type of business do you have?</FieldLegend>
+        <div className="flex w-full flex-col gap-3">
+          {items.map((value) => (
+            <Item variant="outline" key={value.route} asChild>
+              <Link to={value.route}>
+                <ItemContent>
+                  <ItemTitle>{value.title}</ItemTitle>
+                  <ItemDescription>{value.description}</ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <ChevronRightIcon className="size-4" />
+                </ItemActions>
+              </Link>
+            </Item>
+          ))}
+        </div>
+      </FieldSet>
+    </div>
   );
 }

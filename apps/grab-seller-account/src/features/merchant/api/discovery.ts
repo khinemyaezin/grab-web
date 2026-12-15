@@ -30,5 +30,17 @@ export async function fetchMerchantRoot(
     listStorefronts: resolveLink(response?._links, SellerApiLinks.storefront.listStorefronts),
     createStorefront: resolveLink(response?._links, SellerApiLinks.storefront.createStorefront),
     getStorefront: resolveLink(response?._links, SellerApiLinks.storefront.getStorefront),
+    listMyInvitations: resolveLink(
+      response?._links,
+      SellerApiLinks.merchantMember.listMyInvitations,
+    ),
+    listMembers: resolveLink(response?._links, SellerApiLinks.merchantMember.listMembers),
+    inviteMember: resolveLink(response?._links, SellerApiLinks.merchantMember.inviteMember),
+    listRoles: resolveLink(response?._links, SellerApiLinks.merchantRole.listRoles),
+    createRole: resolveLink(response?._links, SellerApiLinks.merchantRole.createRole),
+    listAssignableAuthorities: resolveLink(
+      response?._links,
+      SellerApiLinks.merchantRole.listAssignableAuthorities,
+    ),
   };
 }

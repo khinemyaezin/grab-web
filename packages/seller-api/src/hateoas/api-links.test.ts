@@ -16,6 +16,7 @@ function relationValues(): string[] {
     ...Object.values(SellerApiLinks.merchant),
     ...Object.values(SellerApiLinks.merchantApplication),
     ...Object.values(SellerApiLinks.merchantMember),
+    ...Object.values(SellerApiLinks.merchantRole),
     ...Object.values(SellerApiLinks.facility),
     ...Object.values(SellerApiLinks.inventory),
     ...Object.values(SellerApiLinks.reorderSuggestion),

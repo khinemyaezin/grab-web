@@ -1,4 +1,4 @@
-import { ChevronsUpDown, LayoutGrid, ShoppingBag, Store } from "lucide-react";
+import { ChevronsUpDown, LayoutGrid, ShoppingBag, Store, Users } from "lucide-react";
 import React from "react";
 import {
   Sidebar,
@@ -15,7 +15,10 @@ import { routes } from "@khinemyaezin/seller-contracts";
 import { UserMenu } from "./UserMenu";
 
 export function AdminSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const { user, logout } = useAuth();
+  const { user, permissions, logout } = useAuth();
+  const canManageStaff =
+    user?.merchantType === "THIRD_PARTY" &&
+    (permissions.includes("ACCESS_ASSIGNMENT_READ") || permissions.includes("ROLE_READ"));
 
   const navItems: NavItem[] = [
     {
@@ -50,6 +53,16 @@ export function AdminSidebar({ ...props }: React.ComponentProps<typeof Sidebar>)
       icon: ShoppingBag,
       items: [],
     },
+    ...(canManageStaff
+      ? [
+          {
+            title: "Team & Staff",
+            url: `/${routes.staff}`,
+            icon: Users,
+            items: [],
+          },
+        ]
+      : []),
   ];
 
   return (

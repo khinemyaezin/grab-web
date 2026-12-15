@@ -48,8 +48,17 @@ export const SellerMerchantMemberApiLinks = {
   acceptInvitation: relation("accept-merchant-member-invitation"),
   inviteMember: relation("invite-merchant-member"),
   listMembers: relation("list-merchant-members"),
+  listMyInvitations: relation("list-my-merchant-invitations"),
   removeMember: relation("remove-merchant-member"),
   updateRole: relation("update-merchant-member-role"),
+} as const;
+
+export const SellerMerchantRoleApiLinks = {
+  createRole: relation("create-merchant-role"),
+  grantAuthority: relation("grant-merchant-role-authority"),
+  listAssignableAuthorities: relation("list-assignable-merchant-authorities"),
+  listRoles: relation("list-merchant-roles"),
+  revokeAuthority: relation("revoke-merchant-role-authority"),
 } as const;
 
 export const SellerFacilityApiLinks = {
@@ -212,6 +221,7 @@ export const SellerApiLinks = {
   merchant: SellerMerchantApiLinks,
   merchantApplication: SellerMerchantApplicationApiLinks,
   merchantMember: SellerMerchantMemberApiLinks,
+  merchantRole: SellerMerchantRoleApiLinks,
   facility: SellerFacilityApiLinks,
   inventory: SellerInventoryApiLinks,
   reorderSuggestion: SellerReorderSuggestionApiLinks,
@@ -237,6 +247,7 @@ export type SellerCanonicalRelation =
   | RelationValues<typeof SellerMerchantApiLinks>
   | RelationValues<typeof SellerMerchantApplicationApiLinks>
   | RelationValues<typeof SellerMerchantMemberApiLinks>
+  | RelationValues<typeof SellerMerchantRoleApiLinks>
   | RelationValues<typeof SellerFacilityApiLinks>
   | RelationValues<typeof SellerInventoryApiLinks>
   | RelationValues<typeof SellerReorderSuggestionApiLinks>
