@@ -46,6 +46,7 @@ export const SellerMerchantApplicationApiLinks = {
 
 export const SellerMerchantMemberApiLinks = {
   acceptInvitation: relation("accept-merchant-member-invitation"),
+  acceptInvitationByToken: relation("accept-merchant-invitation-by-token"),
   inviteMember: relation("invite-merchant-member"),
   listMembers: relation("list-merchant-members"),
   listMyInvitations: relation("list-my-merchant-invitations"),

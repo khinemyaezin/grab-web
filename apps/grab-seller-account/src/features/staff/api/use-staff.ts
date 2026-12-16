@@ -8,10 +8,12 @@ import {
 } from "@khinemyaezin/seller-api";
 import { useApi } from "@khinemyaezin/seller-ui";
 import type {
+  AcceptInvitationByTokenPayload,
   AuthorityOptionItem,
   CreateRolePayload,
   InviteMemberPayload,
   MerchantInvitationItem,
+  MerchantInvitationsCollection,
   MerchantMemberItem,
   MerchantRoleItem,
 } from "@/features/staff/types";
@@ -199,16 +201,25 @@ export function useToggleRoleAuthority(merchantId?: string) {
 export function useMyPendingInvitations(link?: HateoasLink) {
   const api = useApi();
 
-  return useQuery<MerchantInvitationItem[]>({
+  return useQuery<MerchantInvitationsCollection, Error, MerchantInvitationItem[]>({
     queryKey: staffQueryKeys.myInvitations(link?.href),
-    queryFn: async () => {
-      const response = await staffService.listMyInvitations(api, link!);
-      return (
-        response?._embedded?.merchantInvitationResponseList ??
-        response?._embedded?.merchantInvitationResponses ??
-        []
-      );
-    },
+    queryFn: async () => staffService.listMyInvitations(api, link!),
+    select: (response) =>
+      response?._embedded?.merchantInvitationResponseList ??
+      response?._embedded?.merchantInvitationResponses ??
+      [],
+    enabled: Boolean(link),
+  });
+}
+
+export function useAcceptInvitationByTokenLink(link?: HateoasLink) {
+  const api = useApi();
+
+  return useQuery<MerchantInvitationsCollection, Error, HateoasLink | undefined>({
+    queryKey: staffQueryKeys.myInvitations(link?.href),
+    queryFn: async () => staffService.listMyInvitations(api, link!),
+    select: (response) =>
+      resolveLink(response?._links, SellerApiLinks.merchantMember.acceptInvitationByToken),
     enabled: Boolean(link),
   });
 }
@@ -228,6 +239,24 @@ export function useAcceptInvitation() {
       }
       return staffService.acceptInvitation(api, acceptLink);
     },
+    onSuccess: async () => {
+      await invalidateMyInvitationsQueries(queryClient);
+    },
+  });
+}
+
+export function useAcceptInvitationByToken() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      link,
+      payload,
+    }: {
+      link: HateoasLink;
+      payload: AcceptInvitationByTokenPayload;
+    }) => staffService.acceptInvitationByToken(api, link, payload),
     onSuccess: async () => {
       await invalidateMyInvitationsQueries(queryClient);
     },

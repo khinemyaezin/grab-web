@@ -8,16 +8,6 @@ type LocationSummaryProps = {
 };
 
 export function LocationSummary({ location }: LocationSummaryProps) {
-  const address = [
-    location.address.line1,
-    location.address.line2,
-    location.address.city,
-    location.address.state,
-    location.address.postalCode,
-    location.address.country,
-  ]
-    .filter(Boolean)
-    .join(", ");
 
   return (
     <Card>
@@ -32,12 +22,6 @@ export function LocationSummary({ location }: LocationSummaryProps) {
               <span className="text-muted-foreground">·</span>
               <span>{location.name}</span>
             </div>
-            {address && (
-              <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                <MapPinIcon className="size-3.5" />
-                <span>{address}</span>
-              </div>
-            )}
           </div>
         </div>
         <div className="flex items-center gap-2">

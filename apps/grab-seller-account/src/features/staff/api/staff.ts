@@ -1,6 +1,7 @@
 import type { HateoasLink } from "@khinemyaezin/seller-api";
 import type { PlatformApiClient } from "@khinemyaezin/seller-contracts";
 import type {
+  AcceptInvitationByTokenPayload,
   AssignableAuthoritiesCollection,
   CreateRolePayload,
   InviteMemberPayload,
@@ -47,4 +48,10 @@ export const staffService = {
 
   acceptInvitation: (api: PlatformApiClient, link: HateoasLink) =>
     api.followLink<void>(link, "POST"),
+
+  acceptInvitationByToken: (
+    api: PlatformApiClient,
+    link: HateoasLink,
+    payload: AcceptInvitationByTokenPayload,
+  ) => api.followLink<MerchantMemberItem>(link, "POST", payload),
 };

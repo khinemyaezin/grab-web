@@ -41,6 +41,9 @@ describe("SellerApiLinks", () => {
     expect(SellerApiLinks.inventory.getInventoryItem).toBe("get-inventory-item");
     expect(SellerApiLinks.reorderSuggestion.listSuggestions).toBe("list-reorder-suggestions");
     expect(SellerApiLinks.merchant.updateMerchantProfile).toBe("update-merchant-profile");
+    expect(SellerApiLinks.merchantMember.acceptInvitationByToken).toBe(
+      "accept-merchant-invitation-by-token",
+    );
     expect(SellerApiLinks.session.selectContext).toBe("select-context");
     expect(SellerApiLinks.session.switchContext).toBe("switch-context");
     expect(SellerApiLinks.merchant.getMerchant).toBe("get-merchant");

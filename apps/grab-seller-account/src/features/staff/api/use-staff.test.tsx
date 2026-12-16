@@ -5,10 +5,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PlatformProvider } from "@khinemyaezin/seller-ui";
 import type { PlatformApiClient, SellerPlatform } from "@khinemyaezin/seller-contracts";
 import {
+  useAcceptInvitationByToken,
+  useAcceptInvitationByTokenLink,
   useInviteMember,
   useMerchantMembers,
   useMerchantRoles,
 } from "./use-staff";
+import { SellerApiLinks } from "@khinemyaezin/seller-api";
 
 const mockFollowLink = vi.fn();
 
@@ -79,6 +82,48 @@ describe("use-staff hooks", () => {
 
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: ["merchant-members", "mer-1"],
+    });
+  });
+
+  it("extracts acceptInvitationByToken link and invalidates invitations after accepting by token", async () => {
+    mockFollowLink
+      .mockResolvedValueOnce({
+        _embedded: { merchantInvitationResponseList: [] },
+        _links: {
+          [SellerApiLinks.merchantMember.acceptInvitationByToken]: {
+            href: "/api/v1/merchants/invitations/accept",
+          },
+        },
+      })
+      .mockResolvedValueOnce({ memberId: "mem-2", status: "ACTIVE" });
+
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+
+    const { result: linkResult } = renderHook(
+      () => useAcceptInvitationByTokenLink({ href: "/api/v1/merchants/invitations/me" }),
+      { wrapper: createWrapper(queryClient) },
+    );
+
+    await waitFor(() => expect(linkResult.current.isSuccess).toBe(true));
+    expect(linkResult.current.data).toEqual({ href: "/api/v1/merchants/invitations/accept" });
+
+    const { result: acceptResult } = renderHook(() => useAcceptInvitationByToken(), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    await acceptResult.current.mutateAsync({
+      link: linkResult.current.data!,
+      payload: { acceptanceToken: "tok-abc" },
+    });
+
+    expect(mockFollowLink).toHaveBeenCalledWith(
+      { href: "/api/v1/merchants/invitations/accept" },
+      "POST",
+      { acceptanceToken: "tok-abc" },
+    );
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: ["my-merchant-invitations"],
     });
   });
 });

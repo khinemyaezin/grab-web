@@ -1,4 +1,5 @@
 import { Checkbox } from "@khinemyaezin/seller-ui/components/checkbox";
+import { Field, FieldContent, FieldDescription, FieldGroup } from "@khinemyaezin/seller-ui/components/field";
 import { Label } from "@khinemyaezin/seller-ui/components/label";
 import type { AuthorityGroup } from "@/features/staff/types";
 
@@ -21,57 +22,40 @@ export function AuthorityGroupsGrid({
   layout = "grid",
   onToggle,
 }: AuthorityGroupsGridProps) {
-  const containerClassName = layout === "grid" ? "grid gap-4 sm:grid-cols-2" : "space-y-4";
-  const groupClassName =
-    layout === "grid" ? "space-y-2 rounded-md border p-3" : "space-y-2";
 
   return (
-    <div className={containerClassName}>
+    <>
       {groups.map((group) => (
-        <div key={group.moduleKey} className={groupClassName}>
-          <div className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
-            {group.moduleKey}
-          </div>
-          <div className="space-y-2">
-            {group.items.map((item) => {
-              const checked = selectedCodes.includes(item.code);
-              const checkboxId = `${idPrefix}-${item.code}`;
-              return (
-                <div
-                  key={item.code}
-                  className={showDescriptions ? "flex items-start gap-2.5" : "flex items-start gap-2"}
-                >
-                  <Checkbox
-                    id={checkboxId}
-                    checked={checked}
-                    disabled={disabled}
-                    onCheckedChange={(state) => onToggle(item.code, state === true)}
-                  />
-                  <Label
-                    htmlFor={checkboxId}
-                    className={
-                      showDescriptions
-                        ? "flex cursor-pointer flex-col items-start gap-0.5 font-normal"
-                        : "cursor-pointer text-sm font-normal leading-tight"
-                    }
-                  >
-                    {showDescriptions ? (
-                      <>
-                        <span className="text-sm font-medium">{item.name}</span>
-                        {item.description && (
-                          <span className="text-muted-foreground text-xs">{item.description}</span>
-                        )}
-                      </>
-                    ) : (
-                      item.name
-                    )}
+        <FieldGroup key={group.moduleKey}>
+          {group.items.map((item) => {
+            const checked = selectedCodes.includes(item.code);
+            const checkboxId = `${idPrefix}-${item.code}`;
+            return (
+              <Field key={item.code} orientation="horizontal">
+                <Checkbox
+                  id={checkboxId}
+                  name={checkboxId}
+                  checked={checked}
+                  disabled={disabled}
+                  onCheckedChange={(state) => onToggle(item.code, state === true)}
+                />
+                {showDescriptions && item.description ? (
+                  <FieldContent>
+                    <Label htmlFor={checkboxId} className="cursor-pointer">
+                      {item.name}
+                    </Label>
+                    <FieldDescription>{item.description}</FieldDescription>
+                  </FieldContent>
+                ) : (
+                  <Label htmlFor={checkboxId} className="cursor-pointer">
+                    {item.name}
                   </Label>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+                )}
+              </Field>
+            );
+          })}
+        </FieldGroup>
       ))}
-    </div>
+    </>
   );
 }

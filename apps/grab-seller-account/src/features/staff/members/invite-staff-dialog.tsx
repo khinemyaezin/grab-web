@@ -5,6 +5,7 @@ import { z } from "zod";
 import { Button } from "@khinemyaezin/seller-ui/components/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -31,7 +32,7 @@ import { MERCHANT_ADMIN_ROLE } from "@/features/staff/lib/staff-helpers";
 import type { InviteStaffFormValues, MerchantRoleItem } from "@/features/staff/types";
 
 const inviteSchema = z.object({
-  email: z.string().trim().email("Enter a registered user email address"),
+  email: z.string().trim().email("Enter a valid email address"),
   role: z.string().min(1, "Select a store role"),
 });
 
@@ -86,12 +87,13 @@ export function InviteStaffDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <form onSubmit={handleSubmit}>
-        <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
+        <form onSubmit={handleSubmit} style={{ display: "contents" }}>
+
           <DialogHeader>
             <DialogTitle>Invite team member</DialogTitle>
             <DialogDescription>
-              Send an invitation to an existing account by email.
+              Send an invitation by email to join your store team.
             </DialogDescription>
           </DialogHeader>
           <FieldGroup>
@@ -105,7 +107,8 @@ export function InviteStaffDialog({
                 {...form.register("email")}
               />
               <FieldDescription>
-                The user must already have a registered seller platform account.
+                Invite an existing user or a new teammate. They can accept after signing in or
+                registering with this email.
               </FieldDescription>
               <FieldError>{form.formState.errors.email?.message}</FieldError>
             </Field>
@@ -138,21 +141,17 @@ export function InviteStaffDialog({
             </Field>
           </FieldGroup >
           <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={isSubmitting}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
+            <DialogClose asChild>
+              <Button variant="outline">Cancel</Button>
+            </DialogClose>
+            <Button type="submit" disabled={isSubmitting} >
               {isSubmitting ? "Sending..." : "Send invitation"}
             </Button>
           </DialogFooter>
-        </DialogContent>
-      </form>
+        </form>
 
+      </DialogContent>
     </Dialog>
+
   );
 }

@@ -52,7 +52,7 @@ describe("StaffMembersTable", () => {
     const invitedStaff: MerchantMemberItem = {
       ...soleAdmin,
       memberId: "mem-2",
-      userId: "usr-2",
+      userId: null,
       email: "invited@grab.test",
       role: "CATALOG_EDITOR",
       status: "INVITED",

@@ -44,5 +44,8 @@ describe("staffService", () => {
 
     await staffService.acceptInvitation(api, link);
     expect(api.followLink).toHaveBeenCalledWith(link, "POST");
+
+    await staffService.acceptInvitationByToken(api, link, { acceptanceToken: "tok-123" });
+    expect(api.followLink).toHaveBeenCalledWith(link, "POST", { acceptanceToken: "tok-123" });
   });
 });

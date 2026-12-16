@@ -106,7 +106,7 @@ export function StaffMembersTable({
                     >
                       <SelectTrigger
                         className="w-44"
-                        aria-label={`Role for ${member.email ?? member.userId}`}
+                        aria-label={`Role for ${member.email ?? member.userId ?? member.memberId}`}
                       >
                         <SelectValue />
                       </SelectTrigger>
@@ -176,8 +176,8 @@ export function StaffMembersTable({
             </AlertDialogTitle>
             <AlertDialogDescription>
               {confirmTarget?.status === "INVITED"
-                ? `This will cancel the invitation for ${confirmTarget?.email ?? confirmTarget?.userId}.`
-                : `${confirmTarget?.email ?? confirmTarget?.userId} will immediately lose access to this merchant account and active sessions will be signed out.`}
+                ? `This will cancel the invitation for ${confirmTarget?.email ?? confirmTarget?.userId ?? confirmTarget?.memberId}.`
+                : `${confirmTarget?.email ?? confirmTarget?.userId ?? confirmTarget?.memberId} will immediately lose access to this merchant account and active sessions will be signed out.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

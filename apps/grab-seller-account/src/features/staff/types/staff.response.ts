@@ -4,7 +4,7 @@ import type { MemberStatus } from "./staff.model";
 export type MerchantMemberItem = {
   memberId: string;
   merchantId: string;
-  userId: string;
+  userId: string | null;
   email: string | null;
   role: string;
   status: MemberStatus;
@@ -30,7 +30,7 @@ export type MerchantInvitationItem = {
   merchantId: string;
   merchantDisplayName: string;
   merchantType: string;
-  userId: string;
+  userId: string | null;
   role: string;
   status: string;
   invitedBy: string | null;

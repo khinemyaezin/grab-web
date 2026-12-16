@@ -31,17 +31,18 @@ describe("InviteStaffDialog", () => {
     );
 
     const emailInput = screen.getByLabelText("Email address");
+    const submitButton = screen.getByRole("button", { name: "Send invitation" });
     fireEvent.change(emailInput, { target: { value: "invalid-email" } });
-    fireEvent.submit(emailInput.closest("form")!);
+    fireEvent.click(submitButton);
 
     await waitFor(() => {
-      expect(screen.getByText("Enter a registered user email address")).toBeInTheDocument();
+      expect(screen.getByText("Enter a valid email address")).toBeInTheDocument();
       expect(emailInput).toHaveAttribute("aria-invalid", "true");
     });
     expect(onInvite).not.toHaveBeenCalled();
 
     fireEvent.change(emailInput, { target: { value: "staff@company.com" } });
-    fireEvent.submit(emailInput.closest("form")!);
+    fireEvent.click(submitButton);
 
     await waitFor(() => {
       expect(onInvite).toHaveBeenCalledWith({

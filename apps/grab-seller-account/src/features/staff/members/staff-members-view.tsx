@@ -67,7 +67,7 @@ export function StaffMembersView({
       await updateRoleMutation.mutateAsync({ member, role: newRole });
       onLifecycleEvent?.({
         type: "roleUpdated",
-        memberLabel: member.email ?? member.userId,
+        memberLabel: member.email ?? member.userId ?? member.memberId,
       });
     } catch (error) {
       onLifecycleEvent?.({

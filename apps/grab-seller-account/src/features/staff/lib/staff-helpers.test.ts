@@ -68,8 +68,17 @@ describe("staff-helpers", () => {
       role: "STAFF",
       status: "INVITED",
     };
-    expect(filterMembers([baseMember, invited], "INVITED", "")).toHaveLength(1);
-    expect(filterMembers([baseMember, invited], "ALL", "alice")).toHaveLength(1);
+    const unregisteredInvited: MerchantMemberItem = {
+      ...baseMember,
+      memberId: "inv-3",
+      userId: null,
+      email: "newcomer@store.test",
+      role: "STAFF",
+      status: "INVITED",
+    };
+    expect(filterMembers([baseMember, invited, unregisteredInvited], "INVITED", "")).toHaveLength(2);
+    expect(filterMembers([baseMember, invited, unregisteredInvited], "ALL", "alice")).toHaveLength(1);
+    expect(filterMembers([baseMember, invited, unregisteredInvited], "ALL", "newcomer")).toHaveLength(1);
     expect(filterMembers([baseMember, invited], "ACTIVE", "alice")).toHaveLength(0);
   });
 

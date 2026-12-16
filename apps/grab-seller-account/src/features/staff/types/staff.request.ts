@@ -4,6 +4,11 @@ export type InviteMemberPayload = {
   expiresAt?: string;
 };
 
+export type AcceptInvitationByTokenPayload = {
+  invitationId?: string;
+  acceptanceToken?: string;
+};
+
 export type UpdateMemberRolePayload = {
   role: string;
 };

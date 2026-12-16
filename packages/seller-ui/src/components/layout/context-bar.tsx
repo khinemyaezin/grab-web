@@ -164,18 +164,9 @@ export function ContextBar({
       }
       const failed = [...results.values()].some((result) => result === "failed");
       setStatus(failed ? "failed" : "success");
-
-      events.emit("shell:toast:v1", {
-        type: failed ? "error" : "success",
-        message: failed ? "Failed to save changes" : "All changes saved successfully",
-      });
     } catch {
       if (!controller.signal.aborted) {
         setStatus("failed");
-        events.emit("shell:toast:v1", {
-          type: "error",
-          message: "Failed to save changes",
-        });
       }
     } finally {
       savingRef.current = false;

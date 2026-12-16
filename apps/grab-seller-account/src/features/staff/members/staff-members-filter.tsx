@@ -42,9 +42,8 @@ export function StaffMembersFilter({
   const handleChange = useCallback(
     (values: FilterValues) => {
       const nextSearch = typeof values.search === "string" ? values.search : "";
-      const nextStatus = (
-        typeof values.status === "string" ? values.status : "ALL"
-      ) as MemberStatus | "ALL";
+      const nextStatus = (typeof values.status === "string" ? values.status : "ALL") as
+        MemberStatus | "ALL";
 
       if (nextSearch !== search) {
         onSearchChange(nextSearch);

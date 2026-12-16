@@ -60,7 +60,7 @@ export function filterMembers(
     }
     const emailMatch = member.email?.toLowerCase().includes(normalizedSearch) ?? false;
     const roleMatch = member.role.toLowerCase().includes(normalizedSearch);
-    const userIdMatch = member.userId.toLowerCase().includes(normalizedSearch);
+    const userIdMatch = member.userId?.toLowerCase().includes(normalizedSearch) ?? false;
     return emailMatch || roleMatch || userIdMatch;
   });
 }

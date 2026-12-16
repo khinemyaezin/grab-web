@@ -15,6 +15,8 @@ export type StaffMembersLifecycleEvent =
   | { type: "removeFailed"; message?: string };
 
 export type StaffRolesLifecycleEvent =
+  | { type: "titleResolved"; title: string }
   | { type: "roleCreated"; roleName: string }
+  | { type: "roleCreateFailed"; message?: string }
   | { type: "authorityUpdated"; roleName: string }
   | { type: "authorityUpdateFailed"; message?: string };
