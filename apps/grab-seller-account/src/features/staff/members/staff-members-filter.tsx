@@ -1,6 +1,30 @@
-import { Input } from "@khinemyaezin/seller-ui/components/input";
-import { Tabs, TabsList, TabsTrigger } from "@khinemyaezin/seller-ui/components/tabs";
+import { useCallback } from "react";
+import {
+  Filter,
+  type FilterField,
+  type FilterValues,
+} from "@khinemyaezin/seller-ui/components/filter";
 import type { MemberStatus } from "@/features/staff/types";
+
+const FIELDS: FilterField[] = [
+  {
+    type: "input",
+    name: "search",
+    placeholder: "Filter by email or role...",
+    className: "w-full sm:max-w-xs",
+  },
+  {
+    type: "select",
+    name: "status",
+    placeholder: "Status",
+    options: [
+      { label: "All", value: "ALL" },
+      { label: "Active", value: "ACTIVE" },
+      { label: "Invited", value: "INVITED" },
+      { label: "Removed", value: "REMOVED" },
+    ],
+  },
+];
 
 export type StaffMembersFilterProps = {
   status: MemberStatus | "ALL";
@@ -15,24 +39,29 @@ export function StaffMembersFilter({
   search,
   onSearchChange,
 }: StaffMembersFilterProps) {
+  const handleChange = useCallback(
+    (values: FilterValues) => {
+      const nextSearch = typeof values.search === "string" ? values.search : "";
+      const nextStatus = (
+        typeof values.status === "string" ? values.status : "ALL"
+      ) as MemberStatus | "ALL";
+
+      if (nextSearch !== search) {
+        onSearchChange(nextSearch);
+      }
+      if (nextStatus !== status) {
+        onStatusChange(nextStatus);
+      }
+    },
+    [onSearchChange, onStatusChange, search, status],
+  );
+
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <Tabs value={status} onValueChange={(value) => onStatusChange(value as MemberStatus | "ALL")}>
-        <TabsList>
-          <TabsTrigger value="ALL">All</TabsTrigger>
-          <TabsTrigger value="ACTIVE">Active</TabsTrigger>
-          <TabsTrigger value="INVITED">Invited</TabsTrigger>
-          <TabsTrigger value="REMOVED">Removed</TabsTrigger>
-        </TabsList>
-      </Tabs>
-      <div className="w-full sm:max-w-xs">
-        <Input
-          type="search"
-          placeholder="Filter by email or role..."
-          value={search}
-          onChange={(event) => onSearchChange(event.target.value)}
-        />
-      </div>
-    </div>
+    <Filter
+      fields={FIELDS}
+      values={{ search, status }}
+      onChange={handleChange}
+      className="flex flex-col gap-3 sm:flex-row sm:items-center"
+    />
   );
 }

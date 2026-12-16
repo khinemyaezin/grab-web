@@ -1,6 +1,5 @@
 import type { HalLinks } from "@khinemyaezin/seller-api";
-
-export type MemberStatus = "INVITED" | "ACTIVE" | "REMOVED";
+import type { MemberStatus } from "./staff.model";
 
 export type MerchantMemberItem = {
   memberId: string;
@@ -80,17 +79,4 @@ export type AssignableAuthoritiesCollection = {
     sellerAuthorityOptionResponses?: AuthorityOptionItem[];
   };
   _links?: HalLinks;
-};
-
-export type InviteMemberPayload = {
-  email: string;
-  role: string;
-  expiresAt?: string;
-};
-
-export type CreateRolePayload = {
-  code: string;
-  name: string;
-  description?: string;
-  authorityCodes: string[];
 };

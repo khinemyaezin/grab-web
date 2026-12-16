@@ -1,8 +1,9 @@
-import { Route, Routes } from "react-router";
+import { Navigate, Route, Routes } from "react-router";
 import { NotFoundPage } from "@khinemyaezin/seller-ui";
 import type { HateoasLink } from "@khinemyaezin/seller-api";
 import type { SellerPlatform } from "@khinemyaezin/seller-contracts";
-import StaffManagementPage from "@/features/staff/staff-management-page";
+import StaffMembersPage from "@/features/staff/members/staff-members-page";
+import StaffRolesPage from "@/features/staff/roles/staff-roles-page";
 import AccountProviders from "./AccountProviders";
 import "../styles.css";
 
@@ -17,7 +18,9 @@ export default function StaffRoutes({
     <div className="seller-account-mfe">
       <AccountProviders link={link} platform={platform}>
         <Routes>
-          <Route index element={<StaffManagementPage />} />
+          <Route index element={<Navigate to="members" replace />} />
+          <Route path="members" element={<StaffMembersPage />} />
+          <Route path="permissions" element={<StaffRolesPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </AccountProviders>

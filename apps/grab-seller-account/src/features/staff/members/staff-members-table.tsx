@@ -91,10 +91,7 @@ export function StaffMembersTable({
             return (
               <TableRow key={member.memberId}>
                 <TableCell>
-                  <div className="font-medium">{member.email ?? member.userId}</div>
-                  {member.email && (
-                    <div className="text-muted-foreground text-xs">{member.userId}</div>
-                  )}
+                  <div className="font-medium">{member.email}</div>
                 </TableCell>
                 <TableCell>
                   {canUpdateRole ? (

@@ -84,7 +84,14 @@ export const routeTree: RouteNode[] = [
           { path: ":storefrontId", label: "Edit Storefront" },
         ],
       },
-      { path: "staff", label: "Team & Staff" },
+      {
+        path: "staff",
+        label: "Team & Staff",
+        children: [
+          { path: "members", label: "Members" },
+          { path: "permissions", label: "Permissions" },
+        ],
+      },
       { path: "login", label: "Login" },
       { path: "register", label: "Register" },
       { path: "contexts", label: "Contexts" },
@@ -115,8 +122,10 @@ export const routes = {
   newStorefront: "storefronts/new",
   editStorefront: (id: string) => `storefronts/${id}`,
 
-  // Staff & Roles
+  // Staff & Permissions
   staff: "staff",
+  staffMembers: "staff/members",
+  staffPermissions: "staff/permissions",
 
   // Inventory
   inventory: "inventory",

@@ -1,19 +1,27 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { SellerApiLinks } from "@khinemyaezin/seller-api";
 import type { MerchantInvitationItem } from "@/features/staff/types";
 import { PendingInvitationsBanner } from "./pending-invitations-banner";
 
 const mockMutateAsync = vi.fn();
+const mockRefresh = vi.fn();
+const mockEmit = vi.fn();
 let mockInvitations: MerchantInvitationItem[] = [];
 
 vi.mock("@khinemyaezin/seller-ui", () => ({
   usePlatform: () => ({
-    events: { emit: vi.fn() },
+    events: { emit: mockEmit },
+    session: { refresh: mockRefresh },
   }),
 }));
 
-vi.mock("@/features/staff/api/use-staff", () => ({
+vi.mock("@/features/merchant/api/use-root", () => ({
+  useMerchantLink: (rel: string) =>
+    rel === "listMyInvitations" ? { href: "/api/v1/merchants/invitations" } : undefined,
+}));
+
+vi.mock("@/features/staff/api", () => ({
   useMyPendingInvitations: () => ({
     data: mockInvitations,
     isLoading: false,
@@ -25,7 +33,9 @@ vi.mock("@/features/staff/api/use-staff", () => ({
 }));
 
 describe("PendingInvitationsBanner", () => {
-  it("renders pending invitations and triggers accept mutation", () => {
+  it("renders pending invitations, triggers accept mutation, and refreshes session", async () => {
+    mockMutateAsync.mockResolvedValueOnce(undefined);
+    mockRefresh.mockResolvedValueOnce(undefined);
     mockInvitations = [
       {
         memberId: "mem-9",
@@ -50,6 +60,14 @@ describe("PendingInvitationsBanner", () => {
 
     expect(screen.getByText("Sunrise Boutique")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Accept invitation" }));
-    expect(mockMutateAsync).toHaveBeenCalledWith(mockInvitations[0]);
+
+    await waitFor(() => {
+      expect(mockMutateAsync).toHaveBeenCalledWith(mockInvitations[0]);
+      expect(mockRefresh).toHaveBeenCalledTimes(1);
+      expect(mockEmit).toHaveBeenCalledWith(
+        "shell:toast:v1",
+        expect.objectContaining({ type: "success" }),
+      );
+    });
   });
 });

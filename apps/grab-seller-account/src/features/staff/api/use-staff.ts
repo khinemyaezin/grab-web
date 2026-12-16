@@ -1,80 +1,81 @@
-import { useMerchantLink } from "@/features/merchant/api/use-root";
-import type {
-  AssignableAuthoritiesCollection,
-  AuthorityOptionItem,
-  CreateRolePayload,
-  InviteMemberPayload,
-  MerchantInvitationItem,
-  MerchantInvitationsCollection,
-  MerchantMemberItem,
-  MerchantMembersCollection,
-  MerchantRoleItem,
-  MerchantRolesCollection,
-} from "@/features/staff/types";
+import type { QueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   resolveLink,
   resolveUrlTemplate,
   SellerApiLinks,
   type HateoasLink,
 } from "@khinemyaezin/seller-api";
-import { useApi, usePlatform, useSessionSnapshot } from "@khinemyaezin/seller-ui";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useApi } from "@khinemyaezin/seller-ui";
+import type {
+  AuthorityOptionItem,
+  CreateRolePayload,
+  InviteMemberPayload,
+  MerchantInvitationItem,
+  MerchantMemberItem,
+  MerchantRoleItem,
+} from "@/features/staff/types";
+import { staffService } from "./staff";
 
-export function useCurrentMerchantId(): string | undefined {
-  const snapshot = useSessionSnapshot();
-  if (snapshot.status !== "authenticated") {
-    return undefined;
-  }
-  const scope = snapshot.user.currentAccessContext;
-  if (!scope || scope.scopeKey !== "merchant.account" || scope.scopeId === "*") {
-    return undefined;
-  }
-  return scope.scopeId;
+export const staffQueryKeys = {
+  members: (merchantId?: string, href?: string) =>
+    href
+      ? (["merchant-members", merchantId, href] as const)
+      : (["merchant-members", merchantId] as const),
+  roles: (merchantId?: string, href?: string) =>
+    href
+      ? (["merchant-roles", merchantId, href] as const)
+      : (["merchant-roles", merchantId] as const),
+  assignableAuthorities: (merchantId?: string, href?: string) =>
+    href
+      ? (["merchant-assignable-authorities", merchantId, href] as const)
+      : (["merchant-assignable-authorities", merchantId] as const),
+  myInvitations: (href?: string) =>
+    href ? (["my-merchant-invitations", href] as const) : (["my-merchant-invitations"] as const),
+};
+
+export function invalidateMerchantMembersQueries(queryClient: QueryClient, merchantId?: string) {
+  return queryClient.invalidateQueries({ queryKey: staffQueryKeys.members(merchantId) });
 }
 
-function useMerchantTemplateLink(
-  rel: "listMembers" | "inviteMember" | "listRoles" | "createRole" | "listAssignableAuthorities",
-  merchantId?: string,
-): HateoasLink | undefined {
-  const link = useMerchantLink(rel);
-  if (!link || !merchantId) {
-    return undefined;
-  }
-  return resolveUrlTemplate({ merchantId }, link);
+export function invalidateMerchantRolesQueries(queryClient: QueryClient, merchantId?: string) {
+  return queryClient.invalidateQueries({ queryKey: staffQueryKeys.roles(merchantId) });
 }
 
-export function useMerchantMembers(merchantId?: string) {
+export function invalidateMyInvitationsQueries(queryClient: QueryClient) {
+  return queryClient.invalidateQueries({ queryKey: staffQueryKeys.myInvitations() });
+}
+
+export function useMerchantMembers(link?: HateoasLink, merchantId?: string) {
   const api = useApi();
-  const listLink = useMerchantTemplateLink("listMembers", merchantId);
 
   return useQuery<MerchantMemberItem[]>({
-    queryKey: ["merchant-members", merchantId, listLink?.href],
+    queryKey: staffQueryKeys.members(merchantId, link?.href),
     queryFn: async () => {
-      const response = await api.followLink<MerchantMembersCollection>(listLink!, "GET");
+      const response = await staffService.listMembers(api, link!);
       return (
         response?._embedded?.merchantMemberResponseList ??
         response?._embedded?.merchantMemberResponses ??
         []
       );
     },
-    enabled: !!listLink && !!merchantId,
+    enabled: Boolean(link && merchantId),
   });
 }
 
-export function useInviteMember(merchantId?: string) {
+export function useInviteMember(link?: HateoasLink, merchantId?: string) {
   const api = useApi();
   const queryClient = useQueryClient();
-  const inviteLink = useMerchantTemplateLink("inviteMember", merchantId);
 
   return useMutation({
     mutationFn: async (payload: InviteMemberPayload) => {
-      if (!inviteLink) {
+      if (!link) {
         throw new Error("Missing invite-merchant-member link");
       }
-      return api.followLink<MerchantMemberItem>(inviteLink, "POST", payload);
+      return staffService.inviteMember(api, link, payload);
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["merchant-members", merchantId] });
+      await invalidateMerchantMembersQueries(queryClient, merchantId);
     },
   });
 }
@@ -89,10 +90,10 @@ export function useUpdateMemberRole(merchantId?: string) {
       if (!updateLink) {
         throw new Error("Missing update-merchant-member-role link");
       }
-      return api.followLink<MerchantMemberItem>(updateLink, "PATCH", { role });
+      return staffService.updateMemberRole(api, updateLink, { role });
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["merchant-members", merchantId] });
+      await invalidateMerchantMembersQueries(queryClient, merchantId);
     },
   });
 }
@@ -107,60 +108,57 @@ export function useRemoveMember(merchantId?: string) {
       if (!removeLink) {
         throw new Error("Missing remove-merchant-member link");
       }
-      await api.followLink<void>(removeLink, "DELETE");
+      await staffService.removeMember(api, removeLink);
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["merchant-members", merchantId] });
+      await invalidateMerchantMembersQueries(queryClient, merchantId);
     },
   });
 }
 
-export function useMerchantRoles(merchantId?: string) {
+export function useMerchantRoles(link?: HateoasLink, merchantId?: string) {
   const api = useApi();
-  const listRolesLink = useMerchantTemplateLink("listRoles", merchantId);
 
   return useQuery<MerchantRoleItem[]>({
-    queryKey: ["merchant-roles", merchantId, listRolesLink?.href],
+    queryKey: staffQueryKeys.roles(merchantId, link?.href),
     queryFn: async () => {
-      const response = await api.followLink<MerchantRolesCollection>(listRolesLink!, "GET");
+      const response = await staffService.listRoles(api, link!);
       return response?._embedded?.roleResponseList ?? response?._embedded?.roleResponses ?? [];
     },
-    enabled: !!listRolesLink && !!merchantId,
+    enabled: Boolean(link && merchantId),
   });
 }
 
-export function useAssignableAuthorities(merchantId?: string) {
+export function useAssignableAuthorities(link?: HateoasLink, merchantId?: string) {
   const api = useApi();
-  const link = useMerchantTemplateLink("listAssignableAuthorities", merchantId);
 
   return useQuery<AuthorityOptionItem[]>({
-    queryKey: ["merchant-assignable-authorities", merchantId, link?.href],
+    queryKey: staffQueryKeys.assignableAuthorities(merchantId, link?.href),
     queryFn: async () => {
-      const response = await api.followLink<AssignableAuthoritiesCollection>(link!, "GET");
+      const response = await staffService.listAssignableAuthorities(api, link!);
       return (
         response?._embedded?.sellerAuthorityOptionResponseList ??
         response?._embedded?.sellerAuthorityOptionResponses ??
         []
       );
     },
-    enabled: !!link && !!merchantId,
+    enabled: Boolean(link && merchantId),
   });
 }
 
-export function useCreateRole(merchantId?: string) {
+export function useCreateRole(link?: HateoasLink, merchantId?: string) {
   const api = useApi();
   const queryClient = useQueryClient();
-  const createLink = useMerchantTemplateLink("createRole", merchantId);
 
   return useMutation({
     mutationFn: async (payload: CreateRolePayload) => {
-      if (!createLink) {
+      if (!link) {
         throw new Error("Missing create-merchant-role link");
       }
-      return api.followLink<MerchantRoleItem>(createLink, "POST", payload);
+      return staffService.createRole(api, link, payload);
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["merchant-roles", merchantId] });
+      await invalidateMerchantRolesQueries(queryClient, merchantId);
     },
   });
 }
@@ -186,35 +184,37 @@ export function useToggleRoleAuthority(merchantId?: string) {
         throw new Error("Missing role authority mutation link");
       }
       const targetLink = resolveUrlTemplate({ authorityCode }, templateLink);
-      await api.followLink<void>(targetLink, enabled ? "POST" : "DELETE");
+      if (enabled) {
+        await staffService.grantRoleAuthority(api, targetLink);
+      } else {
+        await staffService.revokeRoleAuthority(api, targetLink);
+      }
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["merchant-roles", merchantId] });
+      await invalidateMerchantRolesQueries(queryClient, merchantId);
     },
   });
 }
 
-export function useMyPendingInvitations() {
+export function useMyPendingInvitations(link?: HateoasLink) {
   const api = useApi();
-  const link = useMerchantLink("listMyInvitations");
 
   return useQuery<MerchantInvitationItem[]>({
-    queryKey: ["my-merchant-invitations", link?.href],
+    queryKey: staffQueryKeys.myInvitations(link?.href),
     queryFn: async () => {
-      const response = await api.followLink<MerchantInvitationsCollection>(link!, "GET");
+      const response = await staffService.listMyInvitations(api, link!);
       return (
         response?._embedded?.merchantInvitationResponseList ??
         response?._embedded?.merchantInvitationResponses ??
         []
       );
     },
-    enabled: !!link,
+    enabled: Boolean(link),
   });
 }
 
 export function useAcceptInvitation() {
   const api = useApi();
-  const platform = usePlatform();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -226,11 +226,10 @@ export function useAcceptInvitation() {
       if (!acceptLink) {
         throw new Error("Missing accept-merchant-member-invitation link");
       }
-      return api.followLink(acceptLink, "POST");
+      return staffService.acceptInvitation(api, acceptLink);
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["my-merchant-invitations"] });
-      await platform?.session.refresh();
+      await invalidateMyInvitationsQueries(queryClient);
     },
   });
 }

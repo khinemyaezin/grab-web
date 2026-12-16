@@ -9,12 +9,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@khinemyaezin/seller-ui/components/card";
-import { useAcceptInvitation, useMyPendingInvitations } from "@/features/staff/api/use-staff";
+import { useMerchantLink } from "@/features/merchant/api/use-root";
+import { useAcceptInvitation, useMyPendingInvitations } from "@/features/staff/api";
 import type { MerchantInvitationItem } from "@/features/staff/types";
 
 export function PendingInvitationsBanner() {
   const platform = usePlatform();
-  const invitationsQuery = useMyPendingInvitations();
+  const listMyInvitationsLink = useMerchantLink("listMyInvitations");
+  const invitationsQuery = useMyPendingInvitations(listMyInvitationsLink);
   const acceptMutation = useAcceptInvitation();
 
   const invitations = invitationsQuery.data ?? [];
@@ -28,6 +30,7 @@ export function PendingInvitationsBanner() {
   const handleAccept = async (invitation: MerchantInvitationItem) => {
     try {
       await acceptMutation.mutateAsync(invitation);
+      await platform?.session.refresh();
       toast(
         "success",
         `Joined ${invitation.merchantDisplayName}. Select your store context to continue.`,

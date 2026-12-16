@@ -4,7 +4,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { isApiError } from "@khinemyaezin/seller-api";
 import { Button } from "@khinemyaezin/seller-ui/components/button";
-import { Checkbox } from "@khinemyaezin/seller-ui/components/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -20,11 +19,15 @@ import {
   FieldLabel,
 } from "@khinemyaezin/seller-ui/components/field";
 import { Input } from "@khinemyaezin/seller-ui/components/input";
-import { Label } from "@khinemyaezin/seller-ui/components/label";
 import { ScrollArea } from "@khinemyaezin/seller-ui/components/scroll-area";
 import { Textarea } from "@khinemyaezin/seller-ui/components/textarea";
 import { buildRoleCode, groupAuthoritiesByModule } from "@/features/staff/lib/staff-helpers";
-import type { AuthorityOptionItem, CreateRolePayload } from "@/features/staff/types";
+import type {
+  AuthorityOptionItem,
+  CreateRoleFormValues,
+  CreateRolePayload,
+} from "@/features/staff/types";
+import { AuthorityGroupsGrid } from "../ui/authority-groups-grid";
 
 const createRoleSchema = z.object({
   name: z.string().trim().min(2, "Role name is required"),
@@ -35,8 +38,6 @@ const createRoleSchema = z.object({
   description: z.string().optional(),
   authorityCodes: z.array(z.string()).min(1, "Select at least one permission"),
 });
-
-type CreateRoleFormValues = z.infer<typeof createRoleSchema>;
 
 export type CreateRoleDialogProps = {
   open: boolean;
@@ -120,7 +121,12 @@ export function CreateRoleDialog({
         <form onSubmit={handleSubmit} className="space-y-4">
           <Field>
             <FieldLabel htmlFor="role-name">Role name</FieldLabel>
-            <Input id="role-name" placeholder="e.g. Catalog Manager" {...form.register("name")} />
+            <Input
+              id="role-name"
+              placeholder="e.g. Catalog Manager"
+              aria-invalid={Boolean(form.formState.errors.name)}
+              {...form.register("name")}
+            />
             <FieldError>{form.formState.errors.name?.message}</FieldError>
           </Field>
 
@@ -129,6 +135,7 @@ export function CreateRoleDialog({
             <Input
               id="role-code"
               placeholder="CATALOG_MANAGER"
+              aria-invalid={Boolean(form.formState.errors.code)}
               {...codeField}
               onChange={(event) => {
                 codeManuallyEditedRef.current = true;
@@ -152,43 +159,14 @@ export function CreateRoleDialog({
           <Field>
             <FieldLabel>Permissions</FieldLabel>
             <ScrollArea className="max-h-56 rounded-md border p-3">
-              <div className="space-y-4">
-                {groups.map((group) => (
-                  <div key={group.moduleKey} className="space-y-2">
-                    <div className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
-                      {group.moduleKey}
-                    </div>
-                    <div className="space-y-2">
-                      {group.items.map((item) => {
-                        const checked = selectedCodes.includes(item.code);
-                        const checkboxId = `create-role-auth-${item.code}`;
-                        return (
-                          <div key={item.code} className="flex items-start gap-2.5">
-                            <Checkbox
-                              id={checkboxId}
-                              checked={checked}
-                              onCheckedChange={(state) =>
-                                toggleAuthority(item.code, state === true)
-                              }
-                            />
-                            <Label
-                              htmlFor={checkboxId}
-                              className="flex cursor-pointer flex-col items-start gap-0.5 font-normal"
-                            >
-                              <span className="text-sm font-medium">{item.name}</span>
-                              {item.description && (
-                                <span className="text-muted-foreground text-xs">
-                                  {item.description}
-                                </span>
-                              )}
-                            </Label>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <AuthorityGroupsGrid
+                groups={groups}
+                selectedCodes={selectedCodes}
+                idPrefix="create-role-auth"
+                layout="stack"
+                showDescriptions
+                onToggle={toggleAuthority}
+              />
             </ScrollArea>
             <FieldError>{form.formState.errors.authorityCodes?.message}</FieldError>
           </Field>

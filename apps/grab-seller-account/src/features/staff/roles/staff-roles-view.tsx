@@ -1,54 +1,53 @@
 import { useState } from "react";
-import { Lock, Plus } from "lucide-react";
-import { hasLink, isApiError, SellerApiLinks } from "@khinemyaezin/seller-api";
-import { usePlatform } from "@khinemyaezin/seller-ui";
-import { Badge } from "@khinemyaezin/seller-ui/components/badge";
+import { Plus } from "lucide-react";
+import { isApiError, type HateoasLink } from "@khinemyaezin/seller-api";
 import { Button } from "@khinemyaezin/seller-ui/components/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@khinemyaezin/seller-ui/components/card";
-import { Checkbox } from "@khinemyaezin/seller-ui/components/checkbox";
-import { Label } from "@khinemyaezin/seller-ui/components/label";
 import { QueryState } from "@khinemyaezin/seller-ui/components/query-state";
-import { useMerchantLink } from "@/features/merchant/api/use-root";
 import {
   useAssignableAuthorities,
   useCreateRole,
   useMerchantRoles,
   useToggleRoleAuthority,
-} from "@/features/staff/api/use-staff";
+} from "@/features/staff/api";
 import { groupAuthoritiesByModule } from "@/features/staff/lib/staff-helpers";
-import type { CreateRolePayload, MerchantRoleItem } from "@/features/staff/types";
+import type {
+  CreateRolePayload,
+  MerchantRoleItem,
+  StaffRolesLifecycleEvent,
+} from "@/features/staff/types";
 import { CreateRoleDialog } from "./create-role-dialog";
+import { StaffRoleCard } from "./staff-role-card";
 
 export type StaffRolesViewProps = {
   merchantId: string;
+  listRolesLink: HateoasLink;
+  createRoleLink?: HateoasLink;
+  listAuthoritiesLink?: HateoasLink;
+  onLifecycleEvent?: (event: StaffRolesLifecycleEvent) => void;
 };
 
-export function StaffRolesView({ merchantId }: StaffRolesViewProps) {
-  const platform = usePlatform();
+export function StaffRolesView({
+  merchantId,
+  listRolesLink,
+  createRoleLink,
+  listAuthoritiesLink,
+  onLifecycleEvent,
+}: StaffRolesViewProps) {
   const [createOpen, setCreateOpen] = useState(false);
 
-  const canCreate = !!useMerchantLink("createRole");
-  const rolesQuery = useMerchantRoles(merchantId);
-  const authoritiesQuery = useAssignableAuthorities(merchantId);
-  const createRoleMutation = useCreateRole(merchantId);
+  const canCreate = Boolean(createRoleLink);
+  const rolesQuery = useMerchantRoles(listRolesLink, merchantId);
+  const authoritiesQuery = useAssignableAuthorities(listAuthoritiesLink, merchantId);
+  const createRoleMutation = useCreateRole(createRoleLink, merchantId);
   const toggleAuthorityMutation = useToggleRoleAuthority(merchantId);
 
   const roles = rolesQuery.data ?? [];
   const authorities = authoritiesQuery.data ?? [];
   const authorityGroups = groupAuthoritiesByModule(authorities);
 
-  const toast = (type: "success" | "error", message: string) =>
-    platform?.events.emit("shell:toast:v1", { type, message, position: "top-center" });
-
   const handleCreateRole = async (payload: CreateRolePayload) => {
     await createRoleMutation.mutateAsync(payload);
-    toast("success", `Created role ${payload.name}`);
+    onLifecycleEvent?.({ type: "roleCreated", roleName: payload.name });
   };
 
   const handleToggleAuthority = async (
@@ -58,12 +57,12 @@ export function StaffRolesView({ merchantId }: StaffRolesViewProps) {
   ) => {
     try {
       await toggleAuthorityMutation.mutateAsync({ role, authorityCode, enabled });
-      toast("success", `Updated permissions for ${role.name}`);
+      onLifecycleEvent?.({ type: "authorityUpdated", roleName: role.name });
     } catch (error) {
-      toast(
-        "error",
-        isApiError(error) ? error.detail || error.message : "Failed to update permission",
-      );
+      onLifecycleEvent?.({
+        type: "authorityUpdateFailed",
+        message: isApiError(error) ? error.detail || error.message : undefined,
+      });
     }
   };
 
@@ -86,84 +85,21 @@ export function StaffRolesView({ merchantId }: StaffRolesViewProps) {
 
       <QueryState
         isLoading={rolesQuery.isLoading || authoritiesQuery.isLoading}
-        isError={rolesQuery.isError}
-        errorMessage="Failed to load store roles."
+        isError={rolesQuery.isError || authoritiesQuery.isError}
+        errorMessage="Failed to load store roles and permissions."
       >
         <div className="grid gap-4">
-          {roles.map((role) => {
-            const isSystem = role.kind === "SYSTEM";
-            const canMutate =
-              !isSystem &&
-              (hasLink(role._links, SellerApiLinks.merchantRole.grantAuthority) ||
-                hasLink(role._links, SellerApiLinks.merchantRole.revokeAuthority));
-
-            return (
-              <Card key={role.code}>
-                <CardHeader className="flex flex-row items-start justify-between gap-4">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <CardTitle className="text-base">{role.name}</CardTitle>
-                      <Badge variant={isSystem ? "secondary" : "outline"}>{role.code}</Badge>
-                      {isSystem && (
-                        <Badge variant="outline" className="gap-1">
-                          <Lock className="size-3" />
-                          System
-                        </Badge>
-                      )}
-                    </div>
-                    {role.description && (
-                      <CardDescription className="mt-1">{role.description}</CardDescription>
-                    )}
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  {isSystem ? (
-                    <div className="flex flex-wrap gap-1.5">
-                      {role.authorities.map((authCode) => (
-                        <Badge key={authCode} variant="outline">
-                          {authCode}
-                        </Badge>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      {authorityGroups.map((group) => (
-                        <div key={group.moduleKey} className="space-y-2 rounded-md border p-3">
-                          <div className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
-                            {group.moduleKey}
-                          </div>
-                          <div className="space-y-2">
-                            {group.items.map((item) => {
-                              const checked = role.authorities.includes(item.code);
-                              const id = `${role.code}-${item.code}`;
-                              return (
-                                <div key={item.code} className="flex items-start gap-2">
-                                  <Checkbox
-                                    id={id}
-                                    checked={checked}
-                                    disabled={!canMutate || toggleAuthorityMutation.isPending}
-                                    onCheckedChange={(state) =>
-                                      void handleToggleAuthority(role, item.code, state === true)
-                                    }
-                                  />
-                                  <Label
-                                    htmlFor={id}
-                                    className="cursor-pointer text-sm font-normal leading-tight"
-                                  >
-                                    {item.name}
-                                  </Label>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            );
-          })}
+          {roles.map((role) => (
+            <StaffRoleCard
+              key={role.code}
+              role={role}
+              authorityGroups={authorityGroups}
+              isMutating={toggleAuthorityMutation.isPending}
+              onToggleAuthority={(targetRole, authorityCode, enabled) =>
+                void handleToggleAuthority(targetRole, authorityCode, enabled)
+              }
+            />
+          ))}
         </div>
       </QueryState>
 

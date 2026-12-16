@@ -16,10 +16,6 @@ import { UserMenu } from "./UserMenu";
 
 export function AdminSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { user, permissions, logout } = useAuth();
-  const canManageStaff =
-    user?.merchantType === "THIRD_PARTY" &&
-    (permissions.includes("ACCESS_ASSIGNMENT_READ") || permissions.includes("ROLE_READ"));
-
   const navItems: NavItem[] = [
     {
       title: "Catalog",
@@ -53,16 +49,21 @@ export function AdminSidebar({ ...props }: React.ComponentProps<typeof Sidebar>)
       icon: ShoppingBag,
       items: [],
     },
-    ...(canManageStaff
-      ? [
-          {
-            title: "Team & Staff",
-            url: `/${routes.staff}`,
-            icon: Users,
-            items: [],
-          },
-        ]
-      : []),
+    {
+      title: "Team & Staff",
+      url: `/${routes.staffMembers}`,
+      icon: Users,
+      items: [
+        {
+          title: "Members",
+          url: `/${routes.staffMembers}`,
+        },
+        {
+          title: "Permissions",
+          url: `/${routes.staffPermissions}`,
+        },
+      ],
+    },
   ];
 
   return (

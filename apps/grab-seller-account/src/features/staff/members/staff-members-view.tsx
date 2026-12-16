@@ -1,32 +1,43 @@
 import { useState } from "react";
 import { UserPlus } from "lucide-react";
-import { isApiError } from "@khinemyaezin/seller-api";
+import { isApiError, type HateoasLink } from "@khinemyaezin/seller-api";
 import { Button } from "@khinemyaezin/seller-ui/components/button";
 import { Card, CardHeader } from "@khinemyaezin/seller-ui/components/card";
 import { QueryState } from "@khinemyaezin/seller-ui/components/query-state";
-import { usePlatform } from "@khinemyaezin/seller-ui";
-import { useMerchantLink } from "@/features/merchant/api/use-root";
 import {
   useInviteMember,
   useMerchantMembers,
   useMerchantRoles,
   useRemoveMember,
   useUpdateMemberRole,
-} from "@/features/staff/api/use-staff";
+} from "@/features/staff/api";
 import { filterMembers, getAssignableRoles } from "@/features/staff/lib/staff-helpers";
-import type { MemberStatus, MerchantMemberItem } from "@/features/staff/types";
+import type {
+  InviteStaffFormValues,
+  MemberStatus,
+  MerchantMemberItem,
+  StaffMembersLifecycleEvent,
+} from "@/features/staff/types";
 import { InviteStaffDialog } from "./invite-staff-dialog";
 import { StaffMembersFilter } from "./staff-members-filter";
 import { StaffMembersTable } from "./staff-members-table";
 
 export type StaffMembersViewProps = {
   merchantId: string;
+  listMembersLink: HateoasLink;
+  inviteMemberLink?: HateoasLink;
+  listRolesLink?: HateoasLink;
+  onLifecycleEvent?: (event: StaffMembersLifecycleEvent) => void;
 };
 
-export function StaffMembersView({ merchantId }: StaffMembersViewProps) {
-  const platform = usePlatform();
-  const inviteLink = useMerchantLink("inviteMember");
-  const canInvite = !!inviteLink;
+export function StaffMembersView({
+  merchantId,
+  listMembersLink,
+  inviteMemberLink,
+  listRolesLink,
+  onLifecycleEvent,
+}: StaffMembersViewProps) {
+  const canInvite = Boolean(inviteMemberLink);
 
   const [statusFilter, setStatusFilter] = useState<MemberStatus | "ALL">("ALL");
   const [searchTerm, setSearchTerm] = useState("");
@@ -34,9 +45,9 @@ export function StaffMembersView({ merchantId }: StaffMembersViewProps) {
   const [reinviteEmail, setReinviteEmail] = useState<string>("");
   const [reinviteRole, setReinviteRole] = useState<string | undefined>(undefined);
 
-  const membersQuery = useMerchantMembers(merchantId);
-  const rolesQuery = useMerchantRoles(merchantId);
-  const inviteMutation = useInviteMember(merchantId);
+  const membersQuery = useMerchantMembers(listMembersLink, merchantId);
+  const rolesQuery = useMerchantRoles(listRolesLink, merchantId);
+  const inviteMutation = useInviteMember(inviteMemberLink, merchantId);
   const updateRoleMutation = useUpdateMemberRole(merchantId);
   const removeMutation = useRemoveMember(merchantId);
 
@@ -46,32 +57,38 @@ export function StaffMembersView({ merchantId }: StaffMembersViewProps) {
   const isMutating =
     inviteMutation.isPending || updateRoleMutation.isPending || removeMutation.isPending;
 
-  const toast = (type: "success" | "error", message: string) =>
-    platform?.events.emit("shell:toast:v1", { type, message, position: "top-center" });
-
-  const handleInvite = async (values: { email: string; role: string }) => {
+  const handleInvite = async (values: InviteStaffFormValues) => {
     await inviteMutation.mutateAsync(values);
-    toast("success", `Invitation sent to ${values.email}`);
+    onLifecycleEvent?.({ type: "invited", email: values.email });
   };
 
   const handleChangeRole = async (member: MerchantMemberItem, newRole: string) => {
     try {
       await updateRoleMutation.mutateAsync({ member, role: newRole });
-      toast("success", `Updated role for ${member.email ?? member.userId}`);
+      onLifecycleEvent?.({
+        type: "roleUpdated",
+        memberLabel: member.email ?? member.userId,
+      });
     } catch (error) {
-      toast("error", isApiError(error) ? error.detail || error.message : "Failed to update role");
+      onLifecycleEvent?.({
+        type: "roleUpdateFailed",
+        message: isApiError(error) ? error.detail || error.message : undefined,
+      });
     }
   };
 
   const handleRemoveMember = async (member: MerchantMemberItem) => {
     try {
       await removeMutation.mutateAsync(member);
-      toast(
-        "success",
-        member.status === "INVITED" ? "Invitation cancelled" : "Staff member removed",
-      );
+      onLifecycleEvent?.({
+        type: "memberRemoved",
+        wasInvitation: member.status === "INVITED",
+      });
     } catch (error) {
-      toast("error", isApiError(error) ? error.detail || error.message : "Failed to remove member");
+      onLifecycleEvent?.({
+        type: "removeFailed",
+        message: isApiError(error) ? error.detail || error.message : undefined,
+      });
     }
   };
 
@@ -102,8 +119,7 @@ export function StaffMembersView({ merchantId }: StaffMembersViewProps) {
             </div>
             {canInvite && (
               <Button onClick={handleOpenNewInvite}>
-                <UserPlus className="mr-2 size-4" />
-                Invite staff
+                Invite
               </Button>
             )}
           </div>

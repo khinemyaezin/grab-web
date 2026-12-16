@@ -1,4 +1,6 @@
+import { resolveUrlTemplate, type HateoasLink } from "@khinemyaezin/seller-api";
 import type {
+  AuthorityGroup,
   AuthorityOptionItem,
   MemberStatus,
   MerchantMemberItem,
@@ -6,6 +8,16 @@ import type {
 } from "@/features/staff/types";
 
 export const MERCHANT_ADMIN_ROLE = "MERCHANT_ADMIN";
+
+export function resolveMerchantTemplateLink(
+  link?: HateoasLink,
+  merchantId?: string,
+): HateoasLink | undefined {
+  if (!link || !merchantId) {
+    return undefined;
+  }
+  return resolveUrlTemplate({ merchantId }, link);
+}
 
 export function buildRoleCode(name: string): string {
   const normalized = name
@@ -71,11 +83,6 @@ export function getAssignableRoles(roles: MerchantRoleItem[]): MerchantRoleItem[
     ...assignable,
   ];
 }
-
-export type AuthorityGroup = {
-  moduleKey: string;
-  items: AuthorityOptionItem[];
-};
 
 export function groupAuthoritiesByModule(items: AuthorityOptionItem[]): AuthorityGroup[] {
   const map = new Map<string, AuthorityOptionItem[]>();
