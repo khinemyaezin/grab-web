@@ -12,11 +12,7 @@ export type StaffRolesViewProps = {
   createRoleLink?: HateoasLink;
 };
 
-export function StaffRolesView({
-  merchantId,
-  listRolesLink,
-  createRoleLink,
-}: StaffRolesViewProps) {
+export function StaffRolesView({ merchantId, listRolesLink, createRoleLink }: StaffRolesViewProps) {
   const canCreate = Boolean(createRoleLink);
   const rolesQuery = useMerchantRoles(listRolesLink, merchantId);
   const roles = rolesQuery.data ?? [];

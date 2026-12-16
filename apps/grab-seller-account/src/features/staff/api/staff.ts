@@ -20,11 +20,8 @@ export const staffService = {
   inviteMember: (api: PlatformApiClient, link: HateoasLink, payload: InviteMemberPayload) =>
     api.followLink<MerchantMemberItem>(link, "POST", payload),
 
-  updateMemberRole: (
-    api: PlatformApiClient,
-    link: HateoasLink,
-    payload: UpdateMemberRolePayload,
-  ) => api.followLink<MerchantMemberItem>(link, "PATCH", payload),
+  updateMemberRole: (api: PlatformApiClient, link: HateoasLink, payload: UpdateMemberRolePayload) =>
+    api.followLink<MerchantMemberItem>(link, "PATCH", payload),
 
   removeMember: (api: PlatformApiClient, link: HateoasLink) => api.followLink<void>(link, "DELETE"),
 

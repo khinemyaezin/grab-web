@@ -89,7 +89,6 @@ export function InviteStaffDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <form onSubmit={handleSubmit} style={{ display: "contents" }}>
-
           <DialogHeader>
             <DialogTitle>Invite team member</DialogTitle>
             <DialogDescription>
@@ -139,19 +138,17 @@ export function InviteStaffDialog({
               />
               <FieldError>{form.formState.errors.role?.message}</FieldError>
             </Field>
-          </FieldGroup >
+          </FieldGroup>
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline">Cancel</Button>
             </DialogClose>
-            <Button type="submit" disabled={isSubmitting} >
+            <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? "Sending..." : "Send invitation"}
             </Button>
           </DialogFooter>
         </form>
-
       </DialogContent>
     </Dialog>
-
   );
 }

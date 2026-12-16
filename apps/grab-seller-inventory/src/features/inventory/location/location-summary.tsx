@@ -8,7 +8,6 @@ type LocationSummaryProps = {
 };
 
 export function LocationSummary({ location }: LocationSummaryProps) {
-
   return (
     <Card>
       <CardContent className="flex items-center justify-between py-4">

@@ -35,7 +35,7 @@ function DialogOverlay({
         className,
       )}
       {...props}
-  />
+    />
   );
 }
 

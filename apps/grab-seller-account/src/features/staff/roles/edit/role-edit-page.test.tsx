@@ -65,17 +65,13 @@ vi.mock("./role-edit-view", () => ({
       </button>
       <button
         type="button"
-        onClick={() =>
-          onLifecycleEvent?.({ type: "authorityUpdated", roleName: "Catalog Editor" })
-        }
+        onClick={() => onLifecycleEvent?.({ type: "authorityUpdated", roleName: "Catalog Editor" })}
       >
         Emit Updated
       </button>
       <button
         type="button"
-        onClick={() =>
-          onLifecycleEvent?.({ type: "authorityUpdateFailed", message: "Forbidden" })
-        }
+        onClick={() => onLifecycleEvent?.({ type: "authorityUpdateFailed", message: "Forbidden" })}
       >
         Emit Failed
       </button>

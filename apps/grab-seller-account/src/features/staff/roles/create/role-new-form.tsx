@@ -60,7 +60,7 @@ function RoleNewFormContent({
   onLifecycleEvent,
 }: RoleNewFormProps) {
   const codeManuallyEditedRef = useRef(false);
-  const form = useFormContext<CreateRoleFormValues>();;
+  const form = useFormContext<CreateRoleFormValues>();
   const {
     control,
     register,

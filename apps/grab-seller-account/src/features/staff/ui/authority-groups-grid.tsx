@@ -1,5 +1,10 @@
 import { Checkbox } from "@khinemyaezin/seller-ui/components/checkbox";
-import { Field, FieldContent, FieldDescription, FieldGroup } from "@khinemyaezin/seller-ui/components/field";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+} from "@khinemyaezin/seller-ui/components/field";
 import { Label } from "@khinemyaezin/seller-ui/components/label";
 import type { AuthorityGroup } from "@/features/staff/types";
 
@@ -22,7 +27,6 @@ export function AuthorityGroupsGrid({
   layout = "grid",
   onToggle,
 }: AuthorityGroupsGridProps) {
-
   return (
     <>
       {groups.map((group) => (

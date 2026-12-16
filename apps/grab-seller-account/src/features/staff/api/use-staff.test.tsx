@@ -51,10 +51,7 @@ describe("use-staff hooks", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toHaveLength(1);
-    expect(mockFollowLink).toHaveBeenCalledWith(
-      { href: "/api/v1/merchants/mer-1/members" },
-      "GET",
-    );
+    expect(mockFollowLink).toHaveBeenCalledWith({ href: "/api/v1/merchants/mer-1/members" }, "GET");
   });
 
   it("does not execute roles query when link is missing", () => {
