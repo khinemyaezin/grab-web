@@ -8,7 +8,7 @@ describe("seller account service", () => {
   it("expands the canonical get-merchant relation with the merchant scope", async () => {
     const api = createApiClient({ baseUrl: "http://api.test" });
     server.use(
-      http.get("http://api.test/merchants/root", () =>
+      http.get("http://api.test/api/v1/merchants", () =>
         HttpResponse.json(
           {
             _links: {
@@ -47,7 +47,7 @@ describe("seller account service", () => {
       ),
     );
 
-    const service = createSellerAccountService(api, { href: "/merchants/root" }, "merchant-1");
+    const service = createSellerAccountService(api, { href: "/api/v1/merchants" }, "merchant-1");
     const account = await service.getAccount();
 
     expect(account.merchantId).toBe("merchant-1");
@@ -56,7 +56,7 @@ describe("seller account service", () => {
   it("rejects a missing or global merchant scope", async () => {
     const api = createApiClient({ baseUrl: "http://api.test" });
     server.use(
-      http.get("http://api.test/merchants/root", () =>
+      http.get("http://api.test/api/v1/merchants", () =>
         HttpResponse.json(
           {
             _links: {
@@ -71,7 +71,7 @@ describe("seller account service", () => {
       ),
     );
 
-    const service = createSellerAccountService(api, { href: "/merchants/root" }, "*");
+    const service = createSellerAccountService(api, { href: "/api/v1/merchants" }, "*");
 
     await expect(service.getAccount()).rejects.toMatchObject({
       message: "A merchant-scoped access context is required to load the current merchant",

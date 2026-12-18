@@ -89,7 +89,7 @@ describe("createApiClient", () => {
         .mockResolvedValueOnce(
           new Response(
             JSON.stringify({
-              _links: { "get-identity-root": { href: "/api/v1/identity" } },
+              _links: { "get-auth-root": { href: "/api/v1/identity" } },
             }),
             { headers: { "content-type": "application/hal+json" } },
           ),

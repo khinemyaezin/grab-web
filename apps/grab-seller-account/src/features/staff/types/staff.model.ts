@@ -1,11 +1,17 @@
-import type { AuthorityOptionItem } from "./staff.response";
+export const MEMBER_STATUS = {
+  INVITED: "INVITED",
+  ACTIVE: "ACTIVE",
+  REMOVED: "REMOVED",
+} as const;
 
-export type MemberStatus = "INVITED" | "ACTIVE" | "REMOVED";
+export type MemberStatus = (typeof MEMBER_STATUS)[keyof typeof MEMBER_STATUS];
 
-export type AuthorityGroup = {
-  moduleKey: string;
-  items: AuthorityOptionItem[];
-};
+export const ROLE_KIND = {
+  SYSTEM: "SYSTEM",
+  CUSTOM: "CUSTOM",
+} as const;
+
+export type RoleKind = (typeof ROLE_KIND)[keyof typeof ROLE_KIND];
 
 export type StaffMembersLifecycleEvent =
   | { type: "invited"; email: string }
@@ -16,7 +22,11 @@ export type StaffMembersLifecycleEvent =
 
 export type StaffRolesLifecycleEvent =
   | { type: "titleResolved"; title: string }
-  | { type: "roleCreated"; roleName: string }
+  | { type: "roleCreated"; roleCode: string; roleName: string }
   | { type: "roleCreateFailed"; message?: string }
   | { type: "authorityUpdated"; roleName: string }
   | { type: "authorityUpdateFailed"; message?: string };
+
+export type InvitationsLifecycleEvent =
+  | { type: "invitationAccepted"; merchantDisplayName?: string }
+  | { type: "invitationAcceptFailed"; message?: string };

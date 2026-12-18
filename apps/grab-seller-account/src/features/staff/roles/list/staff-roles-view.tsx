@@ -12,22 +12,25 @@ export type StaffRolesViewProps = {
   createRoleLink?: HateoasLink;
 };
 
-export function StaffRolesView({ merchantId, listRolesLink, createRoleLink }: StaffRolesViewProps) {
-  const canCreate = Boolean(createRoleLink);
+export function StaffRolesView({
+  merchantId,
+  listRolesLink,
+  createRoleLink,
+}: StaffRolesViewProps) {
   const rolesQuery = useMerchantRoles(listRolesLink, merchantId);
   const roles = rolesQuery.data ?? [];
 
   return (
     <Card>
-      <CardHeader>
-        {canCreate && (
+      {createRoleLink && (
+        <CardHeader>
           <CardAction>
             <Button asChild>
               <Link to="new">New role</Link>
             </Button>
           </CardAction>
-        )}
-      </CardHeader>
+        </CardHeader>
+      )}
 
       <QueryState
         isLoading={rolesQuery.isLoading}

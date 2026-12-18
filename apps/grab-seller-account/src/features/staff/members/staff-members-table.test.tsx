@@ -26,7 +26,7 @@ const roles: MerchantRoleItem[] = [
 ];
 
 describe("StaffMembersTable", () => {
-  it("protects sole admin, shows Cancel invite for invited rows, and Re-invite for removed rows", () => {
+  it("renders role badges without inline select and exposes HATEOAS-gated actions in a dropdown menu", async () => {
     const soleAdmin: MerchantMemberItem = {
       memberId: "mem-1",
       merchantId: "mer-1",
@@ -49,9 +49,25 @@ describe("StaffMembersTable", () => {
         },
       },
     };
-    const invitedStaff: MerchantMemberItem = {
+    const activeStaff: MerchantMemberItem = {
       ...soleAdmin,
       memberId: "mem-2",
+      userId: "usr-2",
+      email: "editor@grab.test",
+      role: "CATALOG_EDITOR",
+      status: "ACTIVE",
+      _links: {
+        [SellerApiLinks.merchantMember.updateRole]: {
+          href: "/api/v1/merchants/mer-1/members/mem-2/role",
+        },
+        [SellerApiLinks.merchantMember.removeMember]: {
+          href: "/api/v1/merchants/mer-1/members/mem-2",
+        },
+      },
+    };
+    const invitedStaff: MerchantMemberItem = {
+      ...soleAdmin,
+      memberId: "mem-3",
       userId: null,
       email: "invited@grab.test",
       role: "CATALOG_EDITOR",
@@ -59,21 +75,23 @@ describe("StaffMembersTable", () => {
       joinedAt: null,
       _links: {
         [SellerApiLinks.merchantMember.removeMember]: {
-          href: "/api/v1/merchants/mer-1/members/mem-2",
+          href: "/api/v1/merchants/mer-1/members/mem-3",
         },
       },
     };
     const removedStaff: MerchantMemberItem = {
       ...soleAdmin,
-      memberId: "mem-3",
-      userId: "usr-3",
+      memberId: "mem-4",
+      userId: "usr-4",
       email: "former@grab.test",
       role: "CATALOG_EDITOR",
       status: "REMOVED",
       _links: {},
     };
 
-    const allMembers = [soleAdmin, invitedStaff, removedStaff];
+    const allMembers = [soleAdmin, activeStaff, invitedStaff, removedStaff];
+    const onEditRole = vi.fn();
+    const onRemoveMember = vi.fn().mockResolvedValue(undefined);
     const onReinviteMember = vi.fn();
 
     render(
@@ -83,16 +101,39 @@ describe("StaffMembersTable", () => {
         roles={roles}
         canInvite
         isMutating={false}
-        onChangeRole={vi.fn()}
-        onRemoveMember={vi.fn()}
+        onEditRole={onEditRole}
+        onRemoveMember={onRemoveMember}
         onReinviteMember={onReinviteMember}
       />,
     );
 
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(screen.getByText("Sole admin")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Cancel invite" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Actions for owner@grab.test" })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Re-invite" }));
+    // Active staff: open dropdown -> Change role
+    const editorTrigger = screen.getByRole("button", { name: "Actions for editor@grab.test" });
+    fireEvent.pointerDown(editorTrigger, { pointerType: "mouse" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Change role" }));
+    expect(onEditRole).toHaveBeenCalledWith(
+      { href: "/api/v1/merchants/mer-1/members/mem-2/role" },
+      activeStaff,
+    );
+
+    // Invited staff: open dropdown -> Cancel invite -> Confirm
+    const invitedTrigger = screen.getByRole("button", { name: "Actions for invited@grab.test" });
+    fireEvent.pointerDown(invitedTrigger, { pointerType: "mouse" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Cancel invite" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Confirm" }));
+    expect(onRemoveMember).toHaveBeenCalledWith(
+      { href: "/api/v1/merchants/mer-1/members/mem-3" },
+      invitedStaff,
+    );
+
+    // Removed staff: open dropdown -> Re-invite
+    const removedTrigger = screen.getByRole("button", { name: "Actions for former@grab.test" });
+    fireEvent.pointerDown(removedTrigger, { pointerType: "mouse" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Re-invite" }));
     expect(onReinviteMember).toHaveBeenCalledWith(removedStaff);
   });
 });

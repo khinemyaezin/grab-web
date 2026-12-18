@@ -2,14 +2,14 @@ import { useParams } from "react-router";
 import { useShellBreadcrumb } from "@khinemyaezin/seller-ui";
 import { QueryState } from "@khinemyaezin/seller-ui/components/query-state";
 import { Card, CardContent } from "@khinemyaezin/seller-ui/components/card";
-import { useMerchantLink, useRoot } from "@/features/merchant/api/use-root";
+import { useMerchantAggregate } from "@/features/merchant/api/use-root";
 import { StorefrontEditView } from "./storefront-edit-view";
 import { useStorefrontEditEvents } from "./use-storefront-edit-events";
 
 export default function StorefrontEditPage() {
   const { storefrontId } = useParams<{ storefrontId: string }>();
-  const { isLoading, isError } = useRoot();
-  const getStorefrontLink = useMerchantLink("getStorefront");
+  const { isLoading, isError, links } = useMerchantAggregate();
+  const getStorefrontLink = links?.getStorefront;
   const { title, handleEvent } = useStorefrontEditEvents();
   useShellBreadcrumb(title);
 

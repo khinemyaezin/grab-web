@@ -1,43 +1,25 @@
-import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router";
-import { usePlatform, useSessionSnapshot, useShellBreadcrumb } from "@khinemyaezin/seller-ui";
+import { useCallback, useState } from "react";
+import { useParams } from "react-router";
+import { usePlatform, useShellBreadcrumb } from "@khinemyaezin/seller-ui";
 import { Alert, AlertDescription, AlertTitle } from "@khinemyaezin/seller-ui/components/alert";
 import { QueryState } from "@khinemyaezin/seller-ui/components/query-state";
-import { useMerchantLink, useRoot } from "@/features/merchant/api/use-root";
-import { resolveMerchantTemplateLink } from "@/features/staff/lib/staff-helpers";
+import { useMerchantAggregate } from "@/features/merchant/api/use-root";
+import { useAssignableAuthoritiesLink } from "@/features/staff/api";
 import type { StaffRolesLifecycleEvent } from "@/features/staff/types";
 import { useCurrentMerchantId } from "@/features/staff/use-current-merchant-id";
 import { RoleEditView } from "./role-edit-view";
 
 export default function RoleEditPage() {
   const { roleCode } = useParams<{ roleCode: string }>();
-  const navigate = useNavigate();
   const platform = usePlatform();
-  const snapshot = useSessionSnapshot();
-  const { isLoading, isError } = useRoot();
   const merchantId = useCurrentMerchantId();
+  const { isLoading, isError, links } = useMerchantAggregate(merchantId);
   const [title, setTitle] = useState("Role permissions");
 
-  const listRolesLink = resolveMerchantTemplateLink(useMerchantLink("listRoles"), merchantId);
-  const listAuthoritiesLink = resolveMerchantTemplateLink(
-    useMerchantLink("listAssignableAuthorities"),
-    merchantId,
-  );
+  const listRolesLink = links?.listRoles;
+  const listAuthoritiesLink = useAssignableAuthoritiesLink(listRolesLink, merchantId).data;
 
   useShellBreadcrumb(title);
-
-  useEffect(() => {
-    if (!platform?.events) return;
-    const unsubs = [
-      platform.events.subscribe("form:discard:v1", () => {
-        navigate("..");
-      }),
-    ];
-    return () => unsubs.forEach((unsub) => unsub());
-  }, [navigate, platform?.events]);
-
-  const merchantType = snapshot.status === "authenticated" ? snapshot.user.merchantType : null;
-  const isThirdParty = merchantType === "THIRD_PARTY";
 
   const handleEvent = useCallback(
     (event: StaffRolesLifecycleEvent) => {
@@ -64,7 +46,7 @@ export default function RoleEditPage() {
     [platform?.events],
   );
 
-  const canOpen = Boolean(roleCode && merchantId && isThirdParty && listRolesLink);
+  const canOpen = Boolean(roleCode && merchantId && listRolesLink);
 
   return (
     <div className="container mx-auto max-w-3xl p-6">

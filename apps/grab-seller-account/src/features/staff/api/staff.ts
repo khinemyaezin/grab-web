@@ -1,27 +1,27 @@
 import type { HateoasLink } from "@khinemyaezin/seller-api";
 import type { PlatformApiClient } from "@khinemyaezin/seller-contracts";
 import type {
-  AcceptInvitationByTokenPayload,
+  AcceptInvitationByTokenRequest,
   AssignableAuthoritiesCollection,
-  CreateRolePayload,
-  InviteMemberPayload,
+  CreateRoleRequest,
+  InviteMemberRequest,
   MerchantInvitationsCollection,
   MerchantMemberItem,
   MerchantMembersCollection,
   MerchantRoleItem,
   MerchantRolesCollection,
-  UpdateMemberRolePayload,
+  UpdateMemberRoleRequest,
 } from "@/features/staff/types";
 
 export const staffService = {
   listMembers: (api: PlatformApiClient, link: HateoasLink) =>
     api.followLink<MerchantMembersCollection>(link, "GET"),
 
-  inviteMember: (api: PlatformApiClient, link: HateoasLink, payload: InviteMemberPayload) =>
-    api.followLink<MerchantMemberItem>(link, "POST", payload),
+  inviteMember: (api: PlatformApiClient, link: HateoasLink, request: InviteMemberRequest) =>
+    api.followLink<MerchantMemberItem>(link, "POST", request),
 
-  updateMemberRole: (api: PlatformApiClient, link: HateoasLink, payload: UpdateMemberRolePayload) =>
-    api.followLink<MerchantMemberItem>(link, "PATCH", payload),
+  updateMemberRole: (api: PlatformApiClient, link: HateoasLink, request: UpdateMemberRoleRequest) =>
+    api.followLink<MerchantMemberItem>(link, "PATCH", request),
 
   removeMember: (api: PlatformApiClient, link: HateoasLink) => api.followLink<void>(link, "DELETE"),
 
@@ -31,8 +31,8 @@ export const staffService = {
   listAssignableAuthorities: (api: PlatformApiClient, link: HateoasLink) =>
     api.followLink<AssignableAuthoritiesCollection>(link, "GET"),
 
-  createRole: (api: PlatformApiClient, link: HateoasLink, payload: CreateRolePayload) =>
-    api.followLink<MerchantRoleItem>(link, "POST", payload),
+  createRole: (api: PlatformApiClient, link: HateoasLink, request: CreateRoleRequest) =>
+    api.followLink<MerchantRoleItem>(link, "POST", request),
 
   grantRoleAuthority: (api: PlatformApiClient, link: HateoasLink) =>
     api.followLink<void>(link, "POST"),
@@ -49,6 +49,6 @@ export const staffService = {
   acceptInvitationByToken: (
     api: PlatformApiClient,
     link: HateoasLink,
-    payload: AcceptInvitationByTokenPayload,
-  ) => api.followLink<MerchantMemberItem>(link, "POST", payload),
+    request: AcceptInvitationByTokenRequest,
+  ) => api.followLink<MerchantMemberItem>(link, "POST", request),
 };

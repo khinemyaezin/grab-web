@@ -8,37 +8,28 @@ const mockBreadcrumb = vi.fn();
 let mockIsLoading = false;
 let mockIsError = false;
 let mockHasListLink = true;
-let mockMerchantType: string | null = "THIRD_PARTY";
 let mockMerchantId: string | undefined = "mer-1";
 
 vi.mock("@khinemyaezin/seller-ui", () => ({
   usePlatform: () => ({ events: { emit: mockEmit } }),
   useShellBreadcrumb: (label: string) => mockBreadcrumb(label),
-  useSessionSnapshot: () =>
-    mockMerchantType
-      ? {
-          status: "authenticated",
-          user: { merchantType: mockMerchantType },
-          roles: [],
-          permissions: [],
-        }
-      : { status: "anonymous" },
 }));
 
 vi.mock("@/features/merchant/api/use-root", () => ({
-  useRoot: () => ({ isLoading: mockIsLoading, isError: mockIsError }),
-  useMerchantLink: (rel: string) => {
-    if (rel === "listMembers" && mockHasListLink) {
-      return { href: "/api/v1/merchants/{merchantId}/members", templated: true };
-    }
-    if (rel === "inviteMember") {
-      return { href: "/api/v1/merchants/{merchantId}/members", templated: true };
-    }
-    if (rel === "listRoles") {
-      return { href: "/api/v1/merchants/{merchantId}/roles", templated: true };
-    }
-    return undefined;
-  },
+  useMerchantAggregate: () => ({
+    isLoading: mockIsLoading,
+    isError: mockIsError,
+    links: {
+      listMembers: mockHasListLink ? { href: "/api/v1/merchants/mer-1/members" } : undefined,
+      listRoles: { href: "/api/v1/merchants/mer-1/roles" },
+    },
+  }),
+}));
+
+vi.mock("@/features/staff/api", () => ({
+  useCreateMerchantAccessInvitationLink: () => ({
+    data: { href: "/api/v1/merchants/mer-1/access-invitations" },
+  }),
 }));
 
 vi.mock("@/features/staff/use-current-merchant-id", () => ({
@@ -71,11 +62,10 @@ describe("StaffMembersPage", () => {
     mockIsLoading = false;
     mockIsError = false;
     mockHasListLink = true;
-    mockMerchantType = "THIRD_PARTY";
     mockMerchantId = "mer-1";
   });
 
-  it("renders Members header, expands template link, and maps lifecycle events to shell toasts", () => {
+  it("renders Members header, passes list link, and maps lifecycle events to shell toasts", () => {
     render(<StaffMembersPage />);
 
     expect(mockBreadcrumb).toHaveBeenCalledWith("Members");
@@ -90,7 +80,7 @@ describe("StaffMembersPage", () => {
     });
   });
 
-  it("renders unavailable alert when listMembers capability is missing", () => {
+  it("renders unavailable alert when listMembers capability link is missing", () => {
     mockHasListLink = false;
 
     render(<StaffMembersPage />);
@@ -99,11 +89,12 @@ describe("StaffMembersPage", () => {
     expect(screen.queryByTestId("staff-members-view")).not.toBeInTheDocument();
   });
 
-  it("renders unavailable alert for non-3P merchant accounts", () => {
-    mockMerchantType = "C2C_SELLER";
+  it("renders unavailable alert when current merchantId is missing", () => {
+    mockMerchantId = undefined;
 
     render(<StaffMembersPage />);
 
     expect(screen.getByText("Team members unavailable")).toBeInTheDocument();
+    expect(screen.queryByTestId("staff-members-view")).not.toBeInTheDocument();
   });
 });

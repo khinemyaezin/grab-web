@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { SellerApiLinks } from "@khinemyaezin/seller-api";
 import type { MerchantRoleItem } from "@/features/staff/types";
@@ -47,7 +47,7 @@ describe("StaffRolesTable", () => {
     expect(screen.getByText("No store roles found.")).toBeInTheDocument();
   });
 
-  it("renders roles in table with route links to view or manage permissions", () => {
+  it("renders roles with dropdown menu actions linking to manage role", async () => {
     render(
       <MemoryRouter>
         <StaffRolesTable roles={roles} />
@@ -59,10 +59,15 @@ describe("StaffRolesTable", () => {
     expect(screen.getByText("Catalog Editor")).toBeInTheDocument();
     expect(screen.getByText("1 permission")).toBeInTheDocument();
 
-    const viewLink = screen.getByRole("link", { name: "View permissions" });
-    expect(viewLink).toHaveAttribute("href", "/MERCHANT_ADMIN");
+    const adminTrigger = screen.getByRole("button", { name: "Actions for Merchant Admin" });
+    fireEvent.pointerDown(adminTrigger, { pointerType: "mouse" });
+    const viewItem = await screen.findByRole("menuitem", { name: "Manage" });
+    expect(viewItem).toHaveAttribute("href", "/MERCHANT_ADMIN");
+    fireEvent.keyDown(viewItem, { key: "Escape" });
 
-    const manageLink = screen.getByRole("link", { name: "Manage permissions" });
-    expect(manageLink).toHaveAttribute("href", "/CATALOG_EDITOR");
+    const editorTrigger = screen.getByRole("button", { name: "Actions for Catalog Editor" });
+    fireEvent.pointerDown(editorTrigger, { pointerType: "mouse" });
+    const manageItem = await screen.findByRole("menuitem", { name: "Manage" });
+    expect(manageItem).toHaveAttribute("href", "/CATALOG_EDITOR");
   });
 });

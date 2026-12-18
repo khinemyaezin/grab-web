@@ -1,45 +1,46 @@
-import { useEffect } from "react";
 import { Link, useNavigate } from "react-router";
 import { ArrowLeftIcon } from "lucide-react";
-import { usePlatform, useSessionSnapshot, useShellBreadcrumb } from "@khinemyaezin/seller-ui";
+import { usePlatform, useShellBreadcrumb } from "@khinemyaezin/seller-ui";
 import { Alert, AlertDescription, AlertTitle } from "@khinemyaezin/seller-ui/components/alert";
 import { Button } from "@khinemyaezin/seller-ui/components/button";
 import { ButtonGroup } from "@khinemyaezin/seller-ui/components/button-group";
 import { QueryState } from "@khinemyaezin/seller-ui/components/query-state";
 import { Header } from "@khinemyaezin/seller-ui/layout/header";
-import { useMerchantLink, useRoot } from "@/features/merchant/api/use-root";
-import { resolveMerchantTemplateLink } from "@/features/staff/lib/staff-helpers";
+import { useMerchantAggregate } from "@/features/merchant/api/use-root";
+import {
+  useAssignableAuthorities,
+  useAssignableAuthoritiesLink,
+  useCreateMerchantRoleLink,
+} from "@/features/staff/api";
 import type { StaffRolesLifecycleEvent } from "@/features/staff/types";
 import { useCurrentMerchantId } from "@/features/staff/use-current-merchant-id";
-import { RoleNewView } from "./role-new-view";
+import { RoleNewForm } from "./role-new-form";
 
 export default function RoleNewPage() {
   const navigate = useNavigate();
   const platform = usePlatform();
-  const snapshot = useSessionSnapshot();
-  const { isLoading, isError } = useRoot();
   const merchantId = useCurrentMerchantId();
+  const aggregate = useMerchantAggregate(merchantId);
 
-  const createRoleLink = resolveMerchantTemplateLink(useMerchantLink("createRole"), merchantId);
-  const listAuthoritiesLink = resolveMerchantTemplateLink(
-    useMerchantLink("listAssignableAuthorities"),
-    merchantId,
-  );
+  const listRolesLink = aggregate.links?.listRoles;
+  const createRoleQuery = useCreateMerchantRoleLink(listRolesLink, merchantId);
+  const authoritiesLinkQuery = useAssignableAuthoritiesLink(listRolesLink, merchantId);
+  const createRoleLink = createRoleQuery.data;
+  const listAuthoritiesLink = authoritiesLinkQuery.data;
+  const authoritiesQuery = useAssignableAuthorities(listAuthoritiesLink, merchantId);
+  const authorities = authoritiesQuery.data ?? [];
+
+  const isLoading =
+    aggregate.isLoading ||
+    (Boolean(listRolesLink) && (createRoleQuery.isLoading || authoritiesLinkQuery.isLoading)) ||
+    (Boolean(listAuthoritiesLink) && authoritiesQuery.isLoading);
+  const isError =
+    aggregate.isError ||
+    createRoleQuery.isError ||
+    authoritiesLinkQuery.isError ||
+    authoritiesQuery.isError;
 
   useShellBreadcrumb("Create role");
-
-  useEffect(() => {
-    if (!platform?.events) return;
-    const unsubs = [
-      platform.events.subscribe("form:discard:v1", () => {
-        navigate("..");
-      }),
-    ];
-    return () => unsubs.forEach((unsub) => unsub());
-  }, [navigate, platform?.events]);
-
-  const merchantType = snapshot.status === "authenticated" ? snapshot.user.merchantType : null;
-  const isThirdParty = merchantType === "THIRD_PARTY";
 
   const toast = (type: "success" | "error", message: string) =>
     platform?.events.emit("shell:toast:v1", { type, message, position: "top-center" });
@@ -56,7 +57,7 @@ export default function RoleNewPage() {
     }
   };
 
-  const canCreate = Boolean(merchantId && isThirdParty && createRoleLink && listAuthoritiesLink);
+  const canCreate = Boolean(merchantId && createRoleLink && listAuthoritiesLink);
 
   return (
     <div className="container mx-auto max-w-3xl p-6">
@@ -86,11 +87,18 @@ export default function RoleNewPage() {
               role write permissions.
             </AlertDescription>
           </Alert>
+        ) : authorities.length === 0 ? (
+          <Alert>
+            <AlertTitle>No assignable permissions</AlertTitle>
+            <AlertDescription>
+              There are no merchant-scoped permissions available to assign to a new role.
+            </AlertDescription>
+          </Alert>
         ) : (
-          <RoleNewView
+          <RoleNewForm
             merchantId={merchantId!}
             createRoleLink={createRoleLink!}
-            listAuthoritiesLink={listAuthoritiesLink!}
+            authorities={authorities}
             onLifecycleEvent={handleEvent}
           />
         )}

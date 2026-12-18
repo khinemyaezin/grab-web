@@ -1,8 +1,12 @@
 export type { SellerAccount } from "./seller-account-model";
 export type {
+  MerchantAggregate,
+  MerchantAggregateLinks,
   MerchantStatus,
   MerchantType,
   MerchantRoot,
+  OnboardingApplicationsLinks,
+  RegionRootLinks,
   StorefrontStatus,
   StorefrontLifecycleEvent,
 } from "./account-model";

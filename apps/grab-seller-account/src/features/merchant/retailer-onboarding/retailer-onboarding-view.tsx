@@ -29,6 +29,7 @@ export default function RetailerAccountOnboardingView({
 }: AccountOnboardingViewProps) {
   const {
     activeStepId,
+    applicationId,
     applicationState,
     initialDisplayName,
     initialMarketCountryCode,
@@ -104,6 +105,7 @@ export default function RetailerAccountOnboardingView({
       content: submitApplicationLink ? (
         <AccountOnboardingSubmit
           link={submitApplicationLink}
+          applicationId={applicationId}
           summary={businessState}
           onSuccess={onSubmitSuccess}
         />

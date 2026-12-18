@@ -1,4 +1,5 @@
 import type { HateoasLink } from "./hateoas.js";
+import { SellerApiLinks } from "./hateoas/api-links.js";
 import { expandLink } from "./hateoas/link-resolver.js";
 import type {
   PlatformApiClient,
@@ -343,12 +344,12 @@ export function createApiClient(initialConfig: ApiClientConfig = {}): ApiClient 
         const apiRoot = (await rootResponse.json()) as {
           _links?: Record<string, { href: string }>;
         };
-        const identityRootLink = apiRoot._links?.["get-identity-root"];
-        if (!identityRootLink?.href) {
-          throw new Error("API root does not expose a 'get-identity-root' link");
+        const authRootLink = apiRoot._links?.[SellerApiLinks.discovery.authRoot];
+        if (!authRootLink?.href) {
+          throw new Error(`API root does not expose a '${SellerApiLinks.discovery.authRoot}' link`);
         }
 
-        const identityRootUrl = new URL(identityRootLink.href, rootUrl).toString();
+        const identityRootUrl = new URL(authRootLink.href, rootUrl).toString();
         const identityResponse = await fetch(identityRootUrl, {
           method: "GET",
           headers: { Accept: "application/hal+json, application/json" },
@@ -361,9 +362,9 @@ export function createApiClient(initialConfig: ApiClientConfig = {}): ApiClient 
         const identityRoot = (await identityResponse.json()) as {
           _links?: Record<string, { href: string }>;
         };
-        const csrfLink = identityRoot._links?.["get-csrf-token"];
+        const csrfLink = identityRoot._links?.[SellerApiLinks.auth.csrf];
         if (!csrfLink?.href) {
-          throw new Error("Identity root does not expose a 'get-csrf-token' link");
+          throw new Error(`Auth root does not expose a '${SellerApiLinks.auth.csrf}' link`);
         }
 
         const csrfUrl = new URL(csrfLink.href, identityRootUrl).toString();

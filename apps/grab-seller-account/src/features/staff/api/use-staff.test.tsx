@@ -2,16 +2,23 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { SellerApiLinks } from "@khinemyaezin/seller-api";
 import { PlatformProvider } from "@khinemyaezin/seller-ui";
 import type { PlatformApiClient, SellerPlatform } from "@khinemyaezin/seller-contracts";
 import {
+  useAcceptInvitation,
   useAcceptInvitationByToken,
   useAcceptInvitationByTokenLink,
+  useAssignableAuthorities,
+  useCreateRole,
+  useGrantRoleAuthority,
   useInviteMember,
   useMerchantMembers,
   useMerchantRoles,
+  useRemoveMember,
+  useRevokeRoleAuthority,
+  useUpdateMemberRole,
 } from "./use-staff";
-import { SellerApiLinks } from "@khinemyaezin/seller-api";
 
 const mockFollowLink = vi.fn();
 
@@ -65,57 +72,157 @@ describe("use-staff hooks", () => {
     expect(mockFollowLink).not.toHaveBeenCalled();
   });
 
-  it("invalidates merchant members queries on successful invite", async () => {
-    mockFollowLink.mockResolvedValueOnce({ memberId: "mem-2" });
+  it("fetches assignable authorities via select when link and merchantId are provided", async () => {
+    mockFollowLink.mockResolvedValueOnce({
+      _embedded: {
+        sellerAuthorityOptionResponseList: [
+          { code: "PRODUCT_READ", moduleKey: "catalog", name: "Read products", description: null },
+        ],
+      },
+    });
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
 
     const { result } = renderHook(
-      () => useInviteMember({ href: "/api/v1/merchants/mer-1/members" }, "mer-1"),
+      () =>
+        useAssignableAuthorities({ href: "/api/v1/merchants/mer-1/roles/authorities" }, "mer-1"),
       { wrapper: createWrapper(queryClient) },
     );
 
-    await result.current.mutateAsync({ email: "new@grab.test", role: "CATALOG_EDITOR" });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toHaveLength(1);
+  });
 
+  it("invalidates merchant members queries on invite, update role, and remove", async () => {
+    mockFollowLink
+      .mockResolvedValueOnce({ memberId: "mem-2" })
+      .mockResolvedValueOnce({ memberId: "mem-2", role: "MERCHANT_ADMIN" })
+      .mockResolvedValueOnce(undefined);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+
+    const { result: inviteResult } = renderHook(() => useInviteMember("mer-1"), {
+      wrapper: createWrapper(queryClient),
+    });
+    await inviteResult.current.mutateAsync({
+      link: { href: "/api/v1/merchants/mer-1/access-invitations" },
+      request: { email: "new@grab.test", role: "CATALOG_EDITOR" },
+    });
+
+    const { result: updateResult } = renderHook(() => useUpdateMemberRole("mer-1"), {
+      wrapper: createWrapper(queryClient),
+    });
+    await updateResult.current.mutateAsync({
+      link: { href: "/api/v1/merchants/mer-1/members/mem-2/role" },
+      request: { role: "MERCHANT_ADMIN" },
+    });
+
+    const { result: removeResult } = renderHook(() => useRemoveMember("mer-1"), {
+      wrapper: createWrapper(queryClient),
+    });
+    await removeResult.current.mutateAsync({
+      link: { href: "/api/v1/merchants/mer-1/members/mem-2" },
+    });
+
+    expect(invalidateSpy).toHaveBeenCalledTimes(3);
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: ["merchant-members", "mer-1"],
     });
   });
 
-  it("extracts acceptInvitationByToken link and invalidates invitations after accepting by token", async () => {
+  it("executes createRole, grantRoleAuthority, and revokeRoleAuthority with link variables", async () => {
+    mockFollowLink
+      .mockResolvedValueOnce({ code: "CATALOG_EDITOR" })
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(undefined);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+
+    const { result: createResult } = renderHook(() => useCreateRole("mer-1"), {
+      wrapper: createWrapper(queryClient),
+    });
+    await createResult.current.mutateAsync({
+      link: { href: "/api/v1/merchants/mer-1/roles" },
+      request: {
+        code: "CATALOG_EDITOR",
+        name: "Catalog Editor",
+        authorityCodes: ["PRODUCT_READ"],
+      },
+    });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["merchant-roles", "mer-1"] });
+
+    const { result: grantResult } = renderHook(() => useGrantRoleAuthority(), {
+      wrapper: createWrapper(queryClient),
+    });
+    await grantResult.current.mutateAsync({
+      link: { href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR/authorities/PRODUCT_WRITE" },
+    });
+
+    const { result: revokeResult } = renderHook(() => useRevokeRoleAuthority(), {
+      wrapper: createWrapper(queryClient),
+    });
+    await revokeResult.current.mutateAsync({
+      link: { href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR/authorities/PRODUCT_READ" },
+    });
+
+    expect(mockFollowLink).toHaveBeenNthCalledWith(
+      2,
+      { href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR/authorities/PRODUCT_WRITE" },
+      "POST",
+    );
+    expect(mockFollowLink).toHaveBeenNthCalledWith(
+      3,
+      { href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR/authorities/PRODUCT_READ" },
+      "DELETE",
+    );
+  });
+
+  it("accepts invitations directly and by token using { link, request? } variables", async () => {
     mockFollowLink
       .mockResolvedValueOnce({
         _embedded: { merchantInvitationResponseList: [] },
         _links: {
-          [SellerApiLinks.merchantMember.acceptInvitationByToken]: {
-            href: "/api/v1/merchants/invitations/accept",
+          [SellerApiLinks.session.acceptAccessInvitationByToken]: {
+            href: "/api/v1/identity/session/access-invitations/acceptance",
           },
         },
       })
+      .mockResolvedValueOnce(undefined)
       .mockResolvedValueOnce({ memberId: "mem-2", status: "ACTIVE" });
 
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
 
     const { result: linkResult } = renderHook(
-      () => useAcceptInvitationByTokenLink({ href: "/api/v1/merchants/invitations/me" }),
+      () => useAcceptInvitationByTokenLink({ href: "/api/v1/identity/session/access-invitations" }),
       { wrapper: createWrapper(queryClient) },
     );
 
     await waitFor(() => expect(linkResult.current.isSuccess).toBe(true));
-    expect(linkResult.current.data).toEqual({ href: "/api/v1/merchants/invitations/accept" });
-
-    const { result: acceptResult } = renderHook(() => useAcceptInvitationByToken(), {
-      wrapper: createWrapper(queryClient),
+    expect(linkResult.current.data).toEqual({
+      href: "/api/v1/identity/session/access-invitations/acceptance",
     });
 
+    const { result: acceptResult } = renderHook(() => useAcceptInvitation(), {
+      wrapper: createWrapper(queryClient),
+    });
     await acceptResult.current.mutateAsync({
+      link: { href: "/api/v1/identity/session/access-invitations/mem-2/acceptance" },
+    });
+
+    const { result: acceptByTokenResult } = renderHook(() => useAcceptInvitationByToken(), {
+      wrapper: createWrapper(queryClient),
+    });
+    await acceptByTokenResult.current.mutateAsync({
       link: linkResult.current.data!,
-      payload: { acceptanceToken: "tok-abc" },
+      request: { acceptanceToken: "tok-abc" },
     });
 
     expect(mockFollowLink).toHaveBeenCalledWith(
-      { href: "/api/v1/merchants/invitations/accept" },
+      { href: "/api/v1/identity/session/access-invitations/mem-2/acceptance" },
+      "POST",
+    );
+    expect(mockFollowLink).toHaveBeenCalledWith(
+      { href: "/api/v1/identity/session/access-invitations/acceptance" },
       "POST",
       { acceptanceToken: "tok-abc" },
     );

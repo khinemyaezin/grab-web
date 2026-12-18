@@ -133,6 +133,7 @@ describe("RoleNewForm", () => {
       });
       expect(onLifecycleEvent).toHaveBeenCalledWith({
         type: "roleCreated",
+        roleCode: "CATALOG_MANAGER",
         roleName: "Catalog Manager",
       });
     });

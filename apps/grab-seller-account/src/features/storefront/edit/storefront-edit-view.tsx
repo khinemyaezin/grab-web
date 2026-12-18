@@ -7,7 +7,7 @@ import { ButtonGroup } from "@khinemyaezin/seller-ui/components/button-group";
 import { QueryState } from "@khinemyaezin/seller-ui/components/query-state";
 import { Badge } from "@khinemyaezin/seller-ui/components/badge";
 import { resolveLink, SellerApiLinks } from "@khinemyaezin/seller-api";
-import { useMerchantLink } from "@/features/merchant/api/use-root";
+import { useMerchantAggregateLink } from "@/features/merchant/api/use-root";
 import { useStorefront } from "@/features/storefront/api/use-storefronts";
 import type { StorefrontLifecycleEvent } from "@/features/storefront/types";
 import { StorefrontEditForm } from "./storefront-edit-form";
@@ -19,7 +19,7 @@ export type StorefrontEditViewProps = {
 };
 
 export function StorefrontEditView({ storefrontId, onLifecycleEvent }: StorefrontEditViewProps) {
-  const getStorefrontLink = useMerchantLink("getStorefront");
+  const getStorefrontLink = useMerchantAggregateLink("getStorefront");
   const { data: storefront, isLoading, isError } = useStorefront(getStorefrontLink, storefrontId);
 
   const updateLink = resolveLink(storefront?._links, SellerApiLinks.storefront.updateStorefront);

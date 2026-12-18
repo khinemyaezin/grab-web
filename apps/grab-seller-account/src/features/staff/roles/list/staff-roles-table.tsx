@@ -1,8 +1,14 @@
 import { Link } from "react-router";
-import { Lock } from "lucide-react";
-import { hasLink, SellerApiLinks } from "@khinemyaezin/seller-api";
+import { Ellipsis, Lock } from "lucide-react";
 import { Badge } from "@khinemyaezin/seller-ui/components/badge";
 import { Button } from "@khinemyaezin/seller-ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@khinemyaezin/seller-ui/components/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -11,21 +17,11 @@ import {
   TableHeader,
   TableRow,
 } from "@khinemyaezin/seller-ui/components/table";
-import type { MerchantRoleItem } from "@/features/staff/types";
+import { ROLE_KIND, type MerchantRoleItem } from "@/features/staff/types";
 
 export type StaffRolesTableProps = {
   roles: MerchantRoleItem[];
 };
-
-function canMutateRole(role: MerchantRoleItem): boolean {
-  if (role.kind === "SYSTEM") {
-    return false;
-  }
-  return (
-    hasLink(role._links, SellerApiLinks.merchantRole.grantAuthority) ||
-    hasLink(role._links, SellerApiLinks.merchantRole.revokeAuthority)
-  );
-}
 
 export function StaffRolesTable({ roles }: StaffRolesTableProps) {
   if (roles.length === 0) {
@@ -47,8 +43,7 @@ export function StaffRolesTable({ roles }: StaffRolesTableProps) {
       </TableHeader>
       <TableBody>
         {roles.map((role) => {
-          const isSystem = role.kind === "SYSTEM";
-          const canMutate = canMutateRole(role);
+          const isSystem = role.kind === ROLE_KIND.SYSTEM;
           const permissionCount = role.authorities.length;
 
           return (
@@ -76,11 +71,22 @@ export function StaffRolesTable({ roles }: StaffRolesTableProps) {
                 {permissionCount} {permissionCount === 1 ? "permission" : "permissions"}
               </TableCell>
               <TableCell className="text-right">
-                <Button variant={canMutate ? "outline" : "ghost"} size="sm" asChild>
-                  <Link to={encodeURIComponent(role.code)}>
-                    {canMutate ? "Manage permissions" : "View permissions"}
-                  </Link>
-                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" aria-label={`Actions for ${role.name}`}>
+                      <Ellipsis />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuGroup>
+                      <DropdownMenuItem asChild>
+                        <Link to={encodeURIComponent(role.code)}>
+                          Manage
+                        </Link>
+                      </DropdownMenuItem>
+                    </DropdownMenuGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </TableCell>
             </TableRow>
           );

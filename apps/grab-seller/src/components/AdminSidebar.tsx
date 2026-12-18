@@ -15,7 +15,7 @@ import { routes } from "@khinemyaezin/seller-contracts";
 import { UserMenu } from "./UserMenu";
 
 export function AdminSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const { user, permissions, logout } = useAuth();
+  const { user, logout } = useAuth();
   const navItems: NavItem[] = [
     {
       title: "Catalog",

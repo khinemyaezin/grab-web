@@ -52,4 +52,28 @@ describe("InviteStaffDialog", () => {
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
   });
+
+  it("requires selecting a role when no assignable roles are provided", async () => {
+    const onInvite = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <InviteStaffDialog
+        open
+        onOpenChange={vi.fn()}
+        roles={[]}
+        isSubmitting={false}
+        onInvite={onInvite}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Email address"), {
+      target: { value: "staff@company.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send invitation" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Select a store role")).toBeInTheDocument();
+    });
+    expect(onInvite).not.toHaveBeenCalled();
+  });
 });

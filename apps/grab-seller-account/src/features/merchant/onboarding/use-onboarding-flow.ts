@@ -36,6 +36,7 @@ type BasicInfoFallback = {
 type OnboardingOverrides = {
   forHref?: string;
   stepId?: OnboardingStepId;
+  applicationId?: string;
   completeProfileLink?: HateoasLink;
   submitApplicationLink?: HateoasLink;
   basicInfoFallback?: BasicInfoFallback;
@@ -107,23 +108,23 @@ export function useOnboardingFlow({
 
   const resolvedProfileLink =
     activeOverrides?.completeProfileLink ??
-    resolveLink(applicationState?._links, SellerApiLinks.merchant.updateMerchantProfile);
+    resolveLink(applicationState?._links, SellerApiLinks.merchant.updateMerchant);
 
   const resolvedSubmitLink =
     activeOverrides?.submitApplicationLink ??
-    resolveLink(
-      applicationState?._links,
-      SellerApiLinks.merchantApplication.submitMerchantApplication,
-    );
+    resolveLink(applicationState?._links, SellerApiLinks.merchantApplication.submitApplication);
+
+  const resolvedApplicationId = applicationState?.merchantId ?? activeOverrides?.applicationId;
 
   function onBasicInfoSuccess(links: HalLinks, created?: CreateSellerAccountResponse) {
-    const link = resolveLink(links, SellerApiLinks.merchant.updateMerchantProfile);
+    const link = resolveLink(links, SellerApiLinks.merchant.updateMerchant);
     setOverrides((prev) => {
       const base = prev?.forHref === currentHref ? prev : undefined;
       return {
         ...base,
         forHref: currentHref,
         stepId: "profile-details",
+        applicationId: created?.merchantId ?? base?.applicationId,
         completeProfileLink: link ?? base?.completeProfileLink,
         basicInfoFallback: created
           ? {
@@ -137,7 +138,7 @@ export function useOnboardingFlow({
   }
 
   function onProfileSuccess(links: HalLinks) {
-    const link = resolveLink(links, SellerApiLinks.merchantApplication.submitMerchantApplication);
+    const link = resolveLink(links, SellerApiLinks.merchantApplication.submitApplication);
     setOverrides((prev) => {
       const base = prev?.forHref === currentHref ? prev : undefined;
       return {
@@ -165,6 +166,7 @@ export function useOnboardingFlow({
 
   return {
     activeStepId: isLoading && !activeOverrides?.stepId ? undefined : activeStepId,
+    applicationId: resolvedApplicationId,
     applicationState,
     initialDisplayName:
       applicationState?.displayName ?? activeOverrides?.basicInfoFallback?.displayName,

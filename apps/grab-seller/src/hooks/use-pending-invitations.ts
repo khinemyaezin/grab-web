@@ -1,6 +1,6 @@
 import { useContext } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { fetchMerchantRoot } from "@khinemyaezin/seller-api";
+import { fetchSessionLinks } from "@khinemyaezin/seller-api";
 import { useAuth } from "../app/AuthContext";
 import { EntryLinkContext } from "../app/EntryLinkContext";
 
@@ -21,20 +21,20 @@ type InvitationsCollectionResponse = {
 export function usePendingInvitations() {
   const { isAuthenticated, user, platform } = useAuth();
   const entryLinks = useContext(EntryLinkContext);
-  const merchantEntry = entryLinks?.merchant ?? null;
+  const identityEntry = entryLinks?.identity ?? null;
 
   return useQuery<PendingInvitationSummary[]>({
-    queryKey: ["shell-my-invitations", user?.id ?? null, merchantEntry?.href ?? null],
+    queryKey: ["shell-my-invitations", user?.id ?? null, identityEntry?.href ?? null],
     queryFn: async () => {
-      if (!merchantEntry) {
+      if (!identityEntry) {
         return [];
       }
-      const root = await fetchMerchantRoot(platform.api, merchantEntry);
-      if (!root.listMyInvitations) {
+      const sessionLinks = await fetchSessionLinks(platform.api, identityEntry);
+      if (!sessionLinks.listAccessInvitations) {
         return [];
       }
       const response = await platform.api.followLink<InvitationsCollectionResponse>(
-        root.listMyInvitations,
+        sessionLinks.listAccessInvitations,
         "GET",
       );
       return (
@@ -43,7 +43,7 @@ export function usePendingInvitations() {
         []
       );
     },
-    enabled: isAuthenticated && !!merchantEntry,
+    enabled: isAuthenticated && !!identityEntry,
     staleTime: 60_000,
   });
 }

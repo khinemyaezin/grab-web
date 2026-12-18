@@ -10,15 +10,14 @@ let mockIsError = false;
 let mockHasListLink = true;
 
 vi.mock("@/features/merchant/api/use-root", () => ({
-  useRoot: () => ({
+  useMerchantAggregate: () => ({
     isLoading: mockIsLoading,
     isError: mockIsError,
+    links: {
+      listStorefronts: mockHasListLink ? mockListLink : undefined,
+      createStorefront: mockCreateLink,
+    },
   }),
-  useMerchantLink: (rel: string) => {
-    if (rel === "listStorefronts" && mockHasListLink) return mockListLink;
-    if (rel === "createStorefront") return mockCreateLink;
-    return undefined;
-  },
 }));
 
 vi.mock("@khinemyaezin/seller-ui", () => ({

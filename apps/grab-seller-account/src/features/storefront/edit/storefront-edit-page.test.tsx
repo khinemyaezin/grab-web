@@ -9,12 +9,13 @@ let mockIsError = false;
 let mockLinkAvailable = true;
 
 vi.mock("@/features/merchant/api/use-root", () => ({
-  useRoot: () => ({
+  useMerchantAggregate: () => ({
     isLoading: mockIsLoading,
     isError: mockIsError,
+    links: {
+      getStorefront: mockLinkAvailable ? mockGetLink : undefined,
+    },
   }),
-  useMerchantLink: (rel: string) =>
-    rel === "getStorefront" && mockLinkAvailable ? mockGetLink : undefined,
 }));
 
 vi.mock("@khinemyaezin/seller-ui", () => ({

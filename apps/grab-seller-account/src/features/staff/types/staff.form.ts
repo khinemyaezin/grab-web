@@ -3,9 +3,17 @@ export type InviteStaffFormValues = {
   role: string;
 };
 
+export type UpdateMemberRoleFormValues = {
+  role: string;
+};
+
 export type CreateRoleFormValues = {
   name: string;
   code: string;
   description?: string;
+  authorityCodes: string[];
+};
+
+export type EditRoleFormValues = {
   authorityCodes: string[];
 };

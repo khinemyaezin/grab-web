@@ -44,7 +44,11 @@ describe("AccountOnboardingSubmit", () => {
     const onSuccess = vi.fn();
 
     render(
-      <AccountOnboardingSubmit link={{ href: "/api/merchant/submit" }} onSuccess={onSuccess} />,
+      <AccountOnboardingSubmit
+        link={{ href: "/api/v1/onboarding/applications" }}
+        applicationId="mer-1"
+        onSuccess={onSuccess}
+      />,
       { wrapper: createWrapper() },
     );
 
@@ -62,7 +66,11 @@ describe("AccountOnboardingSubmit", () => {
     const onSuccess = vi.fn();
 
     render(
-      <AccountOnboardingSubmit link={{ href: "/api/merchant/submit" }} onSuccess={onSuccess} />,
+      <AccountOnboardingSubmit
+        link={{ href: "/api/v1/onboarding/applications" }}
+        applicationId="mer-1"
+        onSuccess={onSuccess}
+      />,
       { wrapper: createWrapper() },
     );
 
@@ -84,9 +92,15 @@ describe("AccountOnboardingSubmit", () => {
         }),
     );
 
-    render(<AccountOnboardingSubmit link={{ href: "/api/merchant/submit" }} />, {
-      wrapper: createWrapper(),
-    });
+    render(
+      <AccountOnboardingSubmit
+        link={{ href: "/api/v1/onboarding/applications" }}
+        applicationId="mer-1"
+      />,
+      {
+        wrapper: createWrapper(),
+      },
+    );
 
     const submitBtn = screen.getByRole("button", { name: /submit for review/i });
     fireEvent.click(submitBtn);

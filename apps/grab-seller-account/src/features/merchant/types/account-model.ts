@@ -1,28 +1,23 @@
-import { HateoasLink } from "@khinemyaezin/seller-api";
+import type {
+  MerchantAggregate,
+  MerchantAggregateLinks,
+  MerchantRoot,
+  OnboardingApplicationsLinks,
+  RegionRootLinks,
+} from "@khinemyaezin/seller-api";
+
+export type {
+  MerchantAggregate,
+  MerchantAggregateLinks,
+  MerchantRoot,
+  OnboardingApplicationsLinks,
+  RegionRootLinks,
+};
 
 export type MerchantStatus =
   "ACTIVE" | "DRAFT" | "PENDING_REVIEW" | "CHANGES_REQUESTED" | "SUSPENDED" | "REJECTED" | "CLOSED";
 export type MerchantType = "FIRST_PARTY_RETAILER" | "THIRD_PARTY" | "C2C_SELLER";
 export type StorefrontStatus = "DRAFT" | "ACTIVE" | "SUSPENDED" | "CLOSED";
-
-export type MerchantRoot = {
-  listMerchants?: HateoasLink;
-  createC2cApplication?: HateoasLink;
-  getC2cApplication?: HateoasLink;
-  createRetailerApplication?: HateoasLink;
-  getRetailerApplication?: HateoasLink;
-  listRegionCountries?: HateoasLink;
-  getMerchant?: HateoasLink;
-  listStorefronts?: HateoasLink;
-  createStorefront?: HateoasLink;
-  getStorefront?: HateoasLink;
-  listMyInvitations?: HateoasLink;
-  listMembers?: HateoasLink;
-  inviteMember?: HateoasLink;
-  listRoles?: HateoasLink;
-  createRole?: HateoasLink;
-  listAssignableAuthorities?: HateoasLink;
-};
 
 export type StorefrontLifecycleEvent =
   | { type: "titleResolved"; title: string }

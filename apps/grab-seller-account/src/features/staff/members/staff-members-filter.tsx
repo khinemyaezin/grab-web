@@ -4,7 +4,10 @@ import {
   type FilterField,
   type FilterValues,
 } from "@khinemyaezin/seller-ui/components/filter";
-import type { MemberStatus } from "@/features/staff/types";
+import { MEMBER_STATUS, type MemberStatus } from "@/features/staff/types";
+
+export const ALL_MEMBER_STATUS = "ALL" as const;
+export type MemberStatusFilter = MemberStatus | typeof ALL_MEMBER_STATUS;
 
 const FIELDS: FilterField[] = [
   {
@@ -18,17 +21,17 @@ const FIELDS: FilterField[] = [
     name: "status",
     placeholder: "Status",
     options: [
-      { label: "All", value: "ALL" },
-      { label: "Active", value: "ACTIVE" },
-      { label: "Invited", value: "INVITED" },
-      { label: "Removed", value: "REMOVED" },
+      { label: "All", value: ALL_MEMBER_STATUS },
+      { label: "Active", value: MEMBER_STATUS.ACTIVE },
+      { label: "Invited", value: MEMBER_STATUS.INVITED },
+      { label: "Removed", value: MEMBER_STATUS.REMOVED },
     ],
   },
 ];
 
 export type StaffMembersFilterProps = {
-  status: MemberStatus | "ALL";
-  onStatusChange: (status: MemberStatus | "ALL") => void;
+  status: MemberStatusFilter;
+  onStatusChange: (status: MemberStatusFilter) => void;
   search: string;
   onSearchChange: (value: string) => void;
 };
@@ -42,8 +45,9 @@ export function StaffMembersFilter({
   const handleChange = useCallback(
     (values: FilterValues) => {
       const nextSearch = typeof values.search === "string" ? values.search : "";
-      const nextStatus = (typeof values.status === "string" ? values.status : "ALL") as
-        MemberStatus | "ALL";
+      const nextStatus = (
+        typeof values.status === "string" ? values.status : ALL_MEMBER_STATUS
+      ) as MemberStatusFilter;
 
       if (nextSearch !== search) {
         onSearchChange(nextSearch);

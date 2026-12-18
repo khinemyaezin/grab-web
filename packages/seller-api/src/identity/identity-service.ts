@@ -5,8 +5,13 @@ import type {
   IdentityService,
   PlatformApiClient,
 } from "@khinemyaezin/seller-contracts";
-import type { IdentityLinks, RawAccessContextCollection, RawIdentityProfile } from "./types.js";
-import { identityLinkDiscovery } from "./link-discovery.js";
+import type {
+  IdentityLinks,
+  RawAccessContextCollection,
+  RawIdentityProfile,
+  SessionLinks,
+} from "./types.js";
+import { convertToSessionLinks, identityLinkDiscovery } from "./link-discovery.js";
 import { SellerApiLinks } from "../hateoas/api-links.js";
 import { resolveLink } from "../hateoas/link-resolver.js";
 import { isApiError } from "../client.js";
@@ -49,7 +54,8 @@ export function createIdentityService(
   entryLink: HateoasLink,
 ): IdentityService {
   let discoveryPromise: Promise<IdentityLinks> | null = null;
-  let profileLinks: Pick<IdentityLinks, "listAccessContext" | "switchContext"> = {};
+  let sessionLinks: SessionLinks = {};
+  let switchContextLink: HateoasLink | undefined;
 
   function ensureDiscovery(): Promise<IdentityLinks> {
     if (!discoveryPromise) {
@@ -62,14 +68,15 @@ export function createIdentityService(
   }
 
   async function fetchProfile(root: IdentityLinks): Promise<IdentityProfile> {
-    if (!root.getProfile) {
-      throw new Error("Identity root does not expose a 'get-profile' link");
+    if (!root.getSession) {
+      throw new Error("Auth root does not expose a 'get-session' link");
     }
-    const res = await api.followLink<RawIdentityProfile>(root.getProfile, "GET");
-    profileLinks = {
-      listAccessContext: resolveLink(res._links, SellerApiLinks.session.listAccessContexts),
-      switchContext: resolveLink(res._links, SellerApiLinks.session.switchContext),
-    };
+    const res = await api.followLink<RawIdentityProfile>(root.getSession, "GET");
+    sessionLinks = convertToSessionLinks(res);
+    const sessionSwitchLink = resolveLink(res._links, SellerApiLinks.session.switchContext);
+    if (sessionSwitchLink) {
+      switchContextLink = sessionSwitchLink;
+    }
     return {
       id: res.id,
       email: res.email,
@@ -85,6 +92,24 @@ export function createIdentityService(
     };
   }
 
+  async function fetchAccessAssignments(root: IdentityLinks): Promise<RawAccessContextCollection> {
+    let listLink = sessionLinks.listAccessAssignments ?? root.listAccessAssignments;
+    if (!listLink && root.getSession) {
+      await fetchProfile(root);
+      listLink = sessionLinks.listAccessAssignments;
+    }
+    if (!listLink) {
+      throw new Error("Identity service does not expose a 'list-access-assignments' link");
+    }
+
+    const res = await api.followLink<RawAccessContextCollection>(listLink, "GET");
+    const collectionSwitchLink = resolveLink(res?._links, SellerApiLinks.session.switchContext);
+    if (collectionSwitchLink) {
+      switchContextLink = collectionSwitchLink;
+    }
+    return res;
+  }
+
   return {
     async getProfile(): Promise<IdentityProfile> {
       const root = await ensureDiscovery();
@@ -93,16 +118,7 @@ export function createIdentityService(
 
     async listAccessContexts(): Promise<AccessContextOption[]> {
       const root = await ensureDiscovery();
-      let listLink = profileLinks.listAccessContext ?? root.listAccessContext;
-      if (!listLink && root.getProfile) {
-        await fetchProfile(root);
-        listLink = profileLinks.listAccessContext;
-      }
-      if (!listLink) {
-        throw new Error("Identity service does not expose a 'list-access-contexts' link");
-      }
-
-      const res = await api.followLink<RawAccessContextCollection>(listLink, "GET");
+      const res = await fetchAccessAssignments(root);
       const items = res?._embedded?.accessContextResponseList ?? [];
       return items.map((item) => ({
         assignmentId: item.assignmentId,
@@ -122,7 +138,7 @@ export function createIdentityService(
       }
       const root = await ensureDiscovery();
       if (!root.csrfToken) {
-        throw new Error("Identity root does not expose a 'get-csrf-token' link");
+        throw new Error("Auth root does not expose a 'get-csrf-token' link");
       }
       await submitCsrfFormPost(api, root.csrfToken, selectHref);
     },
@@ -130,12 +146,15 @@ export function createIdentityService(
     async switchContext(): Promise<void> {
       const root = await ensureDiscovery();
       if (!root.csrfToken) {
-        throw new Error("Identity root does not expose a 'get-csrf-token' link");
+        throw new Error("Auth root does not expose a 'get-csrf-token' link");
       }
-      let switchLink = profileLinks.switchContext ?? root.switchContext;
-      if (!switchLink && root.getProfile) {
-        await fetchProfile(root);
-        switchLink = profileLinks.switchContext;
+      let switchLink = switchContextLink ?? root.switchContext;
+      if (
+        !switchLink &&
+        (sessionLinks.listAccessAssignments || root.listAccessAssignments || root.getSession)
+      ) {
+        await fetchAccessAssignments(root);
+        switchLink = switchContextLink;
       }
       if (!switchLink?.href) {
         throw new Error("Identity service does not expose a 'switch-context' link");
@@ -146,7 +165,7 @@ export function createIdentityService(
     async login(): Promise<void> {
       const root = await ensureDiscovery();
       if (!root.login?.href) {
-        throw new Error("Identity root does not expose a 'login' link");
+        throw new Error("Auth root does not expose a 'login' link");
       }
       if (typeof window === "undefined") {
         throw new Error("OIDC login requires a browser window");
@@ -161,8 +180,17 @@ export function createIdentityService(
 
     async logout(): Promise<void> {
       const root = await ensureDiscovery();
-      if (!root.logout) {
-        throw new Error("Identity root does not expose a 'logout' link");
+      let logoutLink = sessionLinks.logout ?? root.logout;
+      if (!logoutLink && root.getSession) {
+        try {
+          await fetchProfile(root);
+          logoutLink = sessionLinks.logout;
+        } catch {
+          // Proceed to missing-link check below if session cannot be resolved
+        }
+      }
+      if (!logoutLink) {
+        throw new Error("Session does not expose a 'logout' link");
       }
       if (typeof window === "undefined") {
         throw new Error("OIDC logout requires a browser window");
@@ -170,7 +198,7 @@ export function createIdentityService(
 
       let logoutUrl: string | undefined;
       try {
-        const res = await api.followLink<{ logoutUrl?: string; url?: string }>(root.logout, "POST");
+        const res = await api.followLink<{ logoutUrl?: string; url?: string }>(logoutLink, "POST");
         logoutUrl = res?.logoutUrl || res?.url;
       } catch (err: unknown) {
         if (isApiError(err)) {
@@ -183,7 +211,7 @@ export function createIdentityService(
           }
         } else if (typeof document !== "undefined" && root.csrfToken) {
           try {
-            await submitCsrfFormPost(api, root.csrfToken, root.logout.href);
+            await submitCsrfFormPost(api, root.csrfToken, logoutLink.href);
             return;
           } catch {
             // Fall back to home navigation below if CSRF retrieval or form submission fails

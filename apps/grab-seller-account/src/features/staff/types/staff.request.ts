@@ -1,19 +1,19 @@
-export type InviteMemberPayload = {
+export type InviteMemberRequest = {
   email: string;
   role: string;
   expiresAt?: string;
 };
 
-export type AcceptInvitationByTokenPayload = {
+export type AcceptInvitationByTokenRequest = {
   invitationId?: string;
   acceptanceToken?: string;
 };
 
-export type UpdateMemberRolePayload = {
+export type UpdateMemberRoleRequest = {
   role: string;
 };
 
-export type CreateRolePayload = {
+export type CreateRoleRequest = {
   code: string;
   name: string;
   description?: string;

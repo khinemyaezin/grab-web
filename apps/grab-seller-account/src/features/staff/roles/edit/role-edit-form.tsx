@@ -1,26 +1,34 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Controller, FormProvider, useForm, useFormContext, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { AlertCircleIcon } from "lucide-react";
 import { hasLink, isApiError, SellerApiLinks } from "@khinemyaezin/seller-api";
 import { useContextBar } from "@khinemyaezin/seller-ui";
 import { Alert, AlertTitle } from "@khinemyaezin/seller-ui/components/alert";
 import { Badge } from "@khinemyaezin/seller-ui/components/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@khinemyaezin/seller-ui/components/card";
-import { Field, FieldGroup, FieldLabel } from "@khinemyaezin/seller-ui/components/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@khinemyaezin/seller-ui/components/field";
 import { Input } from "@khinemyaezin/seller-ui/components/input";
 import { Textarea } from "@khinemyaezin/seller-ui/components/textarea";
-import { useToggleRoleAuthority } from "@/features/staff/api";
-import { groupAuthoritiesByModule } from "@/features/staff/lib/staff-helpers";
-import type {
-  AuthorityOptionItem,
-  MerchantRoleItem,
-  StaffRolesLifecycleEvent,
+import {
+  ROLE_KIND,
+  type AuthorityOptionItem,
+  type EditRoleFormValues,
+  type MerchantRoleItem,
+  type StaffRolesLifecycleEvent,
 } from "@/features/staff/types";
-import { AuthorityGroupsGrid } from "../../ui/authority-groups-grid";
+import { AuthorityPermissionsTable } from "../../ui/authority-permissions-table";
+import { useRoleEditSubmit } from "./use-role-edit-submit";
 
-type EditRoleFormValues = {
-  authorityCodes: string[];
-};
+const editRoleSchema = z.object({
+  authorityCodes: z.array(z.string()).min(1, "Select at least one permission"),
+});
 
 function hasAuthorityChanges(initial: string[], current: string[]): boolean {
   if (initial.length !== current.length) {
@@ -28,16 +36,6 @@ function hasAuthorityChanges(initial: string[], current: string[]): boolean {
   }
   const initialSet = new Set(initial);
   return current.some((code) => !initialSet.has(code));
-}
-
-function canMutateRole(role: MerchantRoleItem): boolean {
-  if (role.kind === "SYSTEM") {
-    return false;
-  }
-  return (
-    hasLink(role._links, SellerApiLinks.merchantRole.grantAuthority) ||
-    hasLink(role._links, SellerApiLinks.merchantRole.revokeAuthority)
-  );
 }
 
 export type RoleEditFormProps = {
@@ -49,7 +47,8 @@ export type RoleEditFormProps = {
 
 export function RoleEditForm(props: RoleEditFormProps) {
   const form = useForm<EditRoleFormValues>({
-    defaultValues: { authorityCodes: props.role.authorities },
+    resolver: zodResolver(editRoleSchema),
+    defaultValues: { authorityCodes: [...props.role.authorities] },
     mode: "onSubmit",
     reValidateMode: "onChange",
   });
@@ -76,45 +75,60 @@ function RoleEditFormContent({
     formState: { errors },
   } = useFormContext<EditRoleFormValues>();
 
-  const toggleAuthorityMutation = useToggleRoleAuthority(merchantId);
+  const { submit, isPending } = useRoleEditSubmit({
+    merchantId,
+    role,
+    onLifecycleEvent,
+  });
 
-  const isSystem = role.kind === "SYSTEM";
-  const readOnly = !canMutateRole(role);
+  const isSystem = role.kind === ROLE_KIND.SYSTEM;
+  const canGrant = hasLink(role._links, SellerApiLinks.merchantRole.grantAuthority);
+  const canRevoke = hasLink(role._links, SellerApiLinks.merchantRole.revokeAuthority);
+  const readOnly = !canGrant && !canRevoke;
   const selectedCodes = useWatch({ control, name: "authorityCodes" }) ?? [];
   const authoritiesKey = role.authorities.slice().sort().join(",");
-  const groups = useMemo(() => groupAuthoritiesByModule(authorities), [authorities]);
+  const seedKey = `${role.code}:${authoritiesKey}`;
+  const seed = useMemo<EditRoleFormValues>(
+    () => ({ authorityCodes: authoritiesKey ? authoritiesKey.split(",") : [] }),
+    [authoritiesKey],
+  );
+  const lastSeedKeyRef = useRef(seedKey);
+  const initialSet = useMemo(() => new Set(role.authorities), [role.authorities]);
 
   useEffect(() => {
-    reset({ authorityCodes: role.authorities });
-  }, [role.code, authoritiesKey, reset, role.authorities]);
+    if (lastSeedKeyRef.current === seedKey) {
+      return;
+    }
+    lastSeedKeyRef.current = seedKey;
+    reset(seed);
+  }, [seedKey, seed, reset]);
 
   const dirty = !readOnly && hasAuthorityChanges(role.authorities, selectedCodes);
+
+  const isOptionDisabled = (code: string, checked: boolean) => {
+    if (readOnly || isPending) {
+      return true;
+    }
+    if (checked) {
+      return initialSet.has(code) && !canRevoke;
+    }
+    return !initialSet.has(code) && !canGrant;
+  };
 
   const submitValues = async (values: EditRoleFormValues) => {
     if (readOnly) {
       return;
     }
     clearErrors("root");
-    const initialSet = new Set(role.authorities);
-    const nextSet = new Set(values.authorityCodes);
-    const toGrant = values.authorityCodes.filter((code) => !initialSet.has(code));
-    const toRevoke = role.authorities.filter((code) => !nextSet.has(code));
 
     try {
-      for (const authorityCode of toGrant) {
-        await toggleAuthorityMutation.mutateAsync({ role, authorityCode, enabled: true });
-      }
-      for (const authorityCode of toRevoke) {
-        await toggleAuthorityMutation.mutateAsync({ role, authorityCode, enabled: false });
-      }
+      await submit(values);
       reset({ authorityCodes: values.authorityCodes });
-      onLifecycleEvent?.({ type: "authorityUpdated", roleName: role.name });
     } catch (error) {
       const message = isApiError(error)
         ? error.detail || error.message
         : "Failed to update permissions.";
       setError("root", { type: "server", message });
-      onLifecycleEvent?.({ type: "authorityUpdateFailed", message });
       throw error;
     }
   };
@@ -137,7 +151,8 @@ function RoleEditFormContent({
       }
     },
     onDiscard: () => {
-      reset({ authorityCodes: role.authorities });
+      clearErrors();
+      reset({ authorityCodes: [...role.authorities] });
     },
     groupId: "staff-role-edit",
     label: "Edit Role",
@@ -150,7 +165,6 @@ function RoleEditFormContent({
           try {
             await submitValues(values);
           } catch {
-            // Error surfaced on the form and via lifecycle event.
           }
         })(event);
       }}
@@ -199,8 +213,8 @@ function RoleEditFormContent({
           <CardHeader>
             <CardTitle>Permissions</CardTitle>
           </CardHeader>
-          <CardContent>
-            {isSystem ? (
+          {isSystem && readOnly ? (
+            <CardContent>
               <div className="flex flex-wrap gap-1.5">
                 {role.authorities.map((authCode) => (
                   <Badge key={authCode} variant="outline">
@@ -208,46 +222,29 @@ function RoleEditFormContent({
                   </Badge>
                 ))}
               </div>
-            ) : (
-              <Controller
-                control={control}
-                name="authorityCodes"
-                rules={{
-                  validate: (value) =>
-                    value && value.length > 0 ? true : "Select at least one permission",
-                }}
-                render={({ field, fieldState }) => (
-                  <>
-                    {fieldState.invalid && fieldState.error?.message && (
-                      <Alert variant="destructive" className="mb-4">
-                        <AlertCircleIcon />
-                        <AlertTitle>{fieldState.error.message}</AlertTitle>
-                      </Alert>
-                    )}
+            </CardContent>
+          ) : (
+            <Controller
+              control={control}
+              name="authorityCodes"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid} aria-invalid={fieldState.invalid}>
+                  <FieldError className="px-(--card-spacing)" errors={[fieldState.error]} />
 
-                    <AuthorityGroupsGrid
-                      groups={groups}
-                      selectedCodes={field.value ?? []}
-                      idPrefix={role.code}
-                      disabled={readOnly || toggleAuthorityMutation.isPending}
-                      showDescriptions
-                      layout="stack"
-                      onToggle={(code, checked) => {
-                        if (readOnly) {
-                          return;
-                        }
-                        const current = field.value ?? [];
-                        const next = checked
-                          ? Array.from(new Set([...current, code]))
-                          : current.filter((item) => item !== code);
-                        field.onChange(next);
-                      }}
-                    />
-                  </>
-                )}
-              />
-            )}
-          </CardContent>
+                  <AuthorityPermissionsTable
+                    authorities={authorities}
+                    selectedCodes={field.value ?? []}
+                    idPrefix={role.code}
+                    disabled={readOnly || isPending}
+                    invalid={fieldState.invalid}
+                    isOptionDisabled={isOptionDisabled}
+                    showDescriptions
+                    onChange={field.onChange}
+                  />
+                </Field>
+              )}
+            />
+          )}
         </Card>
       </div>
     </form>

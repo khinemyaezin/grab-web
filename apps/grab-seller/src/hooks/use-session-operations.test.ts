@@ -236,7 +236,7 @@ describe("useSessionOperations", () => {
           scopeKey: "merchant",
           scopeId: "m-1",
           title: "Store A",
-          selectHref: "/api/v1/identity/session/contexts/asg-1/select",
+          selectHref: "/api/v1/identity/session/access-assignments/asg-1/selection",
         },
       ];
       vi.mocked(mockIdentityService.listAccessContexts).mockResolvedValueOnce(contexts);
@@ -254,13 +254,15 @@ describe("useSessionOperations", () => {
       let loaded;
       await act(async () => {
         loaded = await result.current.listAccessContexts();
-        await result.current.selectContext("/api/v1/identity/session/contexts/asg-1/select");
+        await result.current.selectContext(
+          "/api/v1/identity/session/access-assignments/asg-1/selection",
+        );
         await result.current.switchContext();
       });
 
       expect(loaded).toEqual(contexts);
       expect(mockIdentityService.selectContext).toHaveBeenCalledWith(
-        "/api/v1/identity/session/contexts/asg-1/select",
+        "/api/v1/identity/session/access-assignments/asg-1/selection",
       );
       expect(mockIdentityService.switchContext).toHaveBeenCalledTimes(1);
     });

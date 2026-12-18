@@ -5,39 +5,31 @@ import type { StaffRolesLifecycleEvent } from "@/features/staff/types";
 import RoleEditPage from "./role-edit-page";
 
 const mockEmit = vi.fn();
-const mockSubscribe = vi.fn(() => vi.fn());
 const mockBreadcrumb = vi.fn();
 let mockIsLoading = false;
 let mockIsError = false;
 let mockHasListLink = true;
-let mockMerchantType: string | null = "THIRD_PARTY";
 let mockMerchantId: string | undefined = "mer-1";
 
 vi.mock("@khinemyaezin/seller-ui", () => ({
-  usePlatform: () => ({ events: { emit: mockEmit, subscribe: mockSubscribe } }),
+  usePlatform: () => ({ events: { emit: mockEmit } }),
   useShellBreadcrumb: (label: string) => mockBreadcrumb(label),
-  useSessionSnapshot: () =>
-    mockMerchantType
-      ? {
-          status: "authenticated",
-          user: { merchantType: mockMerchantType },
-          roles: [],
-          permissions: [],
-        }
-      : { status: "anonymous" },
 }));
 
 vi.mock("@/features/merchant/api/use-root", () => ({
-  useRoot: () => ({ isLoading: mockIsLoading, isError: mockIsError }),
-  useMerchantLink: (rel: string) => {
-    if (rel === "listRoles" && mockHasListLink) {
-      return { href: "/api/v1/merchants/{merchantId}/roles", templated: true };
-    }
-    if (rel === "listAssignableAuthorities") {
-      return { href: "/api/v1/merchants/{merchantId}/roles/authorities", templated: true };
-    }
-    return undefined;
-  },
+  useMerchantAggregate: () => ({
+    isLoading: mockIsLoading,
+    isError: mockIsError,
+    links: {
+      listRoles: mockHasListLink ? { href: "/api/v1/merchants/mer-1/roles" } : undefined,
+    },
+  }),
+}));
+
+vi.mock("@/features/staff/api", () => ({
+  useAssignableAuthoritiesLink: () => ({
+    data: { href: "/api/v1/merchants/mer-1/roles/authorities" },
+  }),
 }));
 
 vi.mock("@/features/staff/use-current-merchant-id", () => ({
@@ -85,7 +77,6 @@ describe("RoleEditPage", () => {
     mockIsLoading = false;
     mockIsError = false;
     mockHasListLink = true;
-    mockMerchantType = "THIRD_PARTY";
     mockMerchantId = "mer-1";
   });
 

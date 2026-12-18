@@ -6,33 +6,27 @@ const mockBreadcrumb = vi.fn();
 let mockIsLoading = false;
 let mockIsError = false;
 let mockHasListLink = true;
-let mockMerchantType: string | null = "THIRD_PARTY";
+let mockHasCreateLink = true;
 let mockMerchantId: string | undefined = "mer-1";
 
 vi.mock("@khinemyaezin/seller-ui", () => ({
   useShellBreadcrumb: (label: string) => mockBreadcrumb(label),
-  useSessionSnapshot: () =>
-    mockMerchantType
-      ? {
-          status: "authenticated",
-          user: { merchantType: mockMerchantType },
-          roles: [],
-          permissions: [],
-        }
-      : { status: "anonymous" },
 }));
 
 vi.mock("@/features/merchant/api/use-root", () => ({
-  useRoot: () => ({ isLoading: mockIsLoading, isError: mockIsError }),
-  useMerchantLink: (rel: string) => {
-    if (rel === "listRoles" && mockHasListLink) {
-      return { href: "/api/v1/merchants/{merchantId}/roles", templated: true };
-    }
-    if (rel === "createRole") {
-      return { href: "/api/v1/merchants/{merchantId}/roles", templated: true };
-    }
-    return undefined;
-  },
+  useMerchantAggregate: () => ({
+    isLoading: mockIsLoading,
+    isError: mockIsError,
+    links: {
+      listRoles: mockHasListLink ? { href: "/api/v1/merchants/mer-1/roles" } : undefined,
+    },
+  }),
+}));
+
+vi.mock("@/features/staff/api", () => ({
+  useCreateMerchantRoleLink: () => ({
+    data: mockHasCreateLink ? { href: "/api/v1/merchants/mer-1/roles" } : undefined,
+  }),
 }));
 
 vi.mock("@/features/staff/use-current-merchant-id", () => ({
@@ -40,9 +34,16 @@ vi.mock("@/features/staff/use-current-merchant-id", () => ({
 }));
 
 vi.mock("./staff-roles-view", () => ({
-  StaffRolesView: ({ listRolesLink }: { listRolesLink: { href: string } }) => (
+  StaffRolesView: ({
+    listRolesLink,
+    createRoleLink,
+  }: {
+    listRolesLink: { href: string };
+    createRoleLink?: { href: string };
+  }) => (
     <div data-testid="staff-roles-view">
       <span>{listRolesLink.href}</span>
+      {createRoleLink && <span data-testid="create-role-link">{createRoleLink.href}</span>}
     </div>
   ),
 }));
@@ -53,16 +54,28 @@ describe("StaffRolesPage", () => {
     mockIsLoading = false;
     mockIsError = false;
     mockHasListLink = true;
-    mockMerchantType = "THIRD_PARTY";
+    mockHasCreateLink = true;
     mockMerchantId = "mer-1";
   });
 
-  it("renders Permissions header, sets breadcrumb, and expands template link", () => {
+  it("renders Permissions header, sets breadcrumb, and passes list and create links to StaffRolesView", () => {
     render(<StaffRolesPage />);
 
     expect(mockBreadcrumb).toHaveBeenCalledWith("Permissions");
     expect(screen.getByRole("heading", { name: "Permissions" })).toBeInTheDocument();
-    expect(screen.getByText("/api/v1/merchants/mer-1/roles")).toBeInTheDocument();
+    expect(screen.getByTestId("staff-roles-view")).toBeInTheDocument();
+    expect(screen.getByTestId("create-role-link")).toHaveTextContent(
+      "/api/v1/merchants/mer-1/roles",
+    );
+  });
+
+  it("omits createRoleLink when createRole capability is missing", () => {
+    mockHasCreateLink = false;
+
+    render(<StaffRolesPage />);
+
+    expect(screen.getByTestId("staff-roles-view")).toBeInTheDocument();
+    expect(screen.queryByTestId("create-role-link")).not.toBeInTheDocument();
   });
 
   it("renders unavailable alert when listRoles capability is missing", () => {

@@ -10,14 +10,23 @@ import "../styles.css";
 
 export default function AppRoutes({
   link,
+  identityLink,
+  regionLink,
   platform,
 }: {
   link: HateoasLink;
+  identityLink?: HateoasLink | null;
+  regionLink?: HateoasLink | null;
   platform?: SellerPlatform;
 }) {
   return (
     <div className="seller-account-mfe">
-      <AccountProviders link={link} platform={platform}>
+      <AccountProviders
+        link={link}
+        identityLink={identityLink}
+        regionLink={regionLink}
+        platform={platform}
+      >
         <Routes>
           <Route path="" element={<MerchantSelectionPage />} />
           <Route path={routes.individualOnboarding} element={<C2cOnboardingPage />} />

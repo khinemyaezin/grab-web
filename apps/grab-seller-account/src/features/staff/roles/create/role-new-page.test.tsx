@@ -1,17 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import type { StaffRolesLifecycleEvent } from "@/features/staff/types";
+import type { AuthorityOptionItem, StaffRolesLifecycleEvent } from "@/features/staff/types";
 import RoleNewPage from "./role-new-page";
 
 const mockEmit = vi.fn();
-const mockSubscribe = vi.fn(() => vi.fn());
 const mockBreadcrumb = vi.fn();
 const mockNavigate = vi.fn();
 let mockIsLoading = false;
 let mockIsError = false;
 let mockHasCreateLink = true;
-let mockMerchantType: string | null = "THIRD_PARTY";
+let mockAuthorities: AuthorityOptionItem[] = [
+  {
+    code: "PRODUCT_READ",
+    moduleKey: "catalog",
+    name: "Read products",
+    description: "View product catalog",
+  },
+];
 let mockMerchantId: string | undefined = "mer-1";
 
 vi.mock("react-router", async () => {
@@ -23,52 +29,64 @@ vi.mock("react-router", async () => {
 });
 
 vi.mock("@khinemyaezin/seller-ui", () => ({
-  usePlatform: () => ({ events: { emit: mockEmit, subscribe: mockSubscribe } }),
+  usePlatform: () => ({ events: { emit: mockEmit } }),
   useShellBreadcrumb: (label: string) => mockBreadcrumb(label),
-  useSessionSnapshot: () =>
-    mockMerchantType
-      ? {
-          status: "authenticated",
-          user: { merchantType: mockMerchantType },
-          roles: [],
-          permissions: [],
-        }
-      : { status: "anonymous" },
 }));
 
 vi.mock("@/features/merchant/api/use-root", () => ({
-  useRoot: () => ({ isLoading: mockIsLoading, isError: mockIsError }),
-  useMerchantLink: (rel: string) => {
-    if (rel === "createRole" && mockHasCreateLink) {
-      return { href: "/api/v1/merchants/{merchantId}/roles", templated: true };
-    }
-    if (rel === "listAssignableAuthorities") {
-      return { href: "/api/v1/merchants/{merchantId}/roles/authorities", templated: true };
-    }
-    return undefined;
-  },
+  useMerchantAggregate: () => ({
+    isLoading: mockIsLoading,
+    isError: mockIsError,
+    links: {
+      listRoles: { href: "/api/v1/merchants/mer-1/roles" },
+    },
+  }),
+}));
+
+vi.mock("@/features/staff/api", () => ({
+  useCreateMerchantRoleLink: () => ({
+    data: mockHasCreateLink ? { href: "/api/v1/merchants/mer-1/roles" } : undefined,
+    isLoading: false,
+    isError: false,
+  }),
+  useAssignableAuthoritiesLink: () => ({
+    data: { href: "/api/v1/merchants/mer-1/roles/authorities" },
+    isLoading: false,
+    isError: false,
+  }),
+  useAssignableAuthorities: () => ({
+    data: mockAuthorities,
+    isLoading: false,
+    isError: false,
+  }),
 }));
 
 vi.mock("@/features/staff/use-current-merchant-id", () => ({
   useCurrentMerchantId: () => mockMerchantId,
 }));
 
-vi.mock("./role-new-view", () => ({
-  RoleNewView: ({
+vi.mock("./role-new-form", () => ({
+  RoleNewForm: ({
     createRoleLink,
-    listAuthoritiesLink,
+    authorities,
     onLifecycleEvent,
   }: {
     createRoleLink: { href: string };
-    listAuthoritiesLink: { href: string };
+    authorities: AuthorityOptionItem[];
     onLifecycleEvent?: (event: StaffRolesLifecycleEvent) => void;
   }) => (
-    <div data-testid="role-new-view">
+    <div data-testid="role-new-form">
       <span>{createRoleLink.href}</span>
-      <span>{listAuthoritiesLink.href}</span>
+      <span>{authorities.length} authorities</span>
       <button
         type="button"
-        onClick={() => onLifecycleEvent?.({ type: "roleCreated", roleName: "Catalog Manager" })}
+        onClick={() =>
+          onLifecycleEvent?.({
+            type: "roleCreated",
+            roleCode: "CATALOG_MANAGER",
+            roleName: "Catalog Manager",
+          })
+        }
       >
         Emit Role Created
       </button>
@@ -90,11 +108,18 @@ describe("RoleNewPage", () => {
     mockIsLoading = false;
     mockIsError = false;
     mockHasCreateLink = true;
-    mockMerchantType = "THIRD_PARTY";
+    mockAuthorities = [
+      {
+        code: "PRODUCT_READ",
+        moduleKey: "catalog",
+        name: "Read products",
+        description: "View product catalog",
+      },
+    ];
     mockMerchantId = "mer-1";
   });
 
-  it("renders header, expands links for RoleNewView, and maps lifecycle events to toasts and navigation", () => {
+  it("renders header and RoleNewForm directly and maps lifecycle events to toasts and navigation", () => {
     render(
       <MemoryRouter>
         <RoleNewPage />
@@ -104,7 +129,7 @@ describe("RoleNewPage", () => {
     expect(mockBreadcrumb).toHaveBeenCalledWith("Create role");
     expect(screen.getByRole("heading", { name: "Create custom role" })).toBeInTheDocument();
     expect(screen.getByText("/api/v1/merchants/mer-1/roles")).toBeInTheDocument();
-    expect(screen.getByText("/api/v1/merchants/mer-1/roles/authorities")).toBeInTheDocument();
+    expect(screen.getByText("1 authorities")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Emit Role Created" }));
     expect(mockEmit).toHaveBeenCalledWith("shell:toast:v1", {
@@ -132,6 +157,19 @@ describe("RoleNewPage", () => {
     );
 
     expect(screen.getByText("Role creation unavailable")).toBeInTheDocument();
-    expect(screen.queryByTestId("role-new-view")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("role-new-form")).not.toBeInTheDocument();
+  });
+
+  it("renders empty alert when no assignable authorities exist", () => {
+    mockAuthorities = [];
+
+    render(
+      <MemoryRouter>
+        <RoleNewPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("No assignable permissions")).toBeInTheDocument();
+    expect(screen.queryByTestId("role-new-form")).not.toBeInTheDocument();
   });
 });

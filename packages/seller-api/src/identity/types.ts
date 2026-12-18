@@ -3,13 +3,21 @@ import type { AccessContext } from "@khinemyaezin/seller-contracts";
 
 export interface IdentityLinks {
   self?: HateoasLink;
-  getProfile?: HateoasLink;
+  getSession?: HateoasLink;
   login?: HateoasLink;
   register?: HateoasLink;
   logout?: HateoasLink;
   csrfToken?: HateoasLink;
-  listAccessContext?: HateoasLink;
+  listAccessAssignments?: HateoasLink;
+  listAccessInvitations?: HateoasLink;
   switchContext?: HateoasLink;
+}
+
+export interface SessionLinks {
+  self?: HateoasLink;
+  logout?: HateoasLink;
+  listAccessAssignments?: HateoasLink;
+  listAccessInvitations?: HateoasLink;
 }
 
 export interface RawIdentityProfile {

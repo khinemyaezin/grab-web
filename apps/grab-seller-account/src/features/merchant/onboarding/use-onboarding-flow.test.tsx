@@ -78,7 +78,7 @@ describe("useOnboardingFlow", () => {
       completedBasicInfo: true,
       completedContactInfo: false,
       _links: {
-        [SellerApiLinks.merchant.updateMerchantProfile]: {
+        [SellerApiLinks.merchant.updateMerchant]: {
           href: "/api/merchant/profile",
         },
       },
@@ -107,7 +107,7 @@ describe("useOnboardingFlow", () => {
       completedContactInfo: true,
       completedAddressInfo: false,
       _links: {
-        [SellerApiLinks.merchant.updateMerchantProfile]: {
+        [SellerApiLinks.merchant.updateMerchant]: {
           href: "/api/merchant/profile",
         },
       },
@@ -135,7 +135,7 @@ describe("useOnboardingFlow", () => {
       completedContactInfo: true,
       completedAddressInfo: true,
       _links: {
-        [SellerApiLinks.merchantApplication.submitMerchantApplication]: {
+        [SellerApiLinks.merchantApplication.submitApplication]: {
           href: "/api/merchant/submit",
         },
       },
@@ -177,7 +177,7 @@ describe("useOnboardingFlow", () => {
     act(() => {
       result.current.onBasicInfoSuccess(
         {
-          [SellerApiLinks.merchant.updateMerchantProfile]: {
+          [SellerApiLinks.merchant.updateMerchant]: {
             href: "/api/merchant/profile-new",
           },
         },
@@ -217,7 +217,7 @@ describe("useOnboardingFlow", () => {
 
     act(() => {
       result.current.onProfileSuccess({
-        [SellerApiLinks.merchantApplication.submitMerchantApplication]: {
+        [SellerApiLinks.merchantApplication.submitApplication]: {
           href: "/api/merchant/submit-new",
         },
       });
@@ -271,7 +271,7 @@ describe("useOnboardingFlow", () => {
       completedContactInfo: true,
       completedBusinessRegistration: false,
       _links: {
-        [SellerApiLinks.merchant.updateMerchantProfile]: {
+        [SellerApiLinks.merchant.updateMerchant]: {
           href: "/api/merchant/profile",
         },
       },
@@ -299,7 +299,7 @@ describe("useOnboardingFlow", () => {
       completedContactInfo: true,
       completedBusinessRegistration: true,
       _links: {
-        [SellerApiLinks.merchantApplication.submitMerchantApplication]: {
+        [SellerApiLinks.merchantApplication.submitApplication]: {
           href: "/api/merchant/submit",
         },
       },
@@ -340,7 +340,7 @@ describe("useOnboardingFlow", () => {
 
     act(() => {
       result.current.onBasicInfoSuccess({
-        [SellerApiLinks.merchant.updateMerchantProfile]: {
+        [SellerApiLinks.merchant.updateMerchant]: {
           href: "/api/merchant/profile-1",
         },
       });

@@ -1,5 +1,5 @@
 import type { HalLinks } from "@khinemyaezin/seller-api";
-import type { MemberStatus } from "./staff.model";
+import type { MemberStatus, RoleKind } from "./staff.model";
 
 export type MerchantMemberItem = {
   memberId: string;
@@ -32,7 +32,7 @@ export type MerchantInvitationItem = {
   merchantType: string;
   userId: string | null;
   role: string;
-  status: string;
+  status: MemberStatus;
   invitedBy: string | null;
   invitationExpiresAt: string | null;
   createdAt: string;
@@ -51,7 +51,7 @@ export type MerchantRoleItem = {
   code: string;
   name: string;
   description: string | null;
-  kind: string;
+  kind: RoleKind;
   active: boolean;
   assignable: boolean;
   authorities: string[];

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { isApiError } from "@khinemyaezin/seller-api";
 import { Button } from "@khinemyaezin/seller-ui/components/button";
 import {
   Dialog,
@@ -27,8 +28,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@khinemyaezin/seller-ui/components/select";
-import { isApiError } from "@khinemyaezin/seller-api";
-import { MERCHANT_ADMIN_ROLE } from "@/features/staff/lib/staff-helpers";
 import type { InviteStaffFormValues, MerchantRoleItem } from "@/features/staff/types";
 
 const inviteSchema = z.object({
@@ -55,7 +54,7 @@ export function InviteStaffDialog({
   isSubmitting,
   onInvite,
 }: InviteStaffDialogProps) {
-  const fallbackRole = roles[0]?.code ?? MERCHANT_ADMIN_ROLE;
+  const fallbackRole = roles[0]?.code ?? "";
   const form = useForm<InviteStaffFormValues>({
     resolver: zodResolver(inviteSchema),
     defaultValues: {
@@ -88,7 +87,7 @@ export function InviteStaffDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        <form onSubmit={handleSubmit} style={{ display: "contents" }}>
+        <form noValidate onSubmit={handleSubmit} style={{ display: "contents" }}>
           <DialogHeader>
             <DialogTitle>Invite team member</DialogTitle>
             <DialogDescription>
@@ -96,12 +95,13 @@ export function InviteStaffDialog({
             </DialogDescription>
           </DialogHeader>
           <FieldGroup>
-            <Field>
+            <Field data-invalid={Boolean(form.formState.errors.email)}>
               <FieldLabel htmlFor="invite-staff-email">Email address</FieldLabel>
               <Input
                 id="invite-staff-email"
                 type="email"
                 placeholder="teammate@company.com"
+                disabled={isSubmitting}
                 aria-invalid={Boolean(form.formState.errors.email)}
                 {...form.register("email")}
               />
@@ -112,13 +112,17 @@ export function InviteStaffDialog({
               <FieldError>{form.formState.errors.email?.message}</FieldError>
             </Field>
 
-            <Field>
+            <Field data-invalid={Boolean(form.formState.errors.role)}>
               <FieldLabel htmlFor="invite-staff-role">Store role</FieldLabel>
               <Controller
                 control={form.control}
                 name="role"
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
+                  <Select
+                    value={field.value}
+                    disabled={isSubmitting}
+                    onValueChange={field.onChange}
+                  >
                     <SelectTrigger
                       id="invite-staff-role"
                       className="w-full"
@@ -141,7 +145,9 @@ export function InviteStaffDialog({
           </FieldGroup>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline">Cancel</Button>
+              <Button variant="outline" disabled={isSubmitting}>
+                Cancel
+              </Button>
             </DialogClose>
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? "Sending..." : "Send invitation"}

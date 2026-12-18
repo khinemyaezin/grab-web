@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { hasLink, SellerApiLinks } from "@khinemyaezin/seller-api";
+import { Ellipsis } from "lucide-react";
+import { resolveLink, SellerApiLinks, type HateoasLink } from "@khinemyaezin/seller-api";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,12 +14,12 @@ import {
 import { Badge } from "@khinemyaezin/seller-ui/components/badge";
 import { Button } from "@khinemyaezin/seller-ui/components/button";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@khinemyaezin/seller-ui/components/select";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@khinemyaezin/seller-ui/components/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -27,13 +28,37 @@ import {
   TableHeader,
   TableRow,
 } from "@khinemyaezin/seller-ui/components/table";
-import { isSoleActiveAdmin } from "@/features/staff/lib/staff-helpers";
-import type { MemberStatus, MerchantMemberItem, MerchantRoleItem } from "@/features/staff/types";
+import {
+  MEMBER_STATUS,
+  type MemberStatus,
+  type MerchantMemberItem,
+  type MerchantRoleItem,
+} from "@/features/staff/types";
+
+const MERCHANT_ADMIN_ROLE = "MERCHANT_ADMIN";
 
 const STATUS_BADGE_VARIANT: Record<MemberStatus, "default" | "outline" | "secondary"> = {
-  ACTIVE: "default",
-  INVITED: "outline",
-  REMOVED: "secondary",
+  [MEMBER_STATUS.ACTIVE]: "default",
+  [MEMBER_STATUS.INVITED]: "outline",
+  [MEMBER_STATUS.REMOVED]: "secondary",
+};
+
+function isSoleActiveAdmin(
+  member: MerchantMemberItem,
+  allMembers: MerchantMemberItem[],
+): boolean {
+  if (member.role !== MERCHANT_ADMIN_ROLE || member.status !== MEMBER_STATUS.ACTIVE) {
+    return false;
+  }
+  const activeAdminCount = allMembers.filter(
+    (entry) => entry.role === MERCHANT_ADMIN_ROLE && entry.status === MEMBER_STATUS.ACTIVE,
+  ).length;
+  return activeAdminCount <= 1;
+}
+
+type ConfirmRemovalTarget = {
+  member: MerchantMemberItem;
+  removeLink: HateoasLink;
 };
 
 export type StaffMembersTableProps = {
@@ -42,8 +67,8 @@ export type StaffMembersTableProps = {
   roles: MerchantRoleItem[];
   canInvite: boolean;
   isMutating: boolean;
-  onChangeRole: (member: MerchantMemberItem, newRole: string) => Promise<void>;
-  onRemoveMember: (member: MerchantMemberItem) => Promise<void>;
+  onEditRole: (updateRoleLink: HateoasLink, member: MerchantMemberItem) => void;
+  onRemoveMember: (removeMemberLink: HateoasLink, member: MerchantMemberItem) => Promise<void>;
   onReinviteMember: (member: MerchantMemberItem) => void;
 };
 
@@ -53,11 +78,11 @@ export function StaffMembersTable({
   roles,
   canInvite,
   isMutating,
-  onChangeRole,
+  onEditRole,
   onRemoveMember,
   onReinviteMember,
 }: StaffMembersTableProps) {
-  const [confirmTarget, setConfirmTarget] = useState<MerchantMemberItem | null>(null);
+  const [confirmTarget, setConfirmTarget] = useState<ConfirmRemovalTarget | null>(null);
 
   if (members.length === 0) {
     return (
@@ -82,11 +107,17 @@ export function StaffMembersTable({
         <TableBody>
           {members.map((member) => {
             const soleAdmin = isSoleActiveAdmin(member, allMembers);
-            const canUpdateRole =
-              !soleAdmin && hasLink(member._links, SellerApiLinks.merchantMember.updateRole);
-            const canRemove =
-              !soleAdmin && hasLink(member._links, SellerApiLinks.merchantMember.removeMember);
-            const isRemovedWithEmail = member.status === "REMOVED" && canInvite && !!member.email;
+            const updateRoleLink = soleAdmin
+              ? undefined
+              : resolveLink(member._links, SellerApiLinks.merchantMember.updateRole);
+            const removeMemberLink = soleAdmin
+              ? undefined
+              : resolveLink(member._links, SellerApiLinks.merchantMember.removeMember);
+            const isRemovedWithEmail =
+              member.status === MEMBER_STATUS.REMOVED && canInvite && Boolean(member.email);
+            const hasActions = Boolean(updateRoleLink || removeMemberLink || isRemovedWithEmail);
+            const roleLabel = roles.find((role) => role.code === member.role)?.name ?? member.role;
+            const memberLabel = member.email ?? member.userId ?? member.memberId;
 
             return (
               <TableRow key={member.memberId}>
@@ -94,38 +125,12 @@ export function StaffMembersTable({
                   <div className="font-medium">{member.email}</div>
                 </TableCell>
                 <TableCell>
-                  {canUpdateRole ? (
-                    <Select
-                      value={member.role}
-                      disabled={isMutating}
-                      onValueChange={(nextRole) => {
-                        if (nextRole !== member.role) {
-                          void onChangeRole(member, nextRole);
-                        }
-                      }}
-                    >
-                      <SelectTrigger
-                        className="w-44"
-                        aria-label={`Role for ${member.email ?? member.userId ?? member.memberId}`}
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {roles.map((role) => (
-                          <SelectItem key={role.code} value={role.code}>
-                            {role.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline">{member.role}</Badge>
-                      {soleAdmin && (
-                        <span className="text-muted-foreground text-xs">Sole admin</span>
-                      )}
-                    </div>
-                  )}
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline">{roleLabel}</Badge>
+                    {soleAdmin && (
+                      <span className="text-muted-foreground text-xs">Sole admin</span>
+                    )}
+                  </div>
                 </TableCell>
                 <TableCell>
                   <Badge variant={STATUS_BADGE_VARIANT[member.status]}>{member.status}</Badge>
@@ -134,25 +139,49 @@ export function StaffMembersTable({
                   {new Date(member.joinedAt ?? member.createdAt).toLocaleDateString()}
                 </TableCell>
                 <TableCell className="text-right">
-                  {canRemove && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={isMutating}
-                      onClick={() => setConfirmTarget(member)}
-                    >
-                      {member.status === "INVITED" ? "Cancel invite" : "Remove"}
-                    </Button>
-                  )}
-                  {isRemovedWithEmail && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={isMutating}
-                      onClick={() => onReinviteMember(member)}
-                    >
-                      Re-invite
-                    </Button>
+                  {hasActions && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          disabled={isMutating}
+                          aria-label={`Actions for ${memberLabel}`}
+                        >
+                          <Ellipsis />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuGroup>
+                          {updateRoleLink && (
+                            <DropdownMenuItem
+                              disabled={isMutating}
+                              onClick={() => onEditRole(updateRoleLink, member)}
+                            >
+                              Change role
+                            </DropdownMenuItem>
+                          )}
+                          {isRemovedWithEmail && (
+                            <DropdownMenuItem
+                              disabled={isMutating}
+                              onClick={() => onReinviteMember(member)}
+                            >
+                              Re-invite
+                            </DropdownMenuItem>
+                          )}
+                          {removeMemberLink && (
+                            <DropdownMenuItem
+                              variant="destructive"
+                              disabled={isMutating}
+                              onClick={() =>
+                                setConfirmTarget({ member, removeLink: removeMemberLink })
+                              }
+                            >
+                              {member.status === MEMBER_STATUS.INVITED ? "Cancel invite" : "Remove"}
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuGroup>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   )}
                 </TableCell>
               </TableRow>
@@ -170,14 +199,14 @@ export function StaffMembersTable({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {confirmTarget?.status === "INVITED"
+              {confirmTarget?.member.status === MEMBER_STATUS.INVITED
                 ? "Cancel pending invitation?"
                 : "Remove staff member?"}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {confirmTarget?.status === "INVITED"
-                ? `This will cancel the invitation for ${confirmTarget?.email ?? confirmTarget?.userId ?? confirmTarget?.memberId}.`
-                : `${confirmTarget?.email ?? confirmTarget?.userId ?? confirmTarget?.memberId} will immediately lose access to this merchant account and active sessions will be signed out.`}
+              {confirmTarget?.member.status === MEMBER_STATUS.INVITED
+                ? `This will cancel the invitation for ${confirmTarget.member.email ?? confirmTarget.member.userId ?? confirmTarget.member.memberId}.`
+                : `${confirmTarget?.member.email ?? confirmTarget?.member.userId ?? confirmTarget?.member.memberId} will immediately lose access to this merchant account and active sessions will be signed out.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -185,7 +214,7 @@ export function StaffMembersTable({
             <AlertDialogAction
               onClick={() => {
                 if (confirmTarget) {
-                  void onRemoveMember(confirmTarget);
+                  void onRemoveMember(confirmTarget.removeLink, confirmTarget.member);
                 }
                 setConfirmTarget(null);
               }}

@@ -1,9 +1,8 @@
 import { useEffect } from "react";
 import { Link } from "react-router";
-import { ArrowLeftIcon, Lock } from "lucide-react";
+import { ArrowLeftIcon } from "lucide-react";
 import type { HateoasLink } from "@khinemyaezin/seller-api";
 import { Alert, AlertDescription, AlertTitle } from "@khinemyaezin/seller-ui/components/alert";
-import { Badge } from "@khinemyaezin/seller-ui/components/badge";
 import { Button } from "@khinemyaezin/seller-ui/components/button";
 import { ButtonGroup } from "@khinemyaezin/seller-ui/components/button-group";
 import { QueryState } from "@khinemyaezin/seller-ui/components/query-state";
@@ -33,7 +32,6 @@ export function RoleEditView({
   const roles = rolesQuery.data ?? [];
   const authorities = authoritiesQuery.data ?? [];
   const role = roles.find((entry) => entry.code === roleCode) ?? null;
-  const isSystem = role?.kind === "SYSTEM";
 
   useEffect(() => {
     if (role?.name) {
@@ -47,9 +45,7 @@ export function RoleEditView({
         title={role?.name ?? "Edit role"}
         description={
           role?.description ??
-          (isSystem
-            ? "System role permissions are read-only."
-            : "Configure merchant-scoped permissions granted to staff assigned this role.")
+          "Configure merchant-scoped permissions granted to staff assigned this role."
         }
       >
         <ButtonGroup>
@@ -74,26 +70,12 @@ export function RoleEditView({
             </AlertDescription>
           </Alert>
         ) : (
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <Badge variant={isSystem ? "secondary" : "outline"}>{role.code}</Badge>
-              {isSystem ? (
-                <Badge variant="outline" className="gap-1">
-                  <Lock className="size-3" />
-                  System
-                </Badge>
-              ) : (
-                <Badge variant="outline">Custom</Badge>
-              )}
-            </div>
-
-            <RoleEditForm
-              merchantId={merchantId}
-              role={role}
-              authorities={authorities}
-              onLifecycleEvent={onLifecycleEvent}
-            />
-          </div>
+          <RoleEditForm
+            merchantId={merchantId}
+            role={role}
+            authorities={authorities}
+            onLifecycleEvent={onLifecycleEvent}
+          />
         )}
       </QueryState>
     </>

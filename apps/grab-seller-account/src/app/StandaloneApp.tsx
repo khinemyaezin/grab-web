@@ -22,7 +22,20 @@ function StandaloneContent() {
   return (
     <>
       <Toaster />
-      <AppRoutes link={{ href: import.meta.env.VITE_API_MERCHANT_URL }} platform={platform} />
+      <AppRoutes
+        link={{ href: import.meta.env.VITE_API_MERCHANT_URL }}
+        identityLink={
+          import.meta.env.VITE_API_IDENTITY_URL
+            ? { href: import.meta.env.VITE_API_IDENTITY_URL }
+            : undefined
+        }
+        regionLink={
+          import.meta.env.VITE_API_REGION_URL
+            ? { href: import.meta.env.VITE_API_REGION_URL }
+            : undefined
+        }
+        platform={platform}
+      />
     </>
   );
 }

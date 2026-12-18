@@ -1,24 +1,22 @@
-import { useSessionSnapshot, useShellBreadcrumb } from "@khinemyaezin/seller-ui";
+import { useShellBreadcrumb } from "@khinemyaezin/seller-ui";
 import { Alert, AlertDescription, AlertTitle } from "@khinemyaezin/seller-ui/components/alert";
 import { QueryState } from "@khinemyaezin/seller-ui/components/query-state";
 import { Header } from "@khinemyaezin/seller-ui/layout/header";
-import { useMerchantLink, useRoot } from "@/features/merchant/api/use-root";
-import { resolveMerchantTemplateLink } from "@/features/staff/lib/staff-helpers";
+import { useMerchantAggregate } from "@/features/merchant/api/use-root";
+import { useCreateMerchantRoleLink } from "@/features/staff/api";
 import { useCurrentMerchantId } from "@/features/staff/use-current-merchant-id";
 import { StaffRolesView } from "./staff-roles-view";
 
 export default function StaffRolesPage() {
-  const snapshot = useSessionSnapshot();
-  const { isLoading, isError } = useRoot();
   const merchantId = useCurrentMerchantId();
+  const { isLoading, isError, links } = useMerchantAggregate(merchantId);
 
-  const listRolesLink = resolveMerchantTemplateLink(useMerchantLink("listRoles"), merchantId);
-  const createRoleLink = resolveMerchantTemplateLink(useMerchantLink("createRole"), merchantId);
+  const listRolesLink = links?.listRoles;
+  const createRoleLink = useCreateMerchantRoleLink(listRolesLink, merchantId).data;
 
   useShellBreadcrumb("Permissions");
 
-  const merchantType = snapshot.status === "authenticated" ? snapshot.user.merchantType : null;
-  const isThirdParty = merchantType === "THIRD_PARTY";
+  const canOpen = Boolean(merchantId && listRolesLink);
 
   return (
     <div className="container mx-auto max-w-4xl p-6">
@@ -32,7 +30,7 @@ export default function StaffRolesPage() {
         isError={isError}
         errorMessage="Failed to load merchant role capabilities."
       >
-        {!merchantId || !isThirdParty || !listRolesLink ? (
+        {!canOpen ? (
           <Alert>
             <AlertTitle>Permissions unavailable</AlertTitle>
             <AlertDescription>
@@ -42,8 +40,8 @@ export default function StaffRolesPage() {
           </Alert>
         ) : (
           <StaffRolesView
-            merchantId={merchantId}
-            listRolesLink={listRolesLink}
+            merchantId={merchantId!}
+            listRolesLink={listRolesLink!}
             createRoleLink={createRoleLink}
           />
         )}

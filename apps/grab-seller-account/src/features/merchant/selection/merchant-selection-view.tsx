@@ -11,10 +11,15 @@ import { ChevronRightIcon } from "lucide-react";
 import { Link } from "react-router";
 import { routes } from "@khinemyaezin/seller-contracts";
 import { PendingInvitationsBanner } from "@/features/staff/invitations/pending-invitations-banner";
+import type { InvitationsLifecycleEvent } from "@/features/staff/types";
 
-export type MerchantTypeSelectionViewProps = {};
+export type MerchantTypeSelectionViewProps = {
+  onInvitationsLifecycleEvent?: (event: InvitationsLifecycleEvent) => void;
+};
 
-export default function MerchantTypeSelectionView(_props: MerchantTypeSelectionViewProps) {
+export default function MerchantTypeSelectionView({
+  onInvitationsLifecycleEvent,
+}: MerchantTypeSelectionViewProps) {
   const items = [
     {
       title: "Casual C2C Seller",
@@ -29,7 +34,7 @@ export default function MerchantTypeSelectionView(_props: MerchantTypeSelectionV
   ];
   return (
     <div className="w-full max-w-md space-y-6">
-      <PendingInvitationsBanner />
+      <PendingInvitationsBanner onLifecycleEvent={onInvitationsLifecycleEvent} />
       <FieldSet>
         <FieldLegend>What type of business do you have?</FieldLegend>
         <div className="flex w-full flex-col gap-3">

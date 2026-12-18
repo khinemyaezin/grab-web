@@ -15,8 +15,8 @@ vi.mock("./UserMenu", () => ({
   UserMenu: () => <div data-testid="user-menu" />,
 }));
 
-describe("AdminSidebar staff navigation gating", () => {
-  it("shows Team & Staff for THIRD_PARTY users with ACCESS_ASSIGNMENT_READ", () => {
+describe("AdminSidebar navigation", () => {
+  it("renders core menu sections including Team & Staff for authenticated users", () => {
     mockUseAuth.mockReturnValue({
       user: {
         id: "u1",
@@ -38,10 +38,14 @@ describe("AdminSidebar staff navigation gating", () => {
       </MemoryRouter>,
     );
 
+    expect(screen.getByText("Catalog")).toBeInTheDocument();
+    expect(screen.getByText("Inventory")).toBeInTheDocument();
+    expect(screen.getByText("Storefronts")).toBeInTheDocument();
     expect(screen.getByText("Team & Staff")).toBeInTheDocument();
+    expect(screen.getByTestId("user-menu")).toBeInTheDocument();
   });
 
-  it("hides Team & Staff for C2C_SELLER accounts", () => {
+  it("renders Team & Staff navigation without client-side merchantType gating", () => {
     mockUseAuth.mockReturnValue({
       user: {
         id: "u2",
@@ -49,7 +53,7 @@ describe("AdminSidebar staff navigation gating", () => {
         name: "Casual",
         merchantType: "C2C_SELLER",
       },
-      permissions: ["ACCESS_ASSIGNMENT_READ"],
+      permissions: [],
       logout: vi.fn(),
     });
 
@@ -63,6 +67,6 @@ describe("AdminSidebar staff navigation gating", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.queryByText("Team & Staff")).not.toBeInTheDocument();
+    expect(screen.getByText("Team & Staff")).toBeInTheDocument();
   });
 });

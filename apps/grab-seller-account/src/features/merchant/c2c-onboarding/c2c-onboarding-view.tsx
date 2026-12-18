@@ -7,7 +7,7 @@ import OnboardingWizard, {
 import C2cAccountProfileForm from "./c2c-profile-form";
 import AccountOnboardingStatus from "@/features/merchant/ui/account-onboarding-status";
 import { Skeleton } from "@khinemyaezin/seller-ui/components/index";
-import { useRoot } from "@/features/merchant/api/use-root";
+import { useRegionCountriesLink } from "@/features/merchant/api/use-root";
 import {
   useOnboardingFlow,
   type OnboardingStepId,
@@ -16,6 +16,7 @@ import { LockedStep } from "@/features/merchant/ui/locked-step";
 import type { C2CApplicationStatusResponse } from "@/features/merchant/types";
 
 export type AccountOnboardingViewProps = {
+  listRegionCountriesLink?: HateoasLink;
   createApplicationLink?: HateoasLink;
   getApplicationLink?: HateoasLink;
   onSuccess?: () => void;
@@ -24,11 +25,14 @@ export type AccountOnboardingViewProps = {
 export default function C2cAccountOnboardingView({
   createApplicationLink,
   getApplicationLink,
+  listRegionCountriesLink,
   onSuccess,
 }: AccountOnboardingViewProps) {
-  const root = useRoot().data;
+  const regionCountriesLink = useRegionCountriesLink();
+  const countriesLink = listRegionCountriesLink ?? regionCountriesLink;
   const {
     activeStepId,
+    applicationId,
     applicationState,
     initialDisplayName,
     initialMarketCountryCode,
@@ -73,7 +77,7 @@ export default function C2cAccountOnboardingView({
       content: createApplicationLink ? (
         <AccountBasicForm
           link={createApplicationLink}
-          countriesLink={root?.listRegionCountries}
+          countriesLink={countriesLink}
           onSuccess={onBasicInfoSuccess}
         />
       ) : (
@@ -87,7 +91,7 @@ export default function C2cAccountOnboardingView({
       content: completeProfileLink ? (
         <C2cAccountProfileForm
           link={completeProfileLink}
-          countriesLink={root?.listRegionCountries}
+          countriesLink={countriesLink}
           applicationState={c2cState}
           initialDisplayName={initialDisplayName}
           initialMarketCountryCode={initialMarketCountryCode}
@@ -104,6 +108,7 @@ export default function C2cAccountOnboardingView({
       content: submitApplicationLink ? (
         <AccountOnboardingSubmit
           link={submitApplicationLink}
+          applicationId={applicationId}
           summary={c2cState}
           submitLabel="Activate Store"
           description="Review your saved contact and pickup/return address details, then activate your personal store."

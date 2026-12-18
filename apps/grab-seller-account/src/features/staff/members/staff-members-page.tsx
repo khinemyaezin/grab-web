@@ -1,27 +1,23 @@
-import { usePlatform, useSessionSnapshot, useShellBreadcrumb } from "@khinemyaezin/seller-ui";
+import { usePlatform, useShellBreadcrumb } from "@khinemyaezin/seller-ui";
 import { Alert, AlertDescription, AlertTitle } from "@khinemyaezin/seller-ui/components/alert";
 import { QueryState } from "@khinemyaezin/seller-ui/components/query-state";
 import { Header } from "@khinemyaezin/seller-ui/layout/header";
-import { useMerchantLink, useRoot } from "@/features/merchant/api/use-root";
-import { resolveMerchantTemplateLink } from "@/features/staff/lib/staff-helpers";
+import { useMerchantAggregate } from "@/features/merchant/api/use-root";
+import { useCreateMerchantAccessInvitationLink } from "@/features/staff/api";
 import type { StaffMembersLifecycleEvent } from "@/features/staff/types";
 import { useCurrentMerchantId } from "@/features/staff/use-current-merchant-id";
 import { StaffMembersView } from "./staff-members-view";
 
 export default function StaffMembersPage() {
   const platform = usePlatform();
-  const snapshot = useSessionSnapshot();
-  const { isLoading, isError } = useRoot();
   const merchantId = useCurrentMerchantId();
+  const { isLoading, isError, links } = useMerchantAggregate(merchantId);
 
-  const listMembersLink = resolveMerchantTemplateLink(useMerchantLink("listMembers"), merchantId);
-  const inviteMemberLink = resolveMerchantTemplateLink(useMerchantLink("inviteMember"), merchantId);
-  const listRolesLink = resolveMerchantTemplateLink(useMerchantLink("listRoles"), merchantId);
+  const listMembersLink = links?.listMembers;
+  const listRolesLink = links?.listRoles;
+  const inviteMemberLink = useCreateMerchantAccessInvitationLink(listMembersLink, merchantId).data;
 
   useShellBreadcrumb("Members");
-
-  const merchantType = snapshot.status === "authenticated" ? snapshot.user.merchantType : null;
-  const isThirdParty = merchantType === "THIRD_PARTY";
 
   const toast = (type: "success" | "error", message: string) =>
     platform?.events.emit("shell:toast:v1", { type, message, position: "top-center" });
@@ -58,7 +54,7 @@ export default function StaffMembersPage() {
         isError={isError}
         errorMessage="Failed to load merchant team capabilities."
       >
-        {!merchantId || !isThirdParty || !listMembersLink ? (
+        {!merchantId || !listMembersLink ? (
           <Alert>
             <AlertTitle>Team members unavailable</AlertTitle>
             <AlertDescription>
