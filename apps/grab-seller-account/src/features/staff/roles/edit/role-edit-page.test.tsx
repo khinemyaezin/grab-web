@@ -57,15 +57,27 @@ vi.mock("./role-edit-view", () => ({
       </button>
       <button
         type="button"
-        onClick={() => onLifecycleEvent?.({ type: "authorityUpdated", roleName: "Catalog Editor" })}
+        onClick={() => onLifecycleEvent?.({ type: "roleUpdated", roleName: "Catalog Editor" })}
       >
         Emit Updated
       </button>
       <button
         type="button"
-        onClick={() => onLifecycleEvent?.({ type: "authorityUpdateFailed", message: "Forbidden" })}
+        onClick={() => onLifecycleEvent?.({ type: "roleUpdateFailed", message: "Forbidden" })}
       >
         Emit Failed
+      </button>
+      <button
+        type="button"
+        onClick={() => onLifecycleEvent?.({ type: "roleRemoved", roleName: "Catalog Editor" })}
+      >
+        Emit Removed
+      </button>
+      <button
+        type="button"
+        onClick={() => onLifecycleEvent?.({ type: "roleRemoveFailed", message: "Role is in use" })}
+      >
+        Emit Remove Failed
       </button>
     </div>
   ),
@@ -84,7 +96,10 @@ describe("RoleEditPage", () => {
     render(
       <MemoryRouter initialEntries={["/permissions/CATALOG_EDITOR"]}>
         <Routes>
-          <Route path="/permissions/:roleCode" element={<RoleEditPage />} />
+          <Route path="/permissions">
+            <Route index element={<div data-testid="permissions-list" />} />
+            <Route path=":roleCode" element={<RoleEditPage />} />
+          </Route>
         </Routes>
       </MemoryRouter>,
     );
@@ -98,7 +113,7 @@ describe("RoleEditPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Emit Updated" }));
     expect(mockEmit).toHaveBeenCalledWith("shell:toast:v1", {
       type: "success",
-      message: "Updated permissions for Catalog Editor",
+      message: "Updated role Catalog Editor",
       position: "top-center",
     });
 
@@ -108,6 +123,21 @@ describe("RoleEditPage", () => {
       message: "Forbidden",
       position: "top-center",
     });
+
+    fireEvent.click(screen.getByRole("button", { name: "Emit Remove Failed" }));
+    expect(mockEmit).toHaveBeenCalledWith("shell:toast:v1", {
+      type: "error",
+      message: "Role is in use",
+      position: "top-center",
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Emit Removed" }));
+    expect(mockEmit).toHaveBeenCalledWith("shell:toast:v1", {
+      type: "success",
+      message: "Removed role Catalog Editor",
+      position: "top-center",
+    });
+    expect(screen.getByTestId("permissions-list")).toBeInTheDocument();
   });
 
   it("renders unavailable alert when listRoles capability is missing", () => {

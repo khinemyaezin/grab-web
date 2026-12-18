@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import type { PageInfo } from "@khinemyaezin/seller-api";
+import { SellerApiLinks, type PageInfo } from "@khinemyaezin/seller-api";
 import type { ListRolesRequest, MerchantRoleItem } from "@/features/staff/types";
 import { StaffRolesView } from "./staff-roles-view";
 
@@ -10,13 +10,10 @@ let mockPage: PageInfo | undefined;
 let mockIsLoading = false;
 let mockIsError = false;
 const mockUseMerchantRolesPage = vi.fn();
+const mockRemoveMutateAsync = vi.fn();
 
 vi.mock("@/features/staff/api", () => ({
-  useMerchantRolesPage: (
-    link: unknown,
-    merchantId: string,
-    filter?: ListRolesRequest,
-  ) => {
+  useMerchantRolesPage: (link: unknown, merchantId: string, filter?: ListRolesRequest) => {
     mockUseMerchantRolesPage(link, merchantId, filter);
     return {
       data: { roles: mockRoles, page: mockPage },
@@ -24,6 +21,10 @@ vi.mock("@/features/staff/api", () => ({
       isError: mockIsError,
     };
   },
+  useRemoveRole: () => ({
+    mutateAsync: mockRemoveMutateAsync,
+    isPending: false,
+  }),
 }));
 
 describe("StaffRolesView", () => {
@@ -128,5 +129,51 @@ describe("StaffRolesView", () => {
     );
 
     expect(screen.getByText("Failed to load store roles and permissions.")).toBeInTheDocument();
+  });
+
+  it("removes a role and emits roleRemoved lifecycle event on confirm", async () => {
+    mockRemoveMutateAsync.mockResolvedValueOnce(undefined);
+    const onLifecycleEvent = vi.fn();
+    mockRoles = [
+      {
+        code: "CATALOG_EDITOR",
+        name: "Catalog Editor",
+        description: "Manage catalog",
+        kind: "CUSTOM",
+        active: true,
+        assignable: true,
+        authorities: ["PRODUCT_READ"],
+        _links: {
+          [SellerApiLinks.merchantRole.removeRole]: {
+            href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR",
+          },
+        },
+      },
+    ];
+
+    render(
+      <MemoryRouter>
+        <StaffRolesView
+          merchantId="mer-1"
+          listRolesLink={{ href: "/api/v1/merchants/mer-1/roles" }}
+          onLifecycleEvent={onLifecycleEvent}
+        />
+      </MemoryRouter>,
+    );
+
+    const trigger = screen.getByRole("button", { name: "Actions for Catalog Editor" });
+    fireEvent.pointerDown(trigger, { pointerType: "mouse" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Remove" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Confirm" }));
+
+    await waitFor(() => {
+      expect(mockRemoveMutateAsync).toHaveBeenCalledWith({
+        link: { href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR" },
+      });
+      expect(onLifecycleEvent).toHaveBeenCalledWith({
+        type: "roleRemoved",
+        roleName: "Catalog Editor",
+      });
+    });
   });
 });

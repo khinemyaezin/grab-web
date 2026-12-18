@@ -12,6 +12,7 @@ import type {
   MerchantRoleItem,
   MerchantRolesCollection,
   UpdateMemberRoleRequest,
+  UpdateRoleRequest,
 } from "@/features/staff/types";
 
 export const staffService = {
@@ -55,11 +56,10 @@ export const staffService = {
   createRole: (api: PlatformApiClient, link: HateoasLink, request: CreateRoleRequest) =>
     api.followLink<MerchantRoleItem>(link, "POST", request),
 
-  grantRoleAuthority: (api: PlatformApiClient, link: HateoasLink) =>
-    api.followLink<void>(link, "POST"),
+  updateRole: (api: PlatformApiClient, link: HateoasLink, request: UpdateRoleRequest) =>
+    api.followLink<MerchantRoleItem>(link, "PUT", request),
 
-  revokeRoleAuthority: (api: PlatformApiClient, link: HateoasLink) =>
-    api.followLink<void>(link, "DELETE"),
+  removeRole: (api: PlatformApiClient, link: HateoasLink) => api.followLink<void>(link, "DELETE"),
 
   listMyInvitations: (api: PlatformApiClient, link: HateoasLink) =>
     api.followLink<MerchantInvitationsCollection>(link, "GET"),

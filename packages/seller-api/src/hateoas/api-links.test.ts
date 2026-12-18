@@ -62,6 +62,8 @@ describe("SellerApiLinks", () => {
     expect(SellerApiLinks.merchantMember.createMerchantAccessInvitation).toBe(
       "create-merchant-access-invitation",
     );
+    expect(SellerApiLinks.merchantRole.updateRole).toBe("update-merchant-role");
+    expect(SellerApiLinks.merchantRole.removeRole).toBe("remove-merchant-role");
   });
 
   it("defines discovery root relations and the standard self relation", () => {

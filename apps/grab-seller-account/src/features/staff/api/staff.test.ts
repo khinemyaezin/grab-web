@@ -36,10 +36,16 @@ describe("staffService", () => {
     await staffService.createRole(api, link, rolePayload);
     expect(api.followLink).toHaveBeenCalledWith(link, "POST", rolePayload);
 
-    await staffService.grantRoleAuthority(api, link);
-    expect(api.followLink).toHaveBeenCalledWith(link, "POST");
+    const updateRolePayload = {
+      name: "Catalog Manager",
+      description: "Manages catalog",
+      active: false,
+      authorityCodes: ["PRODUCT_READ", "PRODUCT_WRITE"],
+    };
+    await staffService.updateRole(api, link, updateRolePayload);
+    expect(api.followLink).toHaveBeenCalledWith(link, "PUT", updateRolePayload);
 
-    await staffService.revokeRoleAuthority(api, link);
+    await staffService.removeRole(api, link);
     expect(api.followLink).toHaveBeenCalledWith(link, "DELETE");
 
     await staffService.acceptInvitation(api, link);

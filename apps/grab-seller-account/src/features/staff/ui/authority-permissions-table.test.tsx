@@ -122,8 +122,7 @@ describe("AuthorityPermissionsTable", () => {
   it("respects isOptionDisabled when toggling select all", () => {
     const onChange = vi.fn();
     // PRODUCT_READ cannot be revoked (checked & disabled); PRODUCT_WRITE and ORDER_READ can be toggled.
-    const isOptionDisabled = (code: string, checked: boolean) =>
-      code === "PRODUCT_READ" && checked;
+    const isOptionDisabled = (code: string, checked: boolean) => code === "PRODUCT_READ" && checked;
 
     render(
       <AuthorityPermissionsTable

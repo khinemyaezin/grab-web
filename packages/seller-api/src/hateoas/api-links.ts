@@ -56,10 +56,10 @@ export const SellerMerchantMemberApiLinks = {
 
 export const SellerMerchantRoleApiLinks = {
   createRole: relation("create-merchant-role"),
-  grantAuthority: relation("grant-merchant-role-authority"),
   listAssignableAuthorities: relation("list-assignable-merchant-authorities"),
   listRoles: relation("list-merchant-roles"),
-  revokeAuthority: relation("revoke-merchant-role-authority"),
+  removeRole: relation("remove-merchant-role"),
+  updateRole: relation("update-merchant-role"),
 } as const;
 
 export const SellerFacilityApiLinks = {

@@ -68,13 +68,8 @@ const customRole: MerchantRoleItem = {
   assignable: true,
   authorities: ["PRODUCT_READ"],
   _links: {
-    [SellerApiLinks.merchantRole.grantAuthority]: {
-      href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR/authorities/{authorityCode}",
-      templated: true,
-    },
-    [SellerApiLinks.merchantRole.revokeAuthority]: {
-      href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR/authorities/{authorityCode}",
-      templated: true,
+    [SellerApiLinks.merchantRole.updateRole]: {
+      href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR",
     },
   },
 };
@@ -112,19 +107,27 @@ describe("RoleEditForm", () => {
     latestContextBarOptions = null;
   });
 
-  it("renders read-only badges for system roles with dirty=false", () => {
+  it("renders read-only fields and badges for system roles with dirty=false", () => {
     renderWithProviders(
       <RoleEditForm merchantId="mer-1" role={systemRole} authorities={authorities} />,
     );
 
+    expect(screen.getByLabelText("Role name")).toBeDisabled();
+    expect(screen.getByRole("switch", { name: /Active/i })).toBeDisabled();
     expect(screen.getByText("PRODUCT_READ")).toBeInTheDocument();
     expect(screen.getByText("PRODUCT_WRITE")).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(latestContextBarOptions?.dirty).toBe(false);
   });
 
-  it("tracks dirty state and grants/revokes permission diffs via ContextBar onSave", async () => {
-    mockFollowLink.mockResolvedValue(undefined);
+  it("tracks dirty state and submits batch role updates via ContextBar onSave", async () => {
+    mockFollowLink.mockResolvedValue({
+      ...customRole,
+      name: "Catalog Manager",
+      description: "Updated summary",
+      active: false,
+      authorities: ["PRODUCT_READ", "PRODUCT_WRITE"],
+    });
     const onLifecycleEvent = vi.fn();
 
     renderWithProviders(
@@ -137,8 +140,17 @@ describe("RoleEditForm", () => {
     );
 
     expect(latestContextBarOptions?.dirty).toBe(false);
+    expect(screen.getByLabelText("Role code")).toBeDisabled();
 
+    fireEvent.change(screen.getByLabelText("Role name"), {
+      target: { value: "Catalog Manager" },
+    });
+    fireEvent.change(screen.getByLabelText("Description"), {
+      target: { value: "Updated summary" },
+    });
+    fireEvent.click(screen.getByRole("switch", { name: /Active/i }));
     fireEvent.click(screen.getByRole("checkbox", { name: /Write products/i }));
+
     await waitFor(() => {
       expect(latestContextBarOptions?.dirty).toBe(true);
     });
@@ -149,28 +161,38 @@ describe("RoleEditForm", () => {
 
     await waitFor(() => {
       expect(mockFollowLink).toHaveBeenCalledWith(
+        { href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR" },
+        "PUT",
         {
-          href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR/authorities/PRODUCT_WRITE",
-          templated: true,
+          name: "Catalog Manager",
+          description: "Updated summary",
+          active: false,
+          authorityCodes: ["PRODUCT_READ", "PRODUCT_WRITE"],
         },
-        "POST",
       );
       expect(onLifecycleEvent).toHaveBeenCalledWith({
-        type: "authorityUpdated",
-        roleName: "Catalog Editor",
+        type: "roleUpdated",
+        roleName: "Catalog Manager",
       });
     });
   });
 
-  it("restores initial permissions and clears dirty state on ContextBar onDiscard", async () => {
+  it("restores initial values and clears dirty state on ContextBar onDiscard", async () => {
     renderWithProviders(
       <RoleEditForm merchantId="mer-1" role={customRole} authorities={authorities} />,
     );
 
+    const nameInput = screen.getByLabelText("Role name");
+    const activeSwitch = screen.getByRole("switch", { name: /Active/i });
     const writeCheckbox = screen.getByRole("checkbox", { name: /Write products/i });
+
+    fireEvent.change(nameInput, { target: { value: "Renamed Role" } });
+    fireEvent.click(activeSwitch);
     fireEvent.click(writeCheckbox);
 
     await waitFor(() => {
+      expect(nameInput).toHaveValue("Renamed Role");
+      expect(activeSwitch).toHaveAttribute("aria-checked", "false");
       expect(writeCheckbox).toHaveAttribute("aria-checked", "true");
       expect(latestContextBarOptions?.dirty).toBe(true);
     });
@@ -180,12 +202,14 @@ describe("RoleEditForm", () => {
     });
 
     await waitFor(() => {
+      expect(nameInput).toHaveValue("Catalog Editor");
+      expect(activeSwitch).toHaveAttribute("aria-checked", "true");
       expect(writeCheckbox).toHaveAttribute("aria-checked", "false");
       expect(latestContextBarOptions?.dirty).toBe(false);
     });
   });
 
-  it("preserves unsaved edits when role prop refetches with identical authorities", async () => {
+  it("preserves unsaved edits when role prop refetches with identical server state", async () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
     });
@@ -219,28 +243,25 @@ describe("RoleEditForm", () => {
     expect(latestContextBarOptions?.dirty).toBe(true);
   });
 
-  it("gates checkboxes individually when only grantAuthority link is present", () => {
-    const grantOnlyRole: MerchantRoleItem = {
+  it("renders read-only controls when updateRole link is absent on a custom role", () => {
+    const readOnlyCustomRole: MerchantRoleItem = {
       ...customRole,
-      _links: {
-        [SellerApiLinks.merchantRole.grantAuthority]: {
-          href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR/authorities/{authorityCode}",
-          templated: true,
-        },
-      },
+      _links: {},
     };
 
     renderWithProviders(
-      <RoleEditForm merchantId="mer-1" role={grantOnlyRole} authorities={authorities} />,
+      <RoleEditForm merchantId="mer-1" role={readOnlyCustomRole} authorities={authorities} />,
     );
 
+    expect(screen.getByLabelText("Role name")).toBeDisabled();
+    expect(screen.getByRole("switch", { name: /Active/i })).toBeDisabled();
     expect(screen.getByRole("checkbox", { name: /Read products/i })).toBeDisabled();
-    expect(screen.getByRole("checkbox", { name: /Write products/i })).not.toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: /Write products/i })).toBeDisabled();
   });
 
-  it("surfaces API error alert and emits authorityUpdateFailed on save failure", async () => {
+  it("surfaces API error alert and emits roleUpdateFailed on save failure", async () => {
     mockFollowLink.mockRejectedValueOnce(
-      new ApiError(403, "Forbidden", { detail: "Cannot grant authority" }),
+      new ApiError(403, "Forbidden", { detail: "Cannot update role" }),
     );
     const onLifecycleEvent = vi.fn();
 
@@ -262,17 +283,18 @@ describe("RoleEditForm", () => {
     await waitFor(() => {
       expect(screen.getByText("API Error: 403 Forbidden")).toBeInTheDocument();
       expect(onLifecycleEvent).toHaveBeenCalledWith({
-        type: "authorityUpdateFailed",
+        type: "roleUpdateFailed",
         message: "API Error: 403 Forbidden",
       });
     });
   });
 
-  it("blocks save with Zod validation error when all permissions are unchecked", async () => {
+  it("blocks save with Zod validation error when all permissions are unchecked or name is blank", async () => {
     renderWithProviders(
       <RoleEditForm merchantId="mer-1" role={customRole} authorities={authorities} />,
     );
 
+    fireEvent.change(screen.getByLabelText("Role name"), { target: { value: "   " } });
     fireEvent.click(screen.getByRole("checkbox", { name: /Read products/i }));
 
     await act(async () => {
@@ -280,6 +302,7 @@ describe("RoleEditForm", () => {
     });
 
     await waitFor(() => {
+      expect(screen.getByText("Role name is required")).toBeInTheDocument();
       expect(screen.getByText("Select at least one permission")).toBeInTheDocument();
     });
     expect(mockFollowLink).not.toHaveBeenCalled();

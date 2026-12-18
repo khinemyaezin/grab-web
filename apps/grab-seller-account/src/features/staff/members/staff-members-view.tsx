@@ -165,7 +165,11 @@ export function StaffMembersView({
                 onSearchChange={setSearchTerm}
               />
             </div>
-            {canInvite && <Button variant="outline" onClick={handleOpenNewInvite}>Invite</Button>}
+            {canInvite && (
+              <Button variant="outline" onClick={handleOpenNewInvite}>
+                Invite
+              </Button>
+            )}
           </div>
         </CardHeader>
         <QueryState

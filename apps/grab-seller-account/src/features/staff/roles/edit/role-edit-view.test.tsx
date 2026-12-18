@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
+import { SellerApiLinks } from "@khinemyaezin/seller-api";
 import type { AuthorityOptionItem, MerchantRoleItem } from "@/features/staff/types";
 import { RoleEditView } from "./role-edit-view";
 
@@ -8,6 +9,7 @@ let mockRoles: MerchantRoleItem[] = [];
 let mockAuthorities: AuthorityOptionItem[] = [];
 let mockRolesLoading = false;
 let mockRolesError = false;
+const mockRemoveMutateAsync = vi.fn();
 
 vi.mock("@/features/staff/api", () => ({
   useMerchantRoles: () => ({
@@ -19,6 +21,10 @@ vi.mock("@/features/staff/api", () => ({
     data: mockAuthorities,
     isLoading: false,
     isError: false,
+  }),
+  useRemoveRole: () => ({
+    mutateAsync: mockRemoveMutateAsync,
+    isPending: false,
   }),
 }));
 
@@ -50,6 +56,11 @@ describe("RoleEditView", () => {
         active: true,
         assignable: true,
         authorities: ["PRODUCT_READ"],
+        _links: {
+          [SellerApiLinks.merchantRole.removeRole]: {
+            href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR",
+          },
+        },
       },
     ];
   });
@@ -71,9 +82,39 @@ describe("RoleEditView", () => {
     expect(screen.getByRole("heading", { name: "Catalog Editor" })).toBeInTheDocument();
     expect(screen.getByText("Manage products")).toBeInTheDocument();
     expect(screen.getByTestId("role-edit-form")).toHaveTextContent("CATALOG_EDITOR");
+    expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
     expect(onLifecycleEvent).toHaveBeenCalledWith({
       type: "titleResolved",
       title: "Catalog Editor",
+    });
+  });
+
+  it("confirms and removes the role when removeRole link is present", async () => {
+    mockRemoveMutateAsync.mockResolvedValueOnce(undefined);
+    const onLifecycleEvent = vi.fn();
+
+    render(
+      <MemoryRouter>
+        <RoleEditView
+          merchantId="mer-1"
+          roleCode="CATALOG_EDITOR"
+          listRolesLink={{ href: "/api/v1/merchants/mer-1/roles" }}
+          onLifecycleEvent={onLifecycleEvent}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Confirm" }));
+
+    await waitFor(() => {
+      expect(mockRemoveMutateAsync).toHaveBeenCalledWith({
+        link: { href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR" },
+      });
+      expect(onLifecycleEvent).toHaveBeenCalledWith({
+        type: "roleRemoved",
+        roleName: "Catalog Editor",
+      });
     });
   });
 

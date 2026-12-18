@@ -24,8 +24,10 @@ export type StaffRolesLifecycleEvent =
   | { type: "titleResolved"; title: string }
   | { type: "roleCreated"; roleCode: string; roleName: string }
   | { type: "roleCreateFailed"; message?: string }
-  | { type: "authorityUpdated"; roleName: string }
-  | { type: "authorityUpdateFailed"; message?: string };
+  | { type: "roleUpdated"; roleName: string }
+  | { type: "roleUpdateFailed"; message?: string }
+  | { type: "roleRemoved"; roleName: string }
+  | { type: "roleRemoveFailed"; message?: string };
 
 export type InvitationsLifecycleEvent =
   | { type: "invitationAccepted"; merchantDisplayName?: string }

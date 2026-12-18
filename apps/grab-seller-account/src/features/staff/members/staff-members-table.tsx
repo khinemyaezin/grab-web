@@ -43,10 +43,7 @@ const STATUS_BADGE_VARIANT: Record<MemberStatus, "default" | "outline" | "second
   [MEMBER_STATUS.REMOVED]: "secondary",
 };
 
-function isSoleActiveAdmin(
-  member: MerchantMemberItem,
-  allMembers: MerchantMemberItem[],
-): boolean {
+function isSoleActiveAdmin(member: MerchantMemberItem, allMembers: MerchantMemberItem[]): boolean {
   if (member.role !== MERCHANT_ADMIN_ROLE || member.status !== MEMBER_STATUS.ACTIVE) {
     return false;
   }
@@ -127,9 +124,7 @@ export function StaffMembersTable({
                 <TableCell>
                   <div className="flex items-center gap-2">
                     <Badge variant="outline">{roleLabel}</Badge>
-                    {soleAdmin && (
-                      <span className="text-muted-foreground text-xs">Sole admin</span>
-                    )}
+                    {soleAdmin && <span className="text-muted-foreground text-xs">Sole admin</span>}
                   </div>
                 </TableCell>
                 <TableCell>

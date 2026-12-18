@@ -104,9 +104,7 @@ describe("UpdateMemberRoleDialog", () => {
     );
 
     fireEvent.click(screen.getByRole("combobox", { name: "Store role" }));
-    fireEvent.click(
-      await screen.findByRole("option", { name: "Merchant Admin (MERCHANT_ADMIN)" }),
-    );
+    fireEvent.click(await screen.findByRole("option", { name: "Merchant Admin (MERCHANT_ADMIN)" }));
     fireEvent.click(screen.getByRole("button", { name: "Save role" }));
 
     await waitFor(() => {

@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { usePlatform, useShellBreadcrumb } from "@khinemyaezin/seller-ui";
 import { Alert, AlertDescription, AlertTitle } from "@khinemyaezin/seller-ui/components/alert";
 import { QueryState } from "@khinemyaezin/seller-ui/components/query-state";
@@ -11,6 +11,7 @@ import { RoleEditView } from "./role-edit-view";
 
 export default function RoleEditPage() {
   const { roleCode } = useParams<{ roleCode: string }>();
+  const navigate = useNavigate();
   const platform = usePlatform();
   const merchantId = useCurrentMerchantId();
   const { isLoading, isError, links } = useMerchantAggregate(merchantId);
@@ -27,23 +28,38 @@ export default function RoleEditPage() {
         case "titleResolved":
           setTitle(event.title);
           break;
-        case "authorityUpdated":
+        case "roleUpdated":
           platform?.events.emit("shell:toast:v1", {
             type: "success",
-            message: `Updated permissions for ${event.roleName}`,
+            message: `Updated role ${event.roleName}`,
             position: "top-center",
           });
           break;
-        case "authorityUpdateFailed":
+        case "roleUpdateFailed":
           platform?.events.emit("shell:toast:v1", {
             type: "error",
-            message: event.message ?? "Failed to update permissions",
+            message: event.message ?? "Failed to update role",
+            position: "top-center",
+          });
+          break;
+        case "roleRemoved":
+          platform?.events.emit("shell:toast:v1", {
+            type: "success",
+            message: `Removed role ${event.roleName}`,
+            position: "top-center",
+          });
+          navigate("..");
+          break;
+        case "roleRemoveFailed":
+          platform?.events.emit("shell:toast:v1", {
+            type: "error",
+            message: event.message ?? "Failed to remove role",
             position: "top-center",
           });
           break;
       }
     },
-    [platform?.events],
+    [navigate, platform?.events],
   );
 
   const canOpen = Boolean(roleCode && merchantId && listRolesLink);

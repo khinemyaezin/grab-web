@@ -11,14 +11,14 @@ import {
   useAcceptInvitationByTokenLink,
   useAssignableAuthorities,
   useCreateRole,
-  useGrantRoleAuthority,
   useInviteMember,
   useMerchantMembers,
   useMerchantRoles,
   useMerchantRolesPage,
   useRemoveMember,
-  useRevokeRoleAuthority,
+  useRemoveRole,
   useUpdateMemberRole,
+  useUpdateRole,
 } from "./use-staff";
 
 const mockFollowLink = vi.fn();
@@ -163,10 +163,10 @@ describe("use-staff hooks", () => {
     });
   });
 
-  it("executes createRole, grantRoleAuthority, and revokeRoleAuthority with link variables", async () => {
+  it("executes createRole, updateRole, and removeRole and invalidates merchant roles queries", async () => {
     mockFollowLink
       .mockResolvedValueOnce({ code: "CATALOG_EDITOR" })
-      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce({ code: "CATALOG_EDITOR", name: "Catalog Manager" })
       .mockResolvedValueOnce(undefined);
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
@@ -182,32 +182,45 @@ describe("use-staff hooks", () => {
         authorityCodes: ["PRODUCT_READ"],
       },
     });
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["merchant-roles", "mer-1"] });
 
-    const { result: grantResult } = renderHook(() => useGrantRoleAuthority(), {
+    const { result: updateResult } = renderHook(() => useUpdateRole("mer-1"), {
       wrapper: createWrapper(queryClient),
     });
-    await grantResult.current.mutateAsync({
-      link: { href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR/authorities/PRODUCT_WRITE" },
+    await updateResult.current.mutateAsync({
+      link: { href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR" },
+      request: {
+        name: "Catalog Manager",
+        description: "Manages products",
+        active: true,
+        authorityCodes: ["PRODUCT_READ", "PRODUCT_WRITE"],
+      },
     });
 
-    const { result: revokeResult } = renderHook(() => useRevokeRoleAuthority(), {
+    const { result: removeResult } = renderHook(() => useRemoveRole("mer-1"), {
       wrapper: createWrapper(queryClient),
     });
-    await revokeResult.current.mutateAsync({
-      link: { href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR/authorities/PRODUCT_READ" },
+    await removeResult.current.mutateAsync({
+      link: { href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR" },
     });
 
     expect(mockFollowLink).toHaveBeenNthCalledWith(
       2,
-      { href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR/authorities/PRODUCT_WRITE" },
-      "POST",
+      { href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR" },
+      "PUT",
+      {
+        name: "Catalog Manager",
+        description: "Manages products",
+        active: true,
+        authorityCodes: ["PRODUCT_READ", "PRODUCT_WRITE"],
+      },
     );
     expect(mockFollowLink).toHaveBeenNthCalledWith(
       3,
-      { href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR/authorities/PRODUCT_READ" },
+      { href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR" },
       "DELETE",
     );
+    expect(invalidateSpy).toHaveBeenCalledTimes(3);
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["merchant-roles", "mer-1"] });
   });
 
   it("accepts invitations directly and by token using { link, request? } variables", async () => {

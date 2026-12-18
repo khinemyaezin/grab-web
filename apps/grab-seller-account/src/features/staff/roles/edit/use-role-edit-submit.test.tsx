@@ -26,13 +26,8 @@ const customRole: MerchantRoleItem = {
   assignable: true,
   authorities: ["PRODUCT_READ", "ORDER_READ"],
   _links: {
-    [SellerApiLinks.merchantRole.grantAuthority]: {
-      href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR/authorities/{authorityCode}",
-      templated: true,
-    },
-    [SellerApiLinks.merchantRole.revokeAuthority]: {
-      href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR/authorities/{authorityCode}",
-      templated: true,
+    [SellerApiLinks.merchantRole.updateRole]: {
+      href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR",
     },
   },
 };
@@ -50,8 +45,14 @@ describe("useRoleEditSubmit", () => {
     vi.clearAllMocks();
   });
 
-  it("grants added and revokes removed authorities and invalidates roles query once", async () => {
-    mockFollowLink.mockResolvedValue(undefined);
+  it("submits batch PUT role update, invalidates roles query, and emits roleUpdated", async () => {
+    mockFollowLink.mockResolvedValue({
+      ...customRole,
+      name: "Catalog Manager",
+      description: "Manages products",
+      active: false,
+      authorities: ["PRODUCT_READ", "PRODUCT_WRITE"],
+    });
     const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
     const onLifecycleEvent = vi.fn();
@@ -61,38 +62,37 @@ describe("useRoleEditSubmit", () => {
       { wrapper: createWrapper(queryClient) },
     );
 
-    await result.current.submit({ authorityCodes: ["PRODUCT_READ", "PRODUCT_WRITE"] });
+    await result.current.submit({
+      name: "  Catalog Manager  ",
+      description: "  Manages products  ",
+      active: false,
+      authorityCodes: ["PRODUCT_READ", "PRODUCT_WRITE"],
+    });
 
-    expect(mockFollowLink).toHaveBeenNthCalledWith(
-      1,
+    expect(mockFollowLink).toHaveBeenCalledTimes(1);
+    expect(mockFollowLink).toHaveBeenCalledWith(
+      { href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR" },
+      "PUT",
       {
-        href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR/authorities/PRODUCT_WRITE",
-        templated: true,
+        name: "Catalog Manager",
+        description: "Manages products",
+        active: false,
+        authorityCodes: ["PRODUCT_READ", "PRODUCT_WRITE"],
       },
-      "POST",
-    );
-    expect(mockFollowLink).toHaveBeenNthCalledWith(
-      2,
-      {
-        href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR/authorities/ORDER_READ",
-        templated: true,
-      },
-      "DELETE",
     );
     expect(invalidateSpy).toHaveBeenCalledTimes(1);
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["merchant-roles", "mer-1"] });
     expect(onLifecycleEvent).toHaveBeenCalledWith({
-      type: "authorityUpdated",
-      roleName: "Catalog Editor",
+      type: "roleUpdated",
+      roleName: "Catalog Manager",
     });
   });
 
-  it("still invalidates roles cache after a partial failure and emits authorityUpdateFailed", async () => {
-    mockFollowLink
-      .mockResolvedValueOnce(undefined)
-      .mockRejectedValueOnce(new ApiError(500, "Server Error", { detail: "Revoke failed" }));
+  it("emits roleUpdateFailed and rethrows when batch update fails", async () => {
+    mockFollowLink.mockRejectedValueOnce(
+      new ApiError(500, "Server Error", { detail: "Update failed" }),
+    );
     const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
-    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
     const onLifecycleEvent = vi.fn();
 
     const { result } = renderHook(
@@ -101,12 +101,16 @@ describe("useRoleEditSubmit", () => {
     );
 
     await expect(
-      result.current.submit({ authorityCodes: ["PRODUCT_READ", "PRODUCT_WRITE"] }),
+      result.current.submit({
+        name: "Catalog Editor",
+        description: "",
+        active: true,
+        authorityCodes: ["PRODUCT_READ", "PRODUCT_WRITE"],
+      }),
     ).rejects.toThrow();
 
-    expect(invalidateSpy).toHaveBeenCalledTimes(1);
     expect(onLifecycleEvent).toHaveBeenCalledWith({
-      type: "authorityUpdateFailed",
+      type: "roleUpdateFailed",
       message: "API Error: 500 Server Error",
     });
   });

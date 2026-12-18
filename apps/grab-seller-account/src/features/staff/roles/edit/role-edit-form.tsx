@@ -10,11 +10,14 @@ import { Badge } from "@khinemyaezin/seller-ui/components/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@khinemyaezin/seller-ui/components/card";
 import {
   Field,
+  FieldContent,
+  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
 } from "@khinemyaezin/seller-ui/components/field";
 import { Input } from "@khinemyaezin/seller-ui/components/input";
+import { Switch } from "@khinemyaezin/seller-ui/components/switch";
 import { Textarea } from "@khinemyaezin/seller-ui/components/textarea";
 import {
   ROLE_KIND,
@@ -27,6 +30,13 @@ import { AuthorityPermissionsTable } from "../../ui/authority-permissions-table"
 import { useRoleEditSubmit } from "./use-role-edit-submit";
 
 const editRoleSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Role name is required")
+    .min(2, "Role name must be at least 2 characters"),
+  description: z.string().trim().optional(),
+  active: z.boolean(),
   authorityCodes: z.array(z.string()).min(1, "Select at least one permission"),
 });
 
@@ -36,6 +46,36 @@ function hasAuthorityChanges(initial: string[], current: string[]): boolean {
   }
   const initialSet = new Set(initial);
   return current.some((code) => !initialSet.has(code));
+}
+
+function hasRoleChanges(
+  role: MerchantRoleItem,
+  current: {
+    name: string;
+    description?: string;
+    active: boolean;
+    authorityCodes: string[];
+  },
+): boolean {
+  if (current.name.trim() !== role.name) {
+    return true;
+  }
+  if ((current.description?.trim() ?? "") !== (role.description ?? "")) {
+    return true;
+  }
+  if (current.active !== role.active) {
+    return true;
+  }
+  return hasAuthorityChanges(role.authorities, current.authorityCodes);
+}
+
+function toFormValues(role: MerchantRoleItem): EditRoleFormValues {
+  return {
+    name: role.name,
+    description: role.description ?? "",
+    active: role.active,
+    authorityCodes: [...role.authorities],
+  };
 }
 
 export type RoleEditFormProps = {
@@ -48,7 +88,7 @@ export type RoleEditFormProps = {
 export function RoleEditForm(props: RoleEditFormProps) {
   const form = useForm<EditRoleFormValues>({
     resolver: zodResolver(editRoleSchema),
-    defaultValues: { authorityCodes: [...props.role.authorities] },
+    defaultValues: toFormValues(props.role),
     mode: "onSubmit",
     reValidateMode: "onChange",
   });
@@ -68,6 +108,7 @@ function RoleEditFormContent({
 }: RoleEditFormProps) {
   const {
     control,
+    register,
     setError,
     clearErrors,
     reset,
@@ -82,18 +123,26 @@ function RoleEditFormContent({
   });
 
   const isSystem = role.kind === ROLE_KIND.SYSTEM;
-  const canGrant = hasLink(role._links, SellerApiLinks.merchantRole.grantAuthority);
-  const canRevoke = hasLink(role._links, SellerApiLinks.merchantRole.revokeAuthority);
-  const readOnly = !canGrant && !canRevoke;
+  const canUpdate = hasLink(role._links, SellerApiLinks.merchantRole.updateRole);
+  const readOnly = !canUpdate;
+
+  const watchedName = useWatch({ control, name: "name" }) ?? role.name;
+  const watchedDescription = useWatch({ control, name: "description" }) ?? "";
+  const watchedActive = useWatch({ control, name: "active" }) ?? role.active;
   const selectedCodes = useWatch({ control, name: "authorityCodes" }) ?? [];
+
   const authoritiesKey = role.authorities.slice().sort().join(",");
-  const seedKey = `${role.code}:${authoritiesKey}`;
+  const seedKey = `${role.code}:${role.name}:${role.description ?? ""}:${role.active}:${authoritiesKey}`;
   const seed = useMemo<EditRoleFormValues>(
-    () => ({ authorityCodes: authoritiesKey ? authoritiesKey.split(",") : [] }),
-    [authoritiesKey],
+    () => ({
+      name: role.name,
+      description: role.description ?? "",
+      active: role.active,
+      authorityCodes: authoritiesKey ? authoritiesKey.split(",") : [],
+    }),
+    [role.name, role.description, role.active, authoritiesKey],
   );
   const lastSeedKeyRef = useRef(seedKey);
-  const initialSet = useMemo(() => new Set(role.authorities), [role.authorities]);
 
   useEffect(() => {
     if (lastSeedKeyRef.current === seedKey) {
@@ -103,17 +152,14 @@ function RoleEditFormContent({
     reset(seed);
   }, [seedKey, seed, reset]);
 
-  const dirty = !readOnly && hasAuthorityChanges(role.authorities, selectedCodes);
-
-  const isOptionDisabled = (code: string, checked: boolean) => {
-    if (readOnly || isPending) {
-      return true;
-    }
-    if (checked) {
-      return initialSet.has(code) && !canRevoke;
-    }
-    return !initialSet.has(code) && !canGrant;
-  };
+  const dirty =
+    !readOnly &&
+    hasRoleChanges(role, {
+      name: watchedName,
+      description: watchedDescription,
+      active: watchedActive,
+      authorityCodes: selectedCodes,
+    });
 
   const submitValues = async (values: EditRoleFormValues) => {
     if (readOnly) {
@@ -123,11 +169,14 @@ function RoleEditFormContent({
 
     try {
       await submit(values);
-      reset({ authorityCodes: values.authorityCodes });
+      reset({
+        name: values.name.trim(),
+        description: values.description?.trim() ?? "",
+        active: values.active,
+        authorityCodes: [...values.authorityCodes],
+      });
     } catch (error) {
-      const message = isApiError(error)
-        ? error.detail || error.message
-        : "Failed to update permissions.";
+      const message = isApiError(error) ? error.detail || error.message : "Failed to update role.";
       setError("root", { type: "server", message });
       throw error;
     }
@@ -152,7 +201,7 @@ function RoleEditFormContent({
     },
     onDiscard: () => {
       clearErrors();
-      reset({ authorityCodes: [...role.authorities] });
+      reset(toFormValues(role));
     },
     groupId: "staff-role-edit",
     label: "Edit Role",
@@ -165,6 +214,7 @@ function RoleEditFormContent({
           try {
             await submitValues(values);
           } catch {
+            // Error surfaced on the form and via lifecycle event.
           }
         })(event);
       }}
@@ -182,9 +232,16 @@ function RoleEditFormContent({
           <CardContent>
             <FieldGroup>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field>
+                <Field data-invalid={Boolean(errors.name)}>
                   <FieldLabel htmlFor="edit-role-name">Role name</FieldLabel>
-                  <Input id="edit-role-name" value={role.name} disabled readOnly />
+                  <Input
+                    id="edit-role-name"
+                    disabled={readOnly || isPending}
+                    readOnly={readOnly}
+                    aria-invalid={Boolean(errors.name)}
+                    {...register("name")}
+                  />
+                  <FieldError errors={[errors.name]} />
                 </Field>
 
                 <Field>
@@ -193,18 +250,40 @@ function RoleEditFormContent({
                 </Field>
               </div>
 
-              {role.description && (
+              {(!readOnly || role.description) && (
                 <Field>
                   <FieldLabel htmlFor="edit-role-description">Description</FieldLabel>
                   <Textarea
                     id="edit-role-description"
-                    value={role.description}
+                    placeholder="Optional summary of responsibilities"
                     rows={3}
-                    disabled
-                    readOnly
+                    disabled={readOnly || isPending}
+                    readOnly={readOnly}
+                    {...register("description")}
                   />
                 </Field>
               )}
+
+              <Controller
+                control={control}
+                name="active"
+                render={({ field }) => (
+                  <Field orientation="horizontal">
+                    <FieldContent>
+                      <FieldLabel htmlFor="edit-role-active">Active</FieldLabel>
+                      <FieldDescription>
+                        Inactive roles cannot be assigned to new staff members or invitations.
+                      </FieldDescription>
+                    </FieldContent>
+                    <Switch
+                      id="edit-role-active"
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                      disabled={readOnly || isPending}
+                    />
+                  </Field>
+                )}
+              />
             </FieldGroup>
           </CardContent>
         </Card>
@@ -237,7 +316,6 @@ function RoleEditFormContent({
                     idPrefix={role.code}
                     disabled={readOnly || isPending}
                     invalid={fieldState.invalid}
-                    isOptionDisabled={isOptionDisabled}
                     showDescriptions
                     onChange={field.onChange}
                   />

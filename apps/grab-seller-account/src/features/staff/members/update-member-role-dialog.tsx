@@ -90,9 +90,7 @@ export function UpdateMemberRoleDialog({
         <form noValidate onSubmit={handleSubmit} style={{ display: "contents" }}>
           <DialogHeader>
             <DialogTitle>Change member role</DialogTitle>
-            <DialogDescription>
-              Choose a store role for {memberLabel}.
-            </DialogDescription>
+            <DialogDescription>Choose a store role for {memberLabel}.</DialogDescription>
           </DialogHeader>
           <FieldGroup>
             <Field data-invalid={Boolean(form.formState.errors.role)}>

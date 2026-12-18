@@ -23,6 +23,7 @@ import type {
   MerchantRoleItem,
   MerchantRolesCollection,
   UpdateMemberRoleRequest,
+  UpdateRoleRequest,
 } from "@/features/staff/types";
 import { staffService } from "./staff";
 
@@ -239,19 +240,27 @@ export function useCreateRole(merchantId?: string) {
   });
 }
 
-export function useGrantRoleAuthority() {
+export function useUpdateRole(merchantId?: string) {
   const api = useApi();
+  const queryClient = useQueryClient();
 
-  return useMutation<void, Error, { link: HateoasLink }>({
-    mutationFn: ({ link }) => staffService.grantRoleAuthority(api, link),
+  return useMutation<MerchantRoleItem, Error, { link: HateoasLink; request: UpdateRoleRequest }>({
+    mutationFn: ({ link, request }) => staffService.updateRole(api, link, request),
+    onSuccess: async () => {
+      await invalidateMerchantRolesQueries(queryClient, merchantId);
+    },
   });
 }
 
-export function useRevokeRoleAuthority() {
+export function useRemoveRole(merchantId?: string) {
   const api = useApi();
+  const queryClient = useQueryClient();
 
   return useMutation<void, Error, { link: HateoasLink }>({
-    mutationFn: ({ link }) => staffService.revokeRoleAuthority(api, link),
+    mutationFn: ({ link }) => staffService.removeRole(api, link),
+    onSuccess: async () => {
+      await invalidateMerchantRolesQueries(queryClient, merchantId);
+    },
   });
 }
 

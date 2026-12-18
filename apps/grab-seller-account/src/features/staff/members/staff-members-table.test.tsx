@@ -109,7 +109,9 @@ describe("StaffMembersTable", () => {
 
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(screen.getByText("Sole admin")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Actions for owner@grab.test" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Actions for owner@grab.test" }),
+    ).not.toBeInTheDocument();
 
     // Active staff: open dropdown -> Change role
     const editorTrigger = screen.getByRole("button", { name: "Actions for editor@grab.test" });

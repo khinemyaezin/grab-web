@@ -15,6 +15,9 @@ export type CreateRoleFormValues = {
 };
 
 export type EditRoleFormValues = {
+  name: string;
+  description?: string;
+  active: boolean;
   authorityCodes: string[];
 };
 

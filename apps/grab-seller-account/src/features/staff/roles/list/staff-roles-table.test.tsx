@@ -20,17 +20,15 @@ const roles: MerchantRoleItem[] = [
     name: "Catalog Editor",
     description: "Manage products",
     kind: "CUSTOM",
-    active: true,
+    active: false,
     assignable: true,
     authorities: ["PRODUCT_READ"],
     _links: {
-      [SellerApiLinks.merchantRole.grantAuthority]: {
-        href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR/authorities/{authorityCode}",
-        templated: true,
+      [SellerApiLinks.merchantRole.updateRole]: {
+        href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR",
       },
-      [SellerApiLinks.merchantRole.revokeAuthority]: {
-        href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR/authorities/{authorityCode}",
-        templated: true,
+      [SellerApiLinks.merchantRole.removeRole]: {
+        href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR",
       },
     },
   },
@@ -47,28 +45,41 @@ describe("StaffRolesTable", () => {
     expect(screen.getByText("No store roles found.")).toBeInTheDocument();
   });
 
-  it("renders roles with dropdown menu actions linking to manage role", async () => {
+  it("renders roles with dropdown menu actions and confirms removal when removeRole link is present", async () => {
+    const onRemoveRole = vi.fn().mockResolvedValue(undefined);
+
     render(
       <MemoryRouter>
-        <StaffRolesTable roles={roles} />
+        <StaffRolesTable roles={roles} onRemoveRole={onRemoveRole} />
       </MemoryRouter>,
     );
 
     expect(screen.getByText("Merchant Admin")).toBeInTheDocument();
     expect(screen.getByText("2 permissions")).toBeInTheDocument();
     expect(screen.getByText("Catalog Editor")).toBeInTheDocument();
+    expect(screen.getByText("Inactive")).toBeInTheDocument();
     expect(screen.getByText("1 permission")).toBeInTheDocument();
 
     const adminTrigger = screen.getByRole("button", { name: "Actions for Merchant Admin" });
     fireEvent.pointerDown(adminTrigger, { pointerType: "mouse" });
     const viewItem = await screen.findByRole("menuitem", { name: "Manage" });
     expect(viewItem).toHaveAttribute("href", "/MERCHANT_ADMIN");
+    expect(screen.queryByRole("menuitem", { name: "Remove" })).not.toBeInTheDocument();
     fireEvent.keyDown(viewItem, { key: "Escape" });
 
     const editorTrigger = screen.getByRole("button", { name: "Actions for Catalog Editor" });
     fireEvent.pointerDown(editorTrigger, { pointerType: "mouse" });
     const manageItem = await screen.findByRole("menuitem", { name: "Manage" });
     expect(manageItem).toHaveAttribute("href", "/CATALOG_EDITOR");
+
+    const removeItem = await screen.findByRole("menuitem", { name: "Remove" });
+    fireEvent.click(removeItem);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Confirm" }));
+    expect(onRemoveRole).toHaveBeenCalledWith(
+      { href: "/api/v1/merchants/mer-1/roles/CATALOG_EDITOR" },
+      roles[1],
+    );
   });
 
   it("renders pagination footer and invokes onPageChange when totalPages > 1", () => {

@@ -4,10 +4,7 @@ import {
   type FilterField,
   type FilterValues,
 } from "@khinemyaezin/seller-ui/components/filter";
-import {
-  DEFAULT_ROLES_PAGE_SIZE,
-  type StaffRolesSearchCriteria,
-} from "./use-staff-roles-filter";
+import { DEFAULT_ROLES_PAGE_SIZE, type StaffRolesSearchCriteria } from "./use-staff-roles-filter";
 
 const PAGE_SIZES = [5, 10, 20];
 

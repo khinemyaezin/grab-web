@@ -20,6 +20,13 @@ export type CreateRoleRequest = {
   authorityCodes: string[];
 };
 
+export type UpdateRoleRequest = {
+  name: string;
+  description?: string | null;
+  active: boolean;
+  authorityCodes: string[];
+};
+
 export type ListRolesRequest = {
   name?: string;
   page?: number;
