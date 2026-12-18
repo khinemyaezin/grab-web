@@ -1,4 +1,4 @@
-import type { HalLinks } from "@khinemyaezin/seller-api";
+import type { HalLinks, PageInfo } from "@khinemyaezin/seller-api";
 import type { MemberStatus, RoleKind } from "./staff.model";
 
 export type MerchantMemberItem = {
@@ -64,6 +64,7 @@ export type MerchantRolesCollection = {
     roleResponses?: MerchantRoleItem[];
   };
   _links?: HalLinks;
+  page?: PageInfo;
 };
 
 export type AuthorityOptionItem = {

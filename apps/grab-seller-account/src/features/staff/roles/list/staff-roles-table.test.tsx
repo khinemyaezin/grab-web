@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { SellerApiLinks } from "@khinemyaezin/seller-api";
@@ -69,5 +69,23 @@ describe("StaffRolesTable", () => {
     fireEvent.pointerDown(editorTrigger, { pointerType: "mouse" });
     const manageItem = await screen.findByRole("menuitem", { name: "Manage" });
     expect(manageItem).toHaveAttribute("href", "/CATALOG_EDITOR");
+  });
+
+  it("renders pagination footer and invokes onPageChange when totalPages > 1", () => {
+    const onPageChange = vi.fn();
+
+    render(
+      <MemoryRouter>
+        <StaffRolesTable
+          roles={roles}
+          page={{ number: 0, size: 2, totalElements: 5, totalPages: 3 }}
+          onPageChange={onPageChange}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("Showing 1 - 2 of 5 roles")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("link", { name: "2" }));
+    expect(onPageChange).toHaveBeenCalledWith(1);
   });
 });

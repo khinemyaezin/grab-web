@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { Ellipsis, Lock } from "lucide-react";
+import type { PageInfo } from "@khinemyaezin/seller-api";
 import { Badge } from "@khinemyaezin/seller-ui/components/badge";
 import { Button } from "@khinemyaezin/seller-ui/components/button";
 import {
@@ -9,10 +10,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@khinemyaezin/seller-ui/components/dropdown-menu";
+import { Pager } from "@khinemyaezin/seller-ui/components/pager";
 import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
@@ -21,9 +24,13 @@ import { ROLE_KIND, type MerchantRoleItem } from "@/features/staff/types";
 
 export type StaffRolesTableProps = {
   roles: MerchantRoleItem[];
+  page?: PageInfo;
+  onPageChange?: (page: number) => void;
 };
 
-export function StaffRolesTable({ roles }: StaffRolesTableProps) {
+export function StaffRolesTable({ roles, page, onPageChange }: StaffRolesTableProps) {
+  const showPagination = (page?.totalPages ?? 0) > 1;
+
   if (roles.length === 0) {
     return (
       <div className="text-muted-foreground p-6 text-center text-sm">No store roles found.</div>
@@ -92,6 +99,22 @@ export function StaffRolesTable({ roles }: StaffRolesTableProps) {
           );
         })}
       </TableBody>
+      {showPagination && (
+        <TableFooter className="bg-transparent">
+          <TableRow>
+            <TableCell colSpan={5} className="px-(--card-spacing)">
+              <div className="flex w-full items-center justify-between py-3">
+                <span className="text-muted-foreground grow">
+                  Showing {page ? page.number * page.size + 1 : 0} -{" "}
+                  {page ? page.number * page.size + roles.length : 0} of {page?.totalElements}{" "}
+                  roles
+                </span>
+                {page && <Pager className="justify-end" onPageChange={onPageChange} {...page} />}
+              </div>
+            </TableCell>
+          </TableRow>
+        </TableFooter>
+      )}
     </Table>
   );
 }

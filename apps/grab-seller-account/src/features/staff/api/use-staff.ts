@@ -5,6 +5,7 @@ import {
   resolveLink,
   SellerApiLinks,
   type HateoasLink,
+  type PageInfo,
 } from "@khinemyaezin/seller-api";
 import { useApi } from "@khinemyaezin/seller-ui";
 import { useIdentityEntryLink } from "@/app/account-entry-links";
@@ -14,6 +15,7 @@ import type {
   AuthorityOptionItem,
   CreateRoleRequest,
   InviteMemberRequest,
+  ListRolesRequest,
   MerchantInvitationItem,
   MerchantInvitationsCollection,
   MerchantMemberItem,
@@ -31,10 +33,15 @@ export const staffQueryKeys = {
     href
       ? (["merchant-members", merchantId, href] as const)
       : (["merchant-members", merchantId] as const),
-  roles: (merchantId?: string, href?: string) =>
-    href
-      ? (["merchant-roles", merchantId, href] as const)
-      : (["merchant-roles", merchantId] as const),
+  roles: (merchantId?: string, href?: string, filter?: ListRolesRequest) => {
+    if (href && filter) {
+      return ["merchant-roles", merchantId, href, filter] as const;
+    }
+    if (href) {
+      return ["merchant-roles", merchantId, href] as const;
+    }
+    return ["merchant-roles", merchantId] as const;
+  },
   assignableAuthorities: (merchantId?: string, href?: string) =>
     href
       ? (["merchant-assignable-authorities", merchantId, href] as const)
@@ -142,6 +149,11 @@ export function useRemoveMember(merchantId?: string) {
   });
 }
 
+export type MerchantRolesPage = {
+  roles: MerchantRoleItem[];
+  page?: PageInfo;
+};
+
 export function useMerchantRoles(link?: HateoasLink, merchantId?: string) {
   const api = useApi();
 
@@ -151,6 +163,26 @@ export function useMerchantRoles(link?: HateoasLink, merchantId?: string) {
     select: (response) =>
       response?._embedded?.roleResponseList ?? response?._embedded?.roleResponses ?? [],
     enabled: Boolean(link && merchantId),
+    staleTime: DEFAULT_STALE_TIME_MS,
+  });
+}
+
+export function useMerchantRolesPage(
+  link?: HateoasLink,
+  merchantId?: string,
+  filter?: ListRolesRequest,
+) {
+  const api = useApi();
+
+  return useQuery<MerchantRolesCollection, Error, MerchantRolesPage>({
+    queryKey: staffQueryKeys.roles(merchantId, link?.href, filter),
+    queryFn: () => staffService.listRoles(api, link!, filter),
+    select: (response) => ({
+      roles: response?._embedded?.roleResponseList ?? response?._embedded?.roleResponses ?? [],
+      page: response?.page,
+    }),
+    enabled: Boolean(link && merchantId),
+    placeholderData: (previousData) => previousData,
     staleTime: DEFAULT_STALE_TIME_MS,
   });
 }

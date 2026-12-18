@@ -48,4 +48,28 @@ describe("staffService", () => {
     await staffService.acceptInvitationByToken(api, link, { acceptanceToken: "tok-123" });
     expect(api.followLink).toHaveBeenCalledWith(link, "POST", { acceptanceToken: "tok-123" });
   });
+
+  it("passes name and pagination query params in listRoles when filter is provided", async () => {
+    const api = createMockApi();
+    const rolesLink = {
+      href: "/api/v1/merchants/mer-1/roles{?name,page,size}",
+      templated: true,
+    };
+
+    await staffService.listRoles(api, rolesLink);
+    expect(api.followLink).toHaveBeenNthCalledWith(1, rolesLink, "GET");
+
+    await staffService.listRoles(api, rolesLink, { name: "  catalog  ", page: 1, size: 10 });
+    expect(api.followLink).toHaveBeenNthCalledWith(2, rolesLink, "GET", undefined, {
+      name: "catalog",
+      page: "1",
+      size: "10",
+    });
+
+    await staffService.listRoles(api, rolesLink, { name: "   ", page: 0, size: 20 });
+    expect(api.followLink).toHaveBeenNthCalledWith(3, rolesLink, "GET", undefined, {
+      page: "0",
+      size: "20",
+    });
+  });
 });

@@ -5,6 +5,7 @@ import type {
   AssignableAuthoritiesCollection,
   CreateRoleRequest,
   InviteMemberRequest,
+  ListRolesRequest,
   MerchantInvitationsCollection,
   MerchantMemberItem,
   MerchantMembersCollection,
@@ -25,8 +26,28 @@ export const staffService = {
 
   removeMember: (api: PlatformApiClient, link: HateoasLink) => api.followLink<void>(link, "DELETE"),
 
-  listRoles: (api: PlatformApiClient, link: HateoasLink) =>
-    api.followLink<MerchantRolesCollection>(link, "GET"),
+  listRoles: (api: PlatformApiClient, link: HateoasLink, filter?: ListRolesRequest) => {
+    if (!filter) {
+      return api.followLink<MerchantRolesCollection>(link, "GET");
+    }
+    const params: Record<string, string> = {};
+    const trimmedName = filter.name?.trim();
+    if (trimmedName) {
+      params.name = trimmedName;
+    }
+    if (filter.page !== undefined) {
+      params.page = String(filter.page);
+    }
+    if (filter.size !== undefined) {
+      params.size = String(filter.size);
+    }
+    return api.followLink<MerchantRolesCollection>(
+      link,
+      "GET",
+      undefined,
+      Object.keys(params).length > 0 ? params : undefined,
+    );
+  },
 
   listAssignableAuthorities: (api: PlatformApiClient, link: HateoasLink) =>
     api.followLink<AssignableAuthoritiesCollection>(link, "GET"),

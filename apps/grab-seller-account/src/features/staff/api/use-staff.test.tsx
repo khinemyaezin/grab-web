@@ -15,6 +15,7 @@ import {
   useInviteMember,
   useMerchantMembers,
   useMerchantRoles,
+  useMerchantRolesPage,
   useRemoveMember,
   useRevokeRoleAuthority,
   useUpdateMemberRole,
@@ -70,6 +71,39 @@ describe("use-staff hooks", () => {
 
     expect(result.current.fetchStatus).toBe("idle");
     expect(mockFollowLink).not.toHaveBeenCalled();
+  });
+
+  it("fetches paginated and filtered merchant roles via useMerchantRolesPage", async () => {
+    mockFollowLink.mockResolvedValueOnce({
+      _embedded: {
+        roleResponseList: [{ code: "CATALOG_EDITOR", name: "Catalog Editor", authorities: [] }],
+      },
+      page: { number: 1, size: 10, totalElements: 15, totalPages: 2 },
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const rolesLink = {
+      href: "/api/v1/merchants/mer-1/roles{?name,page,size}",
+      templated: true,
+    };
+
+    const { result } = renderHook(
+      () => useMerchantRolesPage(rolesLink, "mer-1", { name: "catalog", page: 1, size: 10 }),
+      { wrapper: createWrapper(queryClient) },
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.roles).toHaveLength(1);
+    expect(result.current.data?.page).toEqual({
+      number: 1,
+      size: 10,
+      totalElements: 15,
+      totalPages: 2,
+    });
+    expect(mockFollowLink).toHaveBeenCalledWith(rolesLink, "GET", undefined, {
+      name: "catalog",
+      page: "1",
+      size: "10",
+    });
   });
 
   it("fetches assignable authorities via select when link and merchantId are provided", async () => {

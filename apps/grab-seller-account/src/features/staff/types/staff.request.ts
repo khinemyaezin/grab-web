@@ -19,3 +19,9 @@ export type CreateRoleRequest = {
   description?: string;
   authorityCodes: string[];
 };
+
+export type ListRolesRequest = {
+  name?: string;
+  page?: number;
+  size?: number;
+};

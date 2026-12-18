@@ -17,3 +17,7 @@ export type CreateRoleFormValues = {
 export type EditRoleFormValues = {
   authorityCodes: string[];
 };
+
+export type StaffRolesFilterForm = {
+  name?: string;
+};
