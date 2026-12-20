@@ -183,28 +183,12 @@ describe("useOnboardingFlow", () => {
         },
         {
           merchantId: "mer-c2c",
-          applicantUserId: "user-1",
-          type: "C2C_SELLER",
-          primaryMarketCountryCode: "SG",
+          businessType: "C2C_SELLER",
           legalName: "",
           displayName: "Alex Closet",
-          registration: { countryCode: "", registrationNumber: "" },
-          contact: { email: "", phone: "" },
-          registeredAddress: {
-            line1: "",
-            line2: "",
-            city: "",
-            region: "",
-            postalCode: "",
-            countryCode: "",
-          },
           status: "DRAFT",
-          lifecycleReason: "",
-          reviewedBy: "",
-          reviewedAt: "",
           createdAt: "",
           updatedAt: "",
-          version: 1,
           _links: {},
         } satisfies CreateSellerAccountResponse,
       );
@@ -213,7 +197,6 @@ describe("useOnboardingFlow", () => {
     expect(result.current.activeStepId).toBe("profile-details");
     expect(result.current.completeProfileLink?.href).toBe("/api/merchant/profile-new");
     expect(result.current.initialDisplayName).toBe("Alex Closet");
-    expect(result.current.initialMarketCountryCode).toBe("SG");
 
     act(() => {
       result.current.onProfileSuccess({
@@ -355,5 +338,44 @@ describe("useOnboardingFlow", () => {
     await waitFor(() => {
       expect(result.current.activeStepId).toBe("account-registration");
     });
+  });
+
+  it("resets rejected retailer application back to account-registration when reapplying", async () => {
+    mockApi.followLink.mockResolvedValue({
+      merchantId: "mer-old",
+      status: "REJECTED",
+      type: "THIRD_PARTY",
+      completedBasicInfo: true,
+      completedContactInfo: true,
+      completedBusinessRegistration: true,
+      _links: {
+        [SellerApiLinks.merchantApplication.createB2cApplication]: {
+          href: "/api/v1/onboarding/applications/b2c",
+        },
+      },
+    });
+
+    const { result } = renderHook(
+      () =>
+        useOnboardingFlow({
+          getApplicationLink: { href: "/api/v1/onboarding/applications/b2c" },
+          variant: "retailer",
+        }),
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(result.current.applicationState?.status).toBe("REJECTED");
+      expect(result.current.reapplyLink?.href).toBe("/api/v1/onboarding/applications/b2c");
+    });
+
+    act(() => {
+      result.current.resetToNewApplication();
+    });
+
+    expect(result.current.isReapplying).toBe(true);
+    expect(result.current.activeStepId).toBe("account-registration");
+    expect(result.current.applicationState).toBeUndefined();
+    expect(result.current.applicationId).toBeUndefined();
   });
 });

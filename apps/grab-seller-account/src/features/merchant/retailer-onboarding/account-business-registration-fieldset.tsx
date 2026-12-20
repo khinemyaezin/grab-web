@@ -28,7 +28,10 @@ export default function AccountBusinessRegistrationFieldSet({
           <FieldLabel htmlFor="registrationNumber">Registration Number</FieldLabel>
           <Input
             id="registrationNumber"
-            {...register("registrationNumber", { required: "Registration Number is required" })}
+            {...register("registrationNumber", {
+              required: "Registration Number is required",
+              validate: (value) => value.trim().length > 0 || "Registration Number is required",
+            })}
             required
             aria-invalid={Boolean(errors.registrationNumber)}
           />

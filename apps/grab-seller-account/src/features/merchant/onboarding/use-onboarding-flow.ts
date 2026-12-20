@@ -40,6 +40,7 @@ type OnboardingOverrides = {
   completeProfileLink?: HateoasLink;
   submitApplicationLink?: HateoasLink;
   basicInfoFallback?: BasicInfoFallback;
+  reapplying?: boolean;
 };
 
 function isNotFoundError(error: unknown): boolean {
@@ -114,7 +115,18 @@ export function useOnboardingFlow({
     activeOverrides?.submitApplicationLink ??
     resolveLink(applicationState?._links, SellerApiLinks.merchantApplication.submitApplication);
 
-  const resolvedApplicationId = applicationState?.merchantId ?? activeOverrides?.applicationId;
+  const reapplyLink =
+    variant === "retailer"
+      ? resolveLink(
+          applicationState?._links,
+          SellerApiLinks.merchantApplication.createB2cApplication,
+        )
+      : undefined;
+
+  const isReapplying = Boolean(activeOverrides?.reapplying);
+  const resolvedApplicationId = isReapplying
+    ? activeOverrides?.applicationId
+    : (applicationState?.merchantId ?? activeOverrides?.applicationId);
 
   function onBasicInfoSuccess(links: HalLinks, created?: CreateSellerAccountResponse) {
     const link = resolveLink(links, SellerApiLinks.merchant.updateMerchant);
@@ -124,17 +136,23 @@ export function useOnboardingFlow({
         ...base,
         forHref: currentHref,
         stepId: "profile-details",
+        reapplying: false,
         applicationId: created?.merchantId ?? base?.applicationId,
         completeProfileLink: link ?? base?.completeProfileLink,
-        basicInfoFallback: created
-          ? {
-              displayName: created.displayName,
-              primaryMarketCountryCode: created.primaryMarketCountryCode,
-            }
+        basicInfoFallback: created?.displayName
+          ? { displayName: created.displayName }
           : base?.basicInfoFallback,
       };
     });
     void refetch();
+  }
+
+  function resetToNewApplication() {
+    setOverrides({
+      forHref: currentHref,
+      stepId: "account-registration",
+      reapplying: true,
+    });
   }
 
   function onProfileSuccess(links: HalLinks) {
@@ -167,17 +185,22 @@ export function useOnboardingFlow({
   return {
     activeStepId: isLoading && !activeOverrides?.stepId ? undefined : activeStepId,
     applicationId: resolvedApplicationId,
-    applicationState,
-    initialDisplayName:
-      applicationState?.displayName ?? activeOverrides?.basicInfoFallback?.displayName,
-    initialMarketCountryCode:
-      applicationState?.primaryMarketCountryCode ??
-      activeOverrides?.basicInfoFallback?.primaryMarketCountryCode,
+    applicationState: isReapplying ? undefined : applicationState,
+    initialDisplayName: isReapplying
+      ? activeOverrides?.basicInfoFallback?.displayName
+      : (applicationState?.displayName ?? activeOverrides?.basicInfoFallback?.displayName),
+    initialMarketCountryCode: isReapplying
+      ? activeOverrides?.basicInfoFallback?.primaryMarketCountryCode
+      : (applicationState?.primaryMarketCountryCode ??
+        activeOverrides?.basicInfoFallback?.primaryMarketCountryCode),
     completeProfileLink: resolvedProfileLink,
     submitApplicationLink: resolvedSubmitLink,
+    reapplyLink,
+    isReapplying,
     onBasicInfoSuccess,
     onProfileSuccess,
     onSubmitSuccess,
+    resetToNewApplication,
     refetch,
     isLoading,
   };

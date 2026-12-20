@@ -5,11 +5,11 @@ import { MerchantStatus, MerchantType } from "@/features/merchant/types";
 import { Button } from "@khinemyaezin/seller-ui/components/button";
 import { Link } from "react-router";
 import { routes } from "@khinemyaezin/seller-contracts";
-import { FieldDescription } from "@khinemyaezin/seller-ui/components/field";
 
 export type AccountOnboardingStatusProps = {
   accountStatus: MerchantStatus;
   merchantType?: MerchantType;
+  onReapply?: () => void;
 };
 
 const merchantTypeLabels: Record<MerchantType, string> = {
@@ -83,8 +83,11 @@ const statusConfig: Record<
 export default function AccountOnboardingStatus({
   accountStatus,
   merchantType,
+  onReapply,
 }: AccountOnboardingStatusProps) {
   const config = statusConfig[accountStatus] || statusConfig.PENDING_REVIEW;
+  const canReapply =
+    Boolean(onReapply) && (accountStatus === "REJECTED" || accountStatus === "CLOSED");
 
   return (
     <Card
@@ -107,10 +110,15 @@ export default function AccountOnboardingStatus({
               {config.title}
             </h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">{config.description}</p>
-            <div className="flex justify-end mt-6">
-              <Link to={`/${routes.home}`} className="mx-3">
-                OK
-              </Link>
+            <div className="mt-6 flex flex-wrap justify-end gap-2">
+              {canReapply && (
+                <Button type="button" variant="outline" onClick={onReapply}>
+                  Start New Application
+                </Button>
+              )}
+              <Button asChild>
+                <Link to={`/${routes.home}`}>Go to Seller Portal</Link>
+              </Button>
             </div>
           </div>
         </div>

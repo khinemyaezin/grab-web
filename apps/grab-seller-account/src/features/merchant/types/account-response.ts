@@ -3,47 +3,20 @@ import { MerchantStatus, MerchantType, StorefrontStatus } from "./account-model"
 
 export interface SellerAccountResponse {
   merchantId: string;
-  applicantUserId: string;
-  type: string;
-  primaryMarketCountryCode: string;
-  legalName: string;
-  displayName: string;
-  registration: {
-    countryCode: string;
-    registrationNumber: string;
-  };
-  contact: {
-    email: string;
-    phone: string;
-  };
-  registeredAddress: {
-    line1: string;
-    line2: string;
-    city: string;
-    region: string;
-    postalCode: string;
-    countryCode: string;
-  };
+  businessType: string;
   status: string;
-  lifecycleReason: string;
-  reviewedBy: string;
-  reviewedAt: string;
-  createdAt: string;
-  updatedAt: string;
-  version: number;
+  legalName?: string | null;
+  displayName?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
   _links: HalLinks;
 }
 
-export interface CreateSellerAccountResponse extends SellerAccountResponse {
-  //TODO
-}
+export type CreateSellerAccountResponse = SellerAccountResponse;
 
-export interface UpdateSellerAccountResponse extends SellerAccountResponse {
-  //TODO
-}
-export interface SubmitSellerAccountResponse extends SellerAccountResponse {
-  //TODO
-}
+export type UpdateSellerAccountResponse = SellerAccountResponse;
+
+export type SubmitSellerAccountResponse = SellerAccountResponse;
 
 export interface C2CApplicationStatusResponse {
   merchantId: string;

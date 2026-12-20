@@ -67,10 +67,11 @@ export default function RetailerProfileForm({
   });
 
   function handleOnSubmit(value: RetailerProfileFormValues) {
+    if (isPending || isSuccess) return;
     const payload: UpdateRetailerRegistrationRequest = {
       ...buildBasicProfilePayload(value, applicationState?.displayName ?? initialDisplayName),
       registrationCountryCode: value.countryCode.trim().toUpperCase(),
-      registrationNumber: value.registrationNumber.trim(),
+      registrationNumber: value.registrationNumber.trim().toUpperCase(),
     };
     submitProfileUpdate(payload);
   }
@@ -87,7 +88,7 @@ export default function RetailerProfileForm({
           variant="default"
           size="default"
           className="mt-6 w-full"
-          disabled={isPending}
+          disabled={isPending || isSuccess}
         >
           <ButtonStatus
             status={isPending ? "pending" : isSuccess ? "success" : "idle"}

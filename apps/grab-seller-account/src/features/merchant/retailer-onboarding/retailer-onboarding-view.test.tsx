@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiError } from "@khinemyaezin/seller-api";
@@ -147,6 +147,91 @@ describe("RetailerAccountOnboardingView", () => {
       expect(screen.getByText("Urban Wear Pte Ltd")).toBeInTheDocument();
       expect(screen.getByText("SG · UEN-12345")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /submit for review/i })).toBeInTheDocument();
+    });
+  });
+
+  it("renders ACTIVE status card with Go to Seller Portal link", async () => {
+    mockApi.followLink.mockResolvedValue({
+      status: "ACTIVE",
+      type: "THIRD_PARTY",
+      completedBasicInfo: true,
+      completedContactInfo: true,
+      completedBusinessRegistration: true,
+      _links: {},
+    });
+
+    render(
+      <RetailerAccountOnboardingView
+        createApplicationLink={{ href: "/api/v1/onboarding/applications/b2c" }}
+        getApplicationLink={{ href: "/api/v1/onboarding/applications/b2c" }}
+      />,
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toBeInTheDocument();
+      expect(screen.getByText("Account active")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /go to seller portal/i })).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /start new application/i }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it("locks REJECTED application and allows starting a new application when link exists", async () => {
+    mockApi.followLink.mockResolvedValue({
+      status: "REJECTED",
+      type: "THIRD_PARTY",
+      completedBasicInfo: true,
+      completedContactInfo: true,
+      completedBusinessRegistration: true,
+      _links: {
+        "create-b2c-application": { href: "/api/v1/onboarding/applications/b2c" },
+      },
+    });
+
+    render(
+      <RetailerAccountOnboardingView
+        createApplicationLink={{ href: "/api/v1/onboarding/applications/b2c" }}
+        getApplicationLink={{ href: "/api/v1/onboarding/applications/b2c" }}
+      />,
+      { wrapper: createWrapper() },
+    );
+
+    const reapplyButton = await screen.findByRole("button", { name: /start new application/i });
+    expect(screen.getByText("Application rejected")).toBeInTheDocument();
+
+    fireEvent.click(reapplyButton);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Account Registration" })).toBeInTheDocument();
+      expect(screen.getByLabelText(/Display Name/i)).toBeInTheDocument();
+    });
+  });
+
+  it("locks CLOSED application and allows starting a new application when link exists", async () => {
+    mockApi.followLink.mockResolvedValue({
+      status: "CLOSED",
+      type: "THIRD_PARTY",
+      completedBasicInfo: true,
+      completedContactInfo: true,
+      completedBusinessRegistration: true,
+      _links: {
+        "create-b2c-application": { href: "/api/v1/onboarding/applications/b2c" },
+      },
+    });
+
+    render(
+      <RetailerAccountOnboardingView
+        createApplicationLink={{ href: "/api/v1/onboarding/applications/b2c" }}
+        getApplicationLink={{ href: "/api/v1/onboarding/applications/b2c" }}
+      />,
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Account closed")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /start new application/i })).toBeInTheDocument();
     });
   });
 });

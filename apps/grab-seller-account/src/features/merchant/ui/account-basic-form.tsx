@@ -1,4 +1,5 @@
 import { FormProvider, useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { Button } from "@khinemyaezin/seller-ui/components/button";
 import {
   FieldGroup,
@@ -9,6 +10,7 @@ import {
 import { Input } from "@khinemyaezin/seller-ui/components/input";
 import { HalLinks, HateoasLink } from "@khinemyaezin/seller-api";
 import { useAccount } from "@/features/merchant/api/use-account";
+import { problemDetailMessage } from "@/features/merchant/lib/problem-detail";
 import { AccountBasicFormValues } from "@/features/merchant/types";
 import { ButtonStatus } from "@khinemyaezin/seller-ui/components/index";
 import { CreateAccountRequest } from "@/features/merchant/types";
@@ -44,10 +46,10 @@ export default function AccountBasicForm({
   const countryOptions = useCountryOptions(countries.data);
 
   function handleOnSubmit(value: AccountBasicFormValues) {
-    if (submitAccount.isPending) return;
+    if (submitAccount.isPending || submitAccount.isSuccess) return;
     const payload: CreateAccountRequest = {
       displayName: value.displayName.trim(),
-      primaryMarketCountryCode: value.primaryMarketCountryCode,
+      primaryMarketCountryCode: value.primaryMarketCountryCode.trim().toUpperCase(),
     };
     submitAccount.mutate(
       { link, request: payload },
@@ -56,6 +58,9 @@ export default function AccountBasicForm({
           if (onSuccess) {
             onSuccess(response._links, response);
           }
+        },
+        onError: (error) => {
+          toast.error(problemDetailMessage(error, "Could not start your application"));
         },
       },
     );
@@ -66,7 +71,7 @@ export default function AccountBasicForm({
       <form onSubmit={handleSubmit(handleOnSubmit)}>
         <FieldGroup>
           <Field data-invalid={!!errors.displayName}>
-            <FieldLabel htmlFor="displayName">Name</FieldLabel>
+            <FieldLabel htmlFor="displayName">Display Name</FieldLabel>
             <Input
               id="displayName"
               {...register("displayName", {
@@ -100,13 +105,15 @@ export default function AccountBasicForm({
               ))}
             </NativeSelect>
             {countries.isError && (
-              <button
+              <Button
                 type="button"
-                className="text-sm underline"
+                variant="link"
+                size="sm"
+                className="h-auto w-fit p-0"
                 onClick={() => void countries.refetch()}
               >
                 Retry loading markets
-              </button>
+              </Button>
             )}
             <FieldError errors={[errors.primaryMarketCountryCode]} />
           </Field>
