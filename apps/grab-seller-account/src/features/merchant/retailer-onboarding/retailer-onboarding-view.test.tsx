@@ -172,7 +172,9 @@ describe("RetailerAccountOnboardingView", () => {
       expect(screen.getByRole("status")).toBeInTheDocument();
       expect(screen.getByText("Account active")).toBeInTheDocument();
       expect(screen.getByRole("link", { name: /go to seller portal/i })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: /start new application/i })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /start new application/i }),
+      ).not.toBeInTheDocument();
     });
   });
 

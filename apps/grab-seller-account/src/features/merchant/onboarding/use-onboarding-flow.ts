@@ -117,7 +117,10 @@ export function useOnboardingFlow({
 
   const reapplyLink =
     variant === "retailer"
-      ? resolveLink(applicationState?._links, SellerApiLinks.merchantApplication.createB2cApplication)
+      ? resolveLink(
+          applicationState?._links,
+          SellerApiLinks.merchantApplication.createB2cApplication,
+        )
       : undefined;
 
   const isReapplying = Boolean(activeOverrides?.reapplying);
