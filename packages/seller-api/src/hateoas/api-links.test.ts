@@ -16,6 +16,7 @@ function relationValues(): string[] {
     ...Object.values(SellerApiLinks.merchant),
     ...Object.values(SellerApiLinks.merchantApplication),
     ...Object.values(SellerApiLinks.merchantMember),
+    ...Object.values(SellerApiLinks.merchantRole),
     ...Object.values(SellerApiLinks.facility),
     ...Object.values(SellerApiLinks.inventory),
     ...Object.values(SellerApiLinks.reorderSuggestion),
@@ -39,16 +40,36 @@ describe("SellerApiLinks", () => {
     expect(SellerApiLinks.facility.getLocation).toBe("get-location");
     expect(SellerApiLinks.inventory.getInventoryItem).toBe("get-inventory-item");
     expect(SellerApiLinks.reorderSuggestion.listSuggestions).toBe("list-reorder-suggestions");
-    expect(SellerApiLinks.merchant.updateMerchantProfile).toBe("update-merchant-profile");
+    expect(SellerApiLinks.merchant.updateMerchant).toBe("update-merchant");
+    expect(SellerApiLinks.session.acceptAccessInvitationByToken).toBe(
+      "accept-access-invitation-by-token",
+    );
+    expect(SellerApiLinks.session.acceptAccessInvitation).toBe("accept-access-invitation");
+    expect(SellerApiLinks.session.getSession).toBe("get-session");
+    expect(SellerApiLinks.session.listAccessAssignments).toBe("list-access-assignments");
+    expect(SellerApiLinks.session.listAccessInvitations).toBe("list-access-invitations");
     expect(SellerApiLinks.session.selectContext).toBe("select-context");
     expect(SellerApiLinks.session.switchContext).toBe("switch-context");
     expect(SellerApiLinks.merchant.getMerchant).toBe("get-merchant");
+    expect(SellerApiLinks.merchantApplication.getMerchantOnboarding).toBe(
+      "get-merchant-onboarding",
+    );
+    expect(SellerApiLinks.merchantApplication.getApplication).toBe("get-application");
+    expect(SellerApiLinks.merchantApplication.submitApplication).toBe("submit-application");
+    expect(SellerApiLinks.merchantApplication.getB2cApplication).toBe("get-b2c-application");
+    expect(SellerApiLinks.merchantApplication.createB2cApplication).toBe("create-b2c-application");
+    expect(SellerApiLinks.merchantMember.getMember).toBe("get-merchant-member");
+    expect(SellerApiLinks.merchantMember.createMerchantAccessInvitation).toBe(
+      "create-merchant-access-invitation",
+    );
+    expect(SellerApiLinks.merchantRole.updateRole).toBe("update-merchant-role");
+    expect(SellerApiLinks.merchantRole.removeRole).toBe("remove-merchant-role");
   });
 
   it("defines discovery root relations and the standard self relation", () => {
     expect(SellerDiscoveryApiLinks.self).toBe("self");
     expect(SellerDiscoveryApiLinks.eventStream).toBe("event-stream");
-    expect(SellerDiscoveryApiLinks.identityRoot).toBe("get-identity-root");
+    expect(SellerDiscoveryApiLinks.authRoot).toBe("get-auth-root");
     expect(SellerDiscoveryApiLinks.merchantRoot).toBe("get-merchant-root");
   });
 

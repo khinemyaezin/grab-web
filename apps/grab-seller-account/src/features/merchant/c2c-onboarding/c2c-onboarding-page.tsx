@@ -1,19 +1,24 @@
 import C2cAccountOnboardingView from "./c2c-onboarding-view";
-import { useRoot } from "@/features/merchant/api/use-root";
+import {
+  useOnboardingApplications,
+  useRegionCountriesLink,
+} from "@/features/merchant/api/use-root";
 import { OnboardingPageLayout } from "@/features/merchant/ui/onboarding-page-layout";
 
 export default function C2cOnboardingPage() {
-  const { data: root } = useRoot();
+  const { data: applications } = useOnboardingApplications();
+  const listRegionCountriesLink = useRegionCountriesLink();
 
   return (
     <OnboardingPageLayout
       title="Welcome to Seller Central"
       description="Let’s get your business started. We’ll guide you through the setup process."
     >
-      {root && (
+      {applications && (
         <C2cAccountOnboardingView
-          createApplicationLink={root.createC2cApplication}
-          getApplicationLink={root.getC2cApplication}
+          createApplicationLink={applications.createC2cApplication}
+          getApplicationLink={applications.getC2cApplication}
+          listRegionCountriesLink={listRegionCountriesLink}
         />
       )}
     </OnboardingPageLayout>

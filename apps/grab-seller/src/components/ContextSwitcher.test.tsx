@@ -17,7 +17,7 @@ const sampleContexts: AccessContextOption[] = [
     scopeId: "m-1",
     title: "Sunrise Bakery",
     subtitle: "Merchant · Phnom Penh",
-    selectHref: "/api/v1/identity/session/contexts/asg-1/select",
+    selectHref: "/api/v1/identity/session/access-assignments/asg-1/selection",
   },
   {
     assignmentId: "asg-2",
@@ -26,7 +26,7 @@ const sampleContexts: AccessContextOption[] = [
     scopeId: "s-2",
     title: "Riverside Cafe",
     subtitle: "Store · Siem Reap",
-    selectHref: "/api/v1/identity/session/contexts/asg-2/select",
+    selectHref: "/api/v1/identity/session/access-assignments/asg-2/selection",
   },
 ];
 
@@ -122,7 +122,7 @@ describe("ContextSwitcher", () => {
 
     await waitFor(() => {
       expect(authValue.selectContext).toHaveBeenCalledWith(
-        "/api/v1/identity/session/contexts/asg-2/select",
+        "/api/v1/identity/session/access-assignments/asg-2/selection",
       );
     });
   });
@@ -137,7 +137,7 @@ describe("ContextSwitcher", () => {
 
     await waitFor(() => {
       expect(authValue.selectContext).toHaveBeenCalledWith(
-        "/api/v1/identity/session/contexts/asg-2/select",
+        "/api/v1/identity/session/access-assignments/asg-2/selection",
       );
     });
 

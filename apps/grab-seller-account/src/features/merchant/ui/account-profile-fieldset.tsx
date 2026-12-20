@@ -8,7 +8,13 @@ import { Input } from "@khinemyaezin/seller-ui/components/input";
 import { useFormContext } from "react-hook-form";
 import { AccountProfileFormValues } from "@/features/merchant/types";
 
-export default function AccountProfileFieldSet() {
+export type AccountProfileFieldSetProps = {
+  legalNameLabel?: string;
+};
+
+export default function AccountProfileFieldSet({
+  legalNameLabel = "Legal Name",
+}: AccountProfileFieldSetProps) {
   const {
     register,
     formState: { errors },
@@ -16,25 +22,17 @@ export default function AccountProfileFieldSet() {
   return (
     <FieldGroup>
       <Field data-invalid={!!errors.legalName}>
-        <FieldLabel htmlFor="legalName">Legal Name</FieldLabel>
+        <FieldLabel htmlFor="legalName">{legalNameLabel}</FieldLabel>
         <Input
           id="legalName"
-          {...register("legalName", { required: "Legal Name is required" })}
+          {...register("legalName", {
+            required: `${legalNameLabel} is required`,
+            validate: (value) => value.trim().length > 0 || `${legalNameLabel} is required`,
+          })}
           required
           aria-invalid={Boolean(errors.legalName)}
         />
         <FieldError errors={[errors.legalName]} />
-      </Field>
-
-      <Field data-invalid={!!errors.displayName}>
-        <FieldLabel htmlFor="displayName">Display Name</FieldLabel>
-        <Input
-          id="displayName"
-          {...register("displayName", { required: "Display Name is required" })}
-          required
-          aria-invalid={Boolean(errors.displayName)}
-        />
-        <FieldError errors={[errors.displayName]} />
       </Field>
 
       <Field data-invalid={!!errors.contactEmail}>
@@ -53,7 +51,10 @@ export default function AccountProfileFieldSet() {
         <FieldLabel htmlFor="contactPhone">Contact Phone</FieldLabel>
         <Input
           id="contactPhone"
-          {...register("contactPhone", { required: "Contact Phone is required" })}
+          {...register("contactPhone", {
+            required: "Contact Phone is required",
+            validate: (value) => value.trim().length > 0 || "Contact Phone is required",
+          })}
           required
           aria-invalid={Boolean(errors.contactPhone)}
         />

@@ -14,13 +14,13 @@ import { ButtonStatus } from "@khinemyaezin/seller-ui/components/index";
 import { CreateAccountRequest } from "@/features/merchant/types";
 import { CreateSellerAccountResponse } from "@/features/merchant/types";
 import { useRegionCountries } from "@/features/merchant/api/use-region";
+import { useCountryOptions } from "@/features/merchant/ui/use-country-options";
 import { NativeSelect, NativeSelectOption } from "@khinemyaezin/seller-ui/components/native-select";
-import { useMemo } from "react";
 
 export type AccountBasicFormProps = {
   link: HateoasLink;
   countriesLink?: HateoasLink;
-  onSuccess?: (response: HalLinks) => void;
+  onSuccess?: (response: HalLinks, created?: CreateSellerAccountResponse) => void;
 };
 
 export default function AccountBasicForm({
@@ -28,7 +28,12 @@ export default function AccountBasicForm({
   countriesLink,
   onSuccess,
 }: AccountBasicFormProps) {
-  const form = useForm<AccountBasicFormValues>();
+  const form = useForm<AccountBasicFormValues>({
+    defaultValues: {
+      displayName: "",
+      primaryMarketCountryCode: "",
+    },
+  });
   const {
     handleSubmit,
     register,
@@ -36,19 +41,12 @@ export default function AccountBasicForm({
   } = form;
   const submitAccount = useAccount();
   const countries = useRegionCountries(countriesLink);
-  const countryOptions = useMemo(() => {
-    const displayNames = new Intl.DisplayNames(["en"], { type: "region" });
-    return (countries.data ?? [])
-      .map((countryCode) => ({
-        countryCode,
-        name: displayNames.of(countryCode) ?? countryCode,
-      }))
-      .sort((left, right) => left.name.localeCompare(right.name));
-  }, [countries.data]);
+  const countryOptions = useCountryOptions(countries.data);
 
   function handleOnSubmit(value: AccountBasicFormValues) {
+    if (submitAccount.isPending) return;
     const payload: CreateAccountRequest = {
-      displayName: value.displayName,
+      displayName: value.displayName.trim(),
       primaryMarketCountryCode: value.primaryMarketCountryCode,
     };
     submitAccount.mutate(
@@ -56,7 +54,7 @@ export default function AccountBasicForm({
       {
         onSuccess: (response: CreateSellerAccountResponse) => {
           if (onSuccess) {
-            onSuccess(response._links);
+            onSuccess(response._links, response);
           }
         },
       },
@@ -71,7 +69,10 @@ export default function AccountBasicForm({
             <FieldLabel htmlFor="displayName">Name</FieldLabel>
             <Input
               id="displayName"
-              {...register("displayName", { required: "Display Name is required" })}
+              {...register("displayName", {
+                required: "Display Name is required",
+                validate: (value) => value.trim().length > 0 || "Display Name is required",
+              })}
               required
               aria-invalid={Boolean(errors.displayName)}
             />
@@ -84,7 +85,6 @@ export default function AccountBasicForm({
               {...register("primaryMarketCountryCode", { required: "Primary market is required" })}
               disabled={countries.isLoading || countries.isError || countries.data?.length === 0}
               aria-invalid={Boolean(errors.primaryMarketCountryCode)}
-              defaultValue=""
             >
               <NativeSelectOption value="">
                 {countries.isLoading

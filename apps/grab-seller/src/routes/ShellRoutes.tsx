@@ -10,7 +10,7 @@ import {
   InventoryLocationsRemote,
   InventoryStockRemote,
 } from "./inventory";
-import { AccountRemote, StorefrontRemote } from "./account";
+import { AccountRemote, StaffRemote, StorefrontRemote } from "./account";
 import { LoginRedirectPage } from "./auth";
 import { RequireAuth } from "./RequireAuth";
 
@@ -26,6 +26,7 @@ export function ShellRoutes() {
           <Route index element={<DashboardPage />} />
           <Route path={`/${routes.products}/*`} element={<CatalogRemote />} />
           <Route path={`/${routes.storefronts}/*`} element={<StorefrontRemote />} />
+          <Route path={`/${routes.staff}/*`} element={<StaffRemote />} />
           <Route path={`/${routes.inventory}/*`} element={<InventoryDashboardRemote />} />
           <Route path={`/${routes.locations}/*`} element={<InventoryLocationsRemote />} />
           <Route path={`/${routes.stock}/*`} element={<InventoryStockRemote />} />

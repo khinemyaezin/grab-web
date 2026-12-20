@@ -6,6 +6,7 @@ import { useAccountApplicationSubmit } from "@/features/merchant/api/use-account
 import { ButtonStatus } from "@khinemyaezin/seller-ui/components/index";
 
 export type OnboardingApplicationSummary = {
+  merchantId?: string | null;
   displayName?: string | null;
   primaryMarketCountryCode?: string | null;
   legalName?: string | null;
@@ -27,6 +28,7 @@ export type OnboardingApplicationSummary = {
 
 export type AccountOnboardingSubmitProps = {
   link: HateoasLink;
+  applicationId?: string;
   summary?: OnboardingApplicationSummary;
   submitLabel?: string;
   description?: string;
@@ -35,6 +37,7 @@ export type AccountOnboardingSubmitProps = {
 
 export default function AccountOnboardingSubmit({
   link,
+  applicationId,
   summary,
   submitLabel = "Submit for Review",
   description = "Review your saved details below and submit your application for platform review.",
@@ -45,8 +48,14 @@ export default function AccountOnboardingSubmit({
   async function handleOnSubmit() {
     if (submitApplication.isPending) return;
 
+    const resolvedApplicationId = applicationId ?? summary?.merchantId ?? "";
+    if (!resolvedApplicationId) {
+      toast.error("Application identifier is missing");
+      return;
+    }
+
     try {
-      await submitApplication.mutateAsync({ link });
+      await submitApplication.mutateAsync({ link, applicationId: resolvedApplicationId });
       onSuccess?.();
     } catch (error) {
       toast.error(

@@ -6,11 +6,15 @@ import type { PlatformApiClient } from "@khinemyaezin/seller-contracts";
 import type { HateoasLink } from "../hateoas.js";
 import type { IdentityLinks, RawIdentityProfile } from "./types.js";
 
-vi.mock("./link-discovery.js", () => ({
-  identityLinkDiscovery: {
-    root: vi.fn(),
-  },
-}));
+vi.mock("./link-discovery.js", async () => {
+  const actual = await vi.importActual<typeof import("./link-discovery.js")>("./link-discovery.js");
+  return {
+    ...actual,
+    identityLinkDiscovery: {
+      root: vi.fn(),
+    },
+  };
+});
 
 describe("createIdentityService", () => {
   const mockApi = {
@@ -19,7 +23,7 @@ describe("createIdentityService", () => {
 
   const mockEntryLink: HateoasLink = { href: "/api/identity" };
   const mockIdentityRoot: IdentityLinks = {
-    getProfile: { href: "/api/profile" },
+    getSession: { href: "/api/v1/identity/session" },
     login: { href: "http://localhost:9000/oauth2/authorize?client_id=seller-bff" },
     logout: { href: "/api/logout" },
     csrfToken: { href: "/api/csrf" },
@@ -96,7 +100,7 @@ describe("createIdentityService", () => {
       const service = createIdentityService(mockApi, mockEntryLink);
       const profile = await service.getProfile();
 
-      expect(mockApi.followLink).toHaveBeenCalledWith(mockIdentityRoot.getProfile, "GET");
+      expect(mockApi.followLink).toHaveBeenCalledWith(mockIdentityRoot.getSession, "GET");
 
       expect(profile).toEqual({
         id: "user-1",
@@ -141,12 +145,12 @@ describe("createIdentityService", () => {
       expect(profile.avatar).toBeUndefined();
     });
 
-    it("throws if identity root does not expose getProfile", async () => {
+    it("throws if auth root does not expose getSession", async () => {
       vi.mocked(identityLinkDiscovery.root).mockResolvedValueOnce({});
       const service = createIdentityService(mockApi, mockEntryLink);
 
       await expect(service.getProfile()).rejects.toThrow(
-        "Identity root does not expose a 'get-profile' link",
+        "Auth root does not expose a 'get-session' link",
       );
     });
 
@@ -171,7 +175,7 @@ describe("createIdentityService", () => {
         .mockResolvedValueOnce({
           ...sampleRawProfile,
           _links: {
-            "list-access-contexts": { href: "/api/v1/identity/session/contexts" },
+            "list-access-assignments": { href: "/api/v1/identity/session/access-assignments" },
           },
         })
         .mockResolvedValueOnce({
@@ -186,7 +190,7 @@ describe("createIdentityService", () => {
                 subtitle: "Merchant · Phnom Penh",
                 _links: {
                   "select-context": {
-                    href: "/api/v1/identity/session/contexts/asg-1/select",
+                    href: "/api/v1/identity/session/access-assignments/asg-1/selection",
                   },
                 },
               },
@@ -199,7 +203,7 @@ describe("createIdentityService", () => {
 
       expect(mockApi.followLink).toHaveBeenNthCalledWith(
         2,
-        { href: "/api/v1/identity/session/contexts" },
+        { href: "/api/v1/identity/session/access-assignments" },
         "GET",
       );
       expect(contexts).toEqual([
@@ -211,7 +215,7 @@ describe("createIdentityService", () => {
           expiresAt: undefined,
           title: "Acme Coffee",
           subtitle: "Merchant · Phnom Penh",
-          selectHref: "/api/v1/identity/session/contexts/asg-1/select",
+          selectHref: "/api/v1/identity/session/access-assignments/asg-1/selection",
         },
       ]);
     });
@@ -219,7 +223,7 @@ describe("createIdentityService", () => {
     it("returns an empty array when _embedded is omitted", async () => {
       vi.mocked(identityLinkDiscovery.root).mockResolvedValueOnce({
         ...mockIdentityRoot,
-        listAccessContext: { href: "/api/v1/identity/session/contexts" },
+        listAccessAssignments: { href: "/api/v1/identity/session/access-assignments" },
       });
       vi.mocked(mockApi.followLink).mockResolvedValueOnce({});
 
@@ -229,12 +233,12 @@ describe("createIdentityService", () => {
       expect(contexts).toEqual([]);
     });
 
-    it("throws when neither root nor profile exposes list-access-contexts", async () => {
+    it("throws when neither root nor session exposes list-access-assignments", async () => {
       vi.mocked(identityLinkDiscovery.root).mockResolvedValueOnce({});
       const service = createIdentityService(mockApi, mockEntryLink);
 
       await expect(service.listAccessContexts()).rejects.toThrow(
-        "Identity service does not expose a 'list-access-contexts' link",
+        "Identity service does not expose a 'list-access-assignments' link",
       );
     });
   });
@@ -263,12 +267,12 @@ describe("createIdentityService", () => {
       vi.stubGlobal("window", { location: { href: "http://localhost:3000/" } });
 
       const service = createIdentityService(mockApi, mockEntryLink);
-      await service.selectContext("/api/v1/identity/session/contexts/asg-2/select");
+      await service.selectContext("/api/v1/identity/session/access-assignments/asg-2/selection");
 
       expect(mockApi.followLink).toHaveBeenCalledWith(mockIdentityRoot.csrfToken, "GET");
       expect(form.method).toBe("POST");
       expect(form.action).toBe(
-        "http://localhost:3000/api/v1/identity/session/contexts/asg-2/select",
+        "http://localhost:3000/api/v1/identity/session/access-assignments/asg-2/selection",
       );
       expect(form.hidden).toBe(true);
       expect(input).toEqual({ type: "hidden", name: "_csrf", value: "csrf-123" });
@@ -286,13 +290,18 @@ describe("createIdentityService", () => {
   });
 
   describe("switchContext", () => {
-    it("discovers switch-context from profile and submits CSRF-protected POST form", async () => {
+    it("discovers switch-context via session -> access-assignments and submits CSRF-protected POST form", async () => {
       vi.mocked(identityLinkDiscovery.root).mockResolvedValueOnce(mockIdentityRoot);
       vi.mocked(mockApi.followLink)
         .mockResolvedValueOnce({
           ...sampleRawProfile,
           _links: {
-            "switch-context": { href: "/api/v1/identity/session/contexts/switch" },
+            "list-access-assignments": { href: "/api/v1/identity/session/access-assignments" },
+          },
+        })
+        .mockResolvedValueOnce({
+          _links: {
+            "switch-context": { href: "/api/v1/identity/session/access-assignments/selection" },
           },
         })
         .mockResolvedValueOnce({
@@ -319,7 +328,9 @@ describe("createIdentityService", () => {
       await service.switchContext();
 
       expect(form.method).toBe("POST");
-      expect(form.action).toBe("http://localhost:3000/api/v1/identity/session/contexts/switch");
+      expect(form.action).toBe(
+        "http://localhost:3000/api/v1/identity/session/access-assignments/selection",
+      );
       expect(input).toEqual({ type: "hidden", name: "_csrf", value: "csrf-456" });
       expect(form.submit).toHaveBeenCalledOnce();
       vi.unstubAllGlobals();
@@ -359,7 +370,7 @@ describe("createIdentityService", () => {
       vi.mocked(identityLinkDiscovery.root).mockResolvedValueOnce({});
       const service = createIdentityService(mockApi, mockEntryLink);
 
-      await expect(service.login()).rejects.toThrow("Identity root does not expose a 'login' link");
+      await expect(service.login()).rejects.toThrow("Auth root does not expose a 'login' link");
     });
 
     it("throws if window is undefined", async () => {
@@ -524,13 +535,44 @@ describe("createIdentityService", () => {
       vi.unstubAllGlobals();
     });
 
-    it("throws if identity root does not expose logout", async () => {
+    it("discovers logout from get-session when auth root does not expose logout", async () => {
+      vi.mocked(identityLinkDiscovery.root).mockResolvedValueOnce({
+        getSession: { href: "/api/v1/identity/session" },
+        csrfToken: { href: "/api/csrf" },
+      });
+      const targetLogoutUrl = "http://localhost:9000/connect/logout";
+      vi.mocked(mockApi.followLink)
+        .mockResolvedValueOnce({
+          ...sampleRawProfile,
+          _links: { logout: { href: "/api/v1/identity/auth/logout" } },
+        })
+        .mockResolvedValueOnce({ logoutUrl: targetLogoutUrl });
+
+      const assignMock = vi.fn();
+      vi.stubGlobal("window", { location: { assign: assignMock, href: "http://localhost/" } });
+
+      const service = createIdentityService(mockApi, mockEntryLink);
+      await service.logout();
+
+      expect(mockApi.followLink).toHaveBeenNthCalledWith(
+        1,
+        { href: "/api/v1/identity/session" },
+        "GET",
+      );
+      expect(mockApi.followLink).toHaveBeenNthCalledWith(
+        2,
+        { href: "/api/v1/identity/auth/logout" },
+        "POST",
+      );
+      expect(assignMock).toHaveBeenCalledWith(targetLogoutUrl);
+      vi.unstubAllGlobals();
+    });
+
+    it("throws if session does not expose logout", async () => {
       vi.mocked(identityLinkDiscovery.root).mockResolvedValueOnce({});
       const service = createIdentityService(mockApi, mockEntryLink);
 
-      await expect(service.logout()).rejects.toThrow(
-        "Identity root does not expose a 'logout' link",
-      );
+      await expect(service.logout()).rejects.toThrow("Session does not expose a 'logout' link");
     });
   });
 });

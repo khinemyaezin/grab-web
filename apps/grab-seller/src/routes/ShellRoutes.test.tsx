@@ -37,6 +37,7 @@ vi.mock("../pages/DashboardPage", () => ({
 
 vi.mock("./account", () => ({
   AccountRemote: () => <div data-testid="account-remote">Onboarding Remote</div>,
+  StaffRemote: () => <div data-testid="staff-remote">Staff Remote</div>,
   StorefrontRemote: () => <div>Storefront Remote</div>,
 }));
 

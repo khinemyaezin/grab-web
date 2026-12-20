@@ -46,7 +46,7 @@ export default function LocationTable({
 }: LocationTableProps) {
   const pagedLocationLink = useInventoryLink("searchLocation");
   const { data } = useLocations(pagedLocationLink, filter);
-  const locations = data?._embedded?.locationResponseList ?? [];
+  const locations = data?._embedded?.facilityLocationResponseList ?? [];
   const showPagination = (data?.page.totalPages ?? 0) > 1;
 
   if (locations.length == 0) return <NoLocations />;
@@ -57,7 +57,6 @@ export default function LocationTable({
         <TableRow className="bg-muted">
           <TableHead>Name</TableHead>
           <TableHead>Type</TableHead>
-          <TableHead>Address</TableHead>
           <TableHead>Status</TableHead>
           <TableHead></TableHead>
         </TableRow>
@@ -160,9 +159,6 @@ function LocationTableRow({ location, onLifecycleEvent }: LocationTableRowProps)
       </TableCell>
       <TableCell>
         <Badge variant="secondary">{location.type}</Badge>
-      </TableCell>
-      <TableCell className="text-muted-foreground">
-        {[location.address.city, location.address.country].filter(Boolean).join(", ")}
       </TableCell>
       <TableCell>
         <Badge>{location.active ? "Active" : "Inactive"}</Badge>

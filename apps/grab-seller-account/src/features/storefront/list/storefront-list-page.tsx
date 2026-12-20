@@ -2,15 +2,15 @@ import { Header } from "@khinemyaezin/seller-ui/layout/header";
 import { usePlatform, useShellBreadcrumb } from "@khinemyaezin/seller-ui";
 import { QueryState } from "@khinemyaezin/seller-ui/components/query-state";
 import { Card, CardContent } from "@khinemyaezin/seller-ui/components/card";
-import { useMerchantLink, useRoot } from "@/features/merchant/api/use-root";
+import { useMerchantAggregate } from "@/features/merchant/api/use-root";
 import type { StorefrontLifecycleEvent } from "@/features/storefront/types";
 import { StorefrontsView } from "./storefronts-view";
 
 export default function StorefrontListPage() {
   const platform = usePlatform();
-  const { isLoading, isError } = useRoot();
-  const listStorefrontsLink = useMerchantLink("listStorefronts");
-  const createStorefrontLink = useMerchantLink("createStorefront");
+  const { isLoading, isError, links } = useMerchantAggregate();
+  const listStorefrontsLink = links?.listStorefronts;
+  const createStorefrontLink = links?.createStorefront;
 
   useShellBreadcrumb("Storefronts");
 

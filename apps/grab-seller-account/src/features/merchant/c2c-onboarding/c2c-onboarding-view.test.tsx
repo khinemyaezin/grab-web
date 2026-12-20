@@ -19,11 +19,7 @@ vi.mock("@khinemyaezin/seller-ui", async (importOriginal) => {
 });
 
 vi.mock("@/features/merchant/api/use-root", () => ({
-  useRoot: () => ({
-    data: {
-      listRegionCountries: { href: "/api/region/countries" },
-    },
-  }),
+  useRegionCountriesLink: () => ({ href: "/api/v1/regions/countries" }),
 }));
 
 describe("C2cAccountOnboardingView", () => {
@@ -103,7 +99,7 @@ describe("C2cAccountOnboardingView", () => {
       completedContactInfo: false,
       completedAddressInfo: false,
       _links: {
-        "update-merchant-profile": { href: "/api/v1/merchants/mer-c2c/profile" },
+        "update-merchant": { href: "/api/v1/merchants/mer-c2c" },
       },
     });
 
@@ -117,8 +113,9 @@ describe("C2cAccountOnboardingView", () => {
 
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Contact & Pickup Address" })).toBeInTheDocument();
+      expect(screen.getByLabelText(/Full Name/i)).toBeInTheDocument();
+      expect(screen.queryByLabelText(/Display Name/i)).not.toBeInTheDocument();
       expect(screen.getByLabelText(/Pickup \/ Return Street Address/i)).toBeInTheDocument();
-      expect(screen.getByDisplayValue("Alex Closet")).toBeInTheDocument();
       expect(screen.getByDisplayValue("SG")).toBeInTheDocument();
       expect(screen.queryByLabelText(/Registration Number/i)).not.toBeInTheDocument();
     });
@@ -126,6 +123,7 @@ describe("C2cAccountOnboardingView", () => {
 
   it("renders Step 3 review summary with pickup/return address and Activate Store CTA", async () => {
     mockApi.followLink.mockResolvedValue({
+      merchantId: "mer-c2c",
       status: "DRAFT",
       type: "C2C_SELLER",
       primaryMarketCountryCode: "SG",
@@ -141,7 +139,7 @@ describe("C2cAccountOnboardingView", () => {
       completedContactInfo: true,
       completedAddressInfo: true,
       _links: {
-        "submit-merchant-application": { href: "/api/v1/merchants/applications/mer-c2c/submit" },
+        "submit-application": { href: "/api/v1/onboarding/applications" },
       },
     });
 

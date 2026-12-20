@@ -95,7 +95,7 @@ describe("RetailerAccountOnboardingView", () => {
       completedContactInfo: false,
       completedBusinessRegistration: false,
       _links: {
-        "update-merchant-profile": { href: "/api/v1/merchants/mer-1/profile" },
+        "update-merchant": { href: "/api/v1/merchants/mer-1" },
       },
     });
 
@@ -109,7 +109,8 @@ describe("RetailerAccountOnboardingView", () => {
 
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Business Profile" })).toBeInTheDocument();
-      expect(screen.getByDisplayValue("Urban Wear")).toBeInTheDocument();
+      expect(screen.getByLabelText(/Legal Business Name/i)).toBeInTheDocument();
+      expect(screen.queryByLabelText(/Display Name/i)).not.toBeInTheDocument();
       expect(screen.getByDisplayValue("SG")).toBeInTheDocument();
     });
   });
@@ -129,7 +130,7 @@ describe("RetailerAccountOnboardingView", () => {
       completedContactInfo: true,
       completedBusinessRegistration: true,
       _links: {
-        "submit-merchant-application": { href: "/api/v1/merchants/applications/mer-1/submit" },
+        "submit-application": { href: "/api/v1/onboarding/applications" },
       },
     });
 

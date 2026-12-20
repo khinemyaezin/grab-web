@@ -11,6 +11,7 @@ import {
 } from "@khinemyaezin/seller-api";
 import * as sellerUi from "@khinemyaezin/seller-ui";
 import React from "react";
+import type { CreateSellerAccountResponse } from "@/features/merchant/types";
 import { useOnboardingFlow } from "./use-onboarding-flow";
 
 vi.mock("@khinemyaezin/seller-ui", () => ({
@@ -77,7 +78,7 @@ describe("useOnboardingFlow", () => {
       completedBasicInfo: true,
       completedContactInfo: false,
       _links: {
-        [SellerApiLinks.merchant.updateMerchantProfile]: {
+        [SellerApiLinks.merchant.updateMerchant]: {
           href: "/api/merchant/profile",
         },
       },
@@ -106,7 +107,7 @@ describe("useOnboardingFlow", () => {
       completedContactInfo: true,
       completedAddressInfo: false,
       _links: {
-        [SellerApiLinks.merchant.updateMerchantProfile]: {
+        [SellerApiLinks.merchant.updateMerchant]: {
           href: "/api/merchant/profile",
         },
       },
@@ -134,7 +135,7 @@ describe("useOnboardingFlow", () => {
       completedContactInfo: true,
       completedAddressInfo: true,
       _links: {
-        [SellerApiLinks.merchantApplication.submitMerchantApplication]: {
+        [SellerApiLinks.merchantApplication.submitApplication]: {
           href: "/api/merchant/submit",
         },
       },
@@ -174,19 +175,49 @@ describe("useOnboardingFlow", () => {
     });
 
     act(() => {
-      result.current.onBasicInfoSuccess({
-        [SellerApiLinks.merchant.updateMerchantProfile]: {
-          href: "/api/merchant/profile-new",
+      result.current.onBasicInfoSuccess(
+        {
+          [SellerApiLinks.merchant.updateMerchant]: {
+            href: "/api/merchant/profile-new",
+          },
         },
-      });
+        {
+          merchantId: "mer-c2c",
+          applicantUserId: "user-1",
+          type: "C2C_SELLER",
+          primaryMarketCountryCode: "SG",
+          legalName: "",
+          displayName: "Alex Closet",
+          registration: { countryCode: "", registrationNumber: "" },
+          contact: { email: "", phone: "" },
+          registeredAddress: {
+            line1: "",
+            line2: "",
+            city: "",
+            region: "",
+            postalCode: "",
+            countryCode: "",
+          },
+          status: "DRAFT",
+          lifecycleReason: "",
+          reviewedBy: "",
+          reviewedAt: "",
+          createdAt: "",
+          updatedAt: "",
+          version: 1,
+          _links: {},
+        } satisfies CreateSellerAccountResponse,
+      );
     });
 
     expect(result.current.activeStepId).toBe("profile-details");
     expect(result.current.completeProfileLink?.href).toBe("/api/merchant/profile-new");
+    expect(result.current.initialDisplayName).toBe("Alex Closet");
+    expect(result.current.initialMarketCountryCode).toBe("SG");
 
     act(() => {
       result.current.onProfileSuccess({
-        [SellerApiLinks.merchantApplication.submitMerchantApplication]: {
+        [SellerApiLinks.merchantApplication.submitApplication]: {
           href: "/api/merchant/submit-new",
         },
       });
@@ -240,7 +271,7 @@ describe("useOnboardingFlow", () => {
       completedContactInfo: true,
       completedBusinessRegistration: false,
       _links: {
-        [SellerApiLinks.merchant.updateMerchantProfile]: {
+        [SellerApiLinks.merchant.updateMerchant]: {
           href: "/api/merchant/profile",
         },
       },
@@ -268,7 +299,7 @@ describe("useOnboardingFlow", () => {
       completedContactInfo: true,
       completedBusinessRegistration: true,
       _links: {
-        [SellerApiLinks.merchantApplication.submitMerchantApplication]: {
+        [SellerApiLinks.merchantApplication.submitApplication]: {
           href: "/api/merchant/submit",
         },
       },
@@ -309,7 +340,7 @@ describe("useOnboardingFlow", () => {
 
     act(() => {
       result.current.onBasicInfoSuccess({
-        [SellerApiLinks.merchant.updateMerchantProfile]: {
+        [SellerApiLinks.merchant.updateMerchant]: {
           href: "/api/merchant/profile-1",
         },
       });

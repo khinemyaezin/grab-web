@@ -7,7 +7,7 @@ import OnboardingWizard, {
 import C2cAccountProfileForm from "./c2c-profile-form";
 import AccountOnboardingStatus from "@/features/merchant/ui/account-onboarding-status";
 import { Skeleton } from "@khinemyaezin/seller-ui/components/index";
-import { useRoot } from "@/features/merchant/api/use-root";
+import { useRegionCountriesLink } from "@/features/merchant/api/use-root";
 import {
   useOnboardingFlow,
   type OnboardingStepId,
@@ -16,6 +16,7 @@ import { LockedStep } from "@/features/merchant/ui/locked-step";
 import type { C2CApplicationStatusResponse } from "@/features/merchant/types";
 
 export type AccountOnboardingViewProps = {
+  listRegionCountriesLink?: HateoasLink;
   createApplicationLink?: HateoasLink;
   getApplicationLink?: HateoasLink;
   onSuccess?: () => void;
@@ -24,12 +25,17 @@ export type AccountOnboardingViewProps = {
 export default function C2cAccountOnboardingView({
   createApplicationLink,
   getApplicationLink,
+  listRegionCountriesLink,
   onSuccess,
 }: AccountOnboardingViewProps) {
-  const root = useRoot().data;
+  const regionCountriesLink = useRegionCountriesLink();
+  const countriesLink = listRegionCountriesLink ?? regionCountriesLink;
   const {
     activeStepId,
+    applicationId,
     applicationState,
+    initialDisplayName,
+    initialMarketCountryCode,
     completeProfileLink,
     submitApplicationLink,
     onBasicInfoSuccess,
@@ -43,53 +49,6 @@ export default function C2cAccountOnboardingView({
   });
 
   const c2cState = applicationState as C2CApplicationStatusResponse | undefined;
-
-  const steps: OnboardingWizardStep<OnboardingStepId>[] = [
-    {
-      id: "account-registration",
-      title: "Account Registration",
-      description: "Enter your store name and primary market to open your personal shop",
-      content: createApplicationLink ? (
-        <AccountBasicForm
-          link={createApplicationLink}
-          countriesLink={root?.listRegionCountries}
-          onSuccess={onBasicInfoSuccess}
-        />
-      ) : (
-        <LockedStep>Account setup is not available right now.</LockedStep>
-      ),
-    },
-    {
-      id: "profile-details",
-      title: "Contact & Pickup Address",
-      description: "Add your contact details and pickup/return address.",
-      content: completeProfileLink ? (
-        <C2cAccountProfileForm
-          link={completeProfileLink}
-          applicationState={c2cState}
-          onSuccess={onProfileSuccess}
-        />
-      ) : (
-        <LockedStep>Account setup is not available right now.</LockedStep>
-      ),
-    },
-    {
-      id: "review",
-      title: "Review & Activate",
-      description: "Confirm your details to activate your personal store.",
-      content: submitApplicationLink ? (
-        <AccountOnboardingSubmit
-          link={submitApplicationLink}
-          summary={c2cState}
-          submitLabel="Activate Store"
-          description="Review your saved contact and pickup/return address details, then activate your personal store."
-          onSuccess={onSubmitSuccess}
-        />
-      ) : (
-        <LockedStep>Account setup is not available right now.</LockedStep>
-      ),
-    },
-  ];
 
   if (!activeStepId) {
     return (
@@ -109,6 +68,57 @@ export default function C2cAccountOnboardingView({
       />
     );
   }
+
+  const steps: OnboardingWizardStep<OnboardingStepId>[] = [
+    {
+      id: "account-registration",
+      title: "Account Registration",
+      description: "Enter your store name and primary market to open your personal shop",
+      content: createApplicationLink ? (
+        <AccountBasicForm
+          link={createApplicationLink}
+          countriesLink={countriesLink}
+          onSuccess={onBasicInfoSuccess}
+        />
+      ) : (
+        <LockedStep>Account setup is not available right now.</LockedStep>
+      ),
+    },
+    {
+      id: "profile-details",
+      title: "Contact & Pickup Address",
+      description: "Add your contact details and pickup/return address.",
+      content: completeProfileLink ? (
+        <C2cAccountProfileForm
+          link={completeProfileLink}
+          countriesLink={countriesLink}
+          applicationState={c2cState}
+          initialDisplayName={initialDisplayName}
+          initialMarketCountryCode={initialMarketCountryCode}
+          onSuccess={onProfileSuccess}
+        />
+      ) : (
+        <LockedStep>Account setup is not available right now.</LockedStep>
+      ),
+    },
+    {
+      id: "review",
+      title: "Review & Activate",
+      description: "Confirm your details to activate your personal store.",
+      content: submitApplicationLink ? (
+        <AccountOnboardingSubmit
+          link={submitApplicationLink}
+          applicationId={applicationId}
+          summary={c2cState}
+          submitLabel="Activate Store"
+          description="Review your saved contact and pickup/return address details, then activate your personal store."
+          onSuccess={onSubmitSuccess}
+        />
+      ) : (
+        <LockedStep>Account setup is not available right now.</LockedStep>
+      ),
+    },
+  ];
 
   return <OnboardingWizard steps={steps} activeStepId={activeStepId} />;
 }

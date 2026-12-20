@@ -3,8 +3,8 @@ const relation = <T extends string>(value: T): T => value;
 export const SellerDiscoveryApiLinks = {
   self: relation("self"),
   eventStream: relation("event-stream"),
+  authRoot: relation("get-auth-root"),
   catalogRoot: relation("get-catalog-root"),
-  identityRoot: relation("get-identity-root"),
   inventoryRoot: relation("get-inventory-root"),
   merchantRoot: relation("get-merchant-root"),
   pricingRoot: relation("get-pricing-root"),
@@ -21,35 +21,45 @@ export const SellerAuthApiLinks = {
 } as const;
 
 export const SellerSessionApiLinks = {
-  getProfile: relation("get-profile"),
-  listAccessContexts: relation("list-access-contexts"),
+  acceptAccessInvitation: relation("accept-access-invitation"),
+  acceptAccessInvitationByToken: relation("accept-access-invitation-by-token"),
+  getSession: relation("get-session"),
+  listAccessAssignments: relation("list-access-assignments"),
+  listAccessInvitations: relation("list-access-invitations"),
   selectContext: relation("select-context"),
   switchContext: relation("switch-context"),
 } as const;
 
 export const SellerMerchantApiLinks = {
   getMerchant: relation("get-merchant"),
-  listMerchants: relation("list-merchants"),
   listMerchantReviewQueue: relation("list-merchant-review-queue"),
-  updateMerchantProfile: relation("update-merchant-profile"),
+  updateMerchant: relation("update-merchant"),
 } as const;
 
 export const SellerMerchantApplicationApiLinks = {
-  createBusinessMerchantApplication: relation("create-business-merchant-application"),
+  createB2cApplication: relation("create-b2c-application"),
   createC2cApplication: relation("create-c2c-application"),
-  createMerchantApplication: relation("create-merchant-application"),
-  getBusinessMerchantApplication: relation("get-business-merchant-application"),
+  getApplication: relation("get-application"),
+  getB2cApplication: relation("get-b2c-application"),
   getC2cApplication: relation("get-c2c-application"),
-  getMerchantApplication: relation("get-merchant-application"),
-  submitMerchantApplication: relation("submit-merchant-application"),
+  getMerchantOnboarding: relation("get-merchant-onboarding"),
+  submitApplication: relation("submit-application"),
 } as const;
 
 export const SellerMerchantMemberApiLinks = {
-  acceptInvitation: relation("accept-merchant-member-invitation"),
-  inviteMember: relation("invite-merchant-member"),
+  createMerchantAccessInvitation: relation("create-merchant-access-invitation"),
+  getMember: relation("get-merchant-member"),
   listMembers: relation("list-merchant-members"),
   removeMember: relation("remove-merchant-member"),
   updateRole: relation("update-merchant-member-role"),
+} as const;
+
+export const SellerMerchantRoleApiLinks = {
+  createRole: relation("create-merchant-role"),
+  listAssignableAuthorities: relation("list-assignable-merchant-authorities"),
+  listRoles: relation("list-merchant-roles"),
+  removeRole: relation("remove-merchant-role"),
+  updateRole: relation("update-merchant-role"),
 } as const;
 
 export const SellerFacilityApiLinks = {
@@ -212,6 +222,7 @@ export const SellerApiLinks = {
   merchant: SellerMerchantApiLinks,
   merchantApplication: SellerMerchantApplicationApiLinks,
   merchantMember: SellerMerchantMemberApiLinks,
+  merchantRole: SellerMerchantRoleApiLinks,
   facility: SellerFacilityApiLinks,
   inventory: SellerInventoryApiLinks,
   reorderSuggestion: SellerReorderSuggestionApiLinks,
@@ -237,6 +248,7 @@ export type SellerCanonicalRelation =
   | RelationValues<typeof SellerMerchantApiLinks>
   | RelationValues<typeof SellerMerchantApplicationApiLinks>
   | RelationValues<typeof SellerMerchantMemberApiLinks>
+  | RelationValues<typeof SellerMerchantRoleApiLinks>
   | RelationValues<typeof SellerFacilityApiLinks>
   | RelationValues<typeof SellerInventoryApiLinks>
   | RelationValues<typeof SellerReorderSuggestionApiLinks>

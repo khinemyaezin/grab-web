@@ -60,7 +60,11 @@ export function useRetailerApplicationGet(link?: HateoasLink) {
 
 export function useAccountApplicationSubmit() {
   const api = useApi();
-  return useMutation<SubmitSellerAccountResponse, Error, { link: HateoasLink }>({
-    mutationFn: ({ link }) => api.followLink(link, "POST"),
+  return useMutation<
+    SubmitSellerAccountResponse,
+    Error,
+    { link: HateoasLink; applicationId: string }
+  >({
+    mutationFn: ({ link, applicationId }) => api.followLink(link, "POST", { applicationId }),
   });
 }

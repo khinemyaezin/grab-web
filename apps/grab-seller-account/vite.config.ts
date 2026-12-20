@@ -10,6 +10,7 @@ export default createRemoteConfig({
   exposes: {
     "./Routes": "./src/app/AppRoutes.tsx",
     "./StorefrontRoutes": "./src/app/StorefrontRoutes.tsx",
+    "./StaffRoutes": "./src/app/StaffRoutes.tsx",
     "./Service": "./src/features/merchant/api/seller-account-service.ts",
   },
 });

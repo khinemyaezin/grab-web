@@ -2,7 +2,7 @@ import { SellerDiscoveryApiLinks } from "./api-links.js";
 
 /** @deprecated Use SellerDiscoveryApiLinks instead. */
 export const ref = {
-  ROOT_INDENTITY: SellerDiscoveryApiLinks.identityRoot,
+  ROOT_INDENTITY: SellerDiscoveryApiLinks.authRoot,
   ROOT_MERCHANT: SellerDiscoveryApiLinks.merchantRoot,
   ROOT_CATALOG: SellerDiscoveryApiLinks.catalogRoot,
   ROOT_INVENTORY: SellerDiscoveryApiLinks.inventoryRoot,

@@ -1,6 +1,7 @@
-import { LogOutIcon, StoreIcon } from "lucide-react";
+import { LogOutIcon, MailIcon, StoreIcon } from "lucide-react";
 import { Link } from "react-router";
 import { UserAvatarDetails } from "@khinemyaezin/seller-ui";
+import { Badge } from "@khinemyaezin/seller-ui/components/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@khinemyaezin/seller-ui/components/dropdown-menu";
 import { routes, type User } from "@khinemyaezin/seller-contracts";
+import { usePendingInvitations } from "../hooks/use-pending-invitations";
 import { ContextSwitcher } from "./ContextSwitcher";
 
 export type UserMenuProps = {
@@ -19,6 +21,8 @@ export type UserMenuProps = {
 };
 
 export function UserMenu({ user, onLogout, trigger }: UserMenuProps) {
+  const { data: pendingInvitations = [] } = usePendingInvitations();
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
@@ -40,6 +44,17 @@ export function UserMenu({ user, onLogout, trigger }: UserMenuProps) {
             Onboarding
           </Link>
         </DropdownMenuItem>
+        {pendingInvitations.length > 0 && (
+          <DropdownMenuItem asChild>
+            <Link to={`/${routes.onboarding}`}>
+              <MailIcon className="mr-2 size-4" />
+              <span className="flex-1">Invitations</span>
+              <Badge variant="default" className="ml-2">
+                {pendingInvitations.length}
+              </Badge>
+            </Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={onLogout} variant="destructive">
           <LogOutIcon className="mr-2 size-4" />

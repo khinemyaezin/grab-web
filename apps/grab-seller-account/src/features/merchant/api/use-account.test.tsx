@@ -120,19 +120,19 @@ describe("useAccount hooks", () => {
   });
 
   describe("useAccountApplicationSubmit", () => {
-    it("should call api.followLink with POST and no body", async () => {
+    it("should call api.followLink with POST and applicationId body", async () => {
       const { result } = renderHook(() => useAccountApplicationSubmit(), { wrapper });
       const mockResponse = { success: true };
       mockApi.followLink.mockResolvedValue(mockResponse as any);
 
-      const link = { href: "/api/submit", rel: "submit" };
-      result.current.mutate({ link });
+      const link = { href: "/api/v1/onboarding/applications", rel: "submit-application" };
+      result.current.mutate({ link, applicationId: "mer-1" });
 
       await waitFor(() => {
         expect(result.current.isSuccess).toBe(true);
       });
 
-      expect(mockApi.followLink).toHaveBeenCalledWith(link, "POST");
+      expect(mockApi.followLink).toHaveBeenCalledWith(link, "POST", { applicationId: "mer-1" });
     });
   });
 });

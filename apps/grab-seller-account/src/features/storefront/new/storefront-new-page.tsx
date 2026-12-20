@@ -7,15 +7,15 @@ import { Header } from "@khinemyaezin/seller-ui/layout/header";
 import { usePlatform, useShellBreadcrumb } from "@khinemyaezin/seller-ui";
 import { QueryState } from "@khinemyaezin/seller-ui/components/query-state";
 import { Card, CardContent } from "@khinemyaezin/seller-ui/components/card";
-import { useMerchantLink, useRoot } from "@/features/merchant/api/use-root";
+import { useMerchantAggregate } from "@/features/merchant/api/use-root";
 import { StorefrontNewForm } from "./storefront-new-form";
 import { useStorefrontCreateEvents } from "./use-storefront-create-events";
 
 export default function StorefrontNewPage() {
   const navigate = useNavigate();
   const platform = usePlatform();
-  const { isLoading, isError } = useRoot();
-  const createStorefrontLink = useMerchantLink("createStorefront");
+  const { isLoading, isError, links } = useMerchantAggregate();
+  const createStorefrontLink = links?.createStorefront;
   const { handleEvent } = useStorefrontCreateEvents();
 
   useShellBreadcrumb("Add Storefront");

@@ -36,7 +36,7 @@ export function useStorefronts(link?: HateoasLink) {
 export function useStorefront(link?: HateoasLink, storefrontId?: string) {
   const api = useApi();
   const expanded =
-    link && storefrontId ? resolveUrlTemplate({ id: storefrontId }, link) : undefined;
+    link && storefrontId ? resolveUrlTemplate({ storefrontId, id: storefrontId }, link) : undefined;
 
   return useQuery<StorefrontResponse>({
     queryKey: ["storefront", storefrontId],

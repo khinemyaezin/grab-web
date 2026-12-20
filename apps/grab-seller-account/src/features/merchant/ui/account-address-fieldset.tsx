@@ -1,3 +1,4 @@
+import type { HateoasLink } from "@khinemyaezin/seller-api";
 import {
   Field,
   FieldError,
@@ -7,8 +8,13 @@ import {
 import { Input } from "@khinemyaezin/seller-ui/components/input";
 import { useFormContext } from "react-hook-form";
 import type { AccountAddressFormValues } from "@/features/merchant/types";
+import { CountrySelectField } from "@/features/merchant/ui/country-select-field";
 
-export default function AccountAddressFieldSet() {
+export type AccountAddressFieldSetProps = {
+  countriesLink?: HateoasLink;
+};
+
+export default function AccountAddressFieldSet({ countriesLink }: AccountAddressFieldSetProps) {
   const {
     register,
     formState: { errors },
@@ -67,24 +73,13 @@ export default function AccountAddressFieldSet() {
           <FieldError errors={[errors.addressPostalCode]} />
         </Field>
 
-        <Field data-invalid={!!errors.addressCountryCode}>
-          <FieldLabel htmlFor="addressCountryCode">Country (ISO)</FieldLabel>
-          <Input
-            id="addressCountryCode"
-            maxLength={2}
-            placeholder="SG"
-            {...register("addressCountryCode", {
-              required: "Country code is required",
-              pattern: {
-                value: /^[A-Za-z]{2}$/,
-                message: "Must be a 2-letter ISO country code",
-              },
-            })}
-            required
-            aria-invalid={Boolean(errors.addressCountryCode)}
-          />
-          <FieldError errors={[errors.addressCountryCode]} />
-        </Field>
+        <CountrySelectField<AccountAddressFormValues>
+          name="addressCountryCode"
+          id="addressCountryCode"
+          label="Country"
+          requiredMessage="Country is required"
+          countriesLink={countriesLink}
+        />
       </div>
     </FieldGroup>
   );

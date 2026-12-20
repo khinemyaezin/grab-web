@@ -43,7 +43,7 @@ describe("ContextBar", () => {
     expect(getByText(/Product details/)).toBeTruthy();
   });
 
-  it("performs save with a unique producer ID, sets success, and emits shell:toast:v1 once", async () => {
+  it("performs save with a unique producer ID, sets success, and does not emit duplicate generic toast", async () => {
     const events = createHostEventBus();
     const platform = createMockPlatform({ events });
 
@@ -83,14 +83,11 @@ describe("ContextBar", () => {
       });
     });
 
-    expect(toastListener).toHaveBeenCalledOnce();
-    expect(toastListener).toHaveBeenCalledWith({
-      type: "success",
-      message: "All changes saved successfully",
-    });
+    expect(toastListener).not.toHaveBeenCalled();
+    expect(getByRole("button", { name: /saved/i })).toBeTruthy();
   });
 
-  it("settles as failed and emits error toast once when a group fails", async () => {
+  it("settles as failed without emitting duplicate generic toast when a group fails", async () => {
     const events = createHostEventBus();
     const platform = createMockPlatform({ events });
 
@@ -131,11 +128,8 @@ describe("ContextBar", () => {
       });
     });
 
-    expect(toastListener).toHaveBeenCalledOnce();
-    expect(toastListener).toHaveBeenCalledWith({
-      type: "error",
-      message: "Failed to save changes",
-    });
+    expect(toastListener).not.toHaveBeenCalled();
+    expect(getByRole("button", { name: /save failed/i })).toBeTruthy();
   });
 
   it("discards dirty groups with unique producerId", () => {

@@ -5,7 +5,6 @@ export type AccountBasicFormValues = {
 
 export type AccountProfileFormValues = {
   legalName: string;
-  displayName: string;
   contactEmail: string;
   contactPhone: string;
 };

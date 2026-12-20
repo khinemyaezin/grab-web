@@ -1,4 +1,4 @@
-import { ChevronsUpDown, LayoutGrid, ShoppingBag, Store } from "lucide-react";
+import { ChevronsUpDown, LayoutGrid, ShoppingBag, Store, Users } from "lucide-react";
 import React from "react";
 import {
   Sidebar,
@@ -16,7 +16,6 @@ import { UserMenu } from "./UserMenu";
 
 export function AdminSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { user, logout } = useAuth();
-
   const navItems: NavItem[] = [
     {
       title: "Catalog",
@@ -49,6 +48,21 @@ export function AdminSidebar({ ...props }: React.ComponentProps<typeof Sidebar>)
       url: `/${routes.storefronts}`,
       icon: ShoppingBag,
       items: [],
+    },
+    {
+      title: "Team & Staff",
+      url: `/${routes.staffMembers}`,
+      icon: Users,
+      items: [
+        {
+          title: "Members",
+          url: `/${routes.staffMembers}`,
+        },
+        {
+          title: "Permissions",
+          url: `/${routes.staffPermissions}`,
+        },
+      ],
     },
   ];
 

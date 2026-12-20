@@ -1,8 +1,9 @@
 import { SellerDiscoveryApiLinks } from "./hateoas/api-links.js";
 
 export const ModuleDiscovery = {
-  identity: SellerDiscoveryApiLinks.identityRoot,
+  identity: SellerDiscoveryApiLinks.authRoot,
   merchant: SellerDiscoveryApiLinks.merchantRoot,
+  region: SellerDiscoveryApiLinks.regionRoot,
   catalog: SellerDiscoveryApiLinks.catalogRoot,
   inventory: SellerDiscoveryApiLinks.inventoryRoot,
   pricing: SellerDiscoveryApiLinks.pricingRoot,

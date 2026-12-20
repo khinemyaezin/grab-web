@@ -14,7 +14,7 @@ describe("seller account service", () => {
     followLink: vi.fn(),
   } as unknown as PlatformApiClient;
 
-  const mockEntryLink: HateoasLink = { href: "/merchants/root" };
+  const mockEntryLink: HateoasLink = { href: "/api/v1/merchants" };
   const mockMerchantRoot: MerchantRoot = {
     getMerchant: {
       href: "/api/v1/merchants/{merchantId}",
