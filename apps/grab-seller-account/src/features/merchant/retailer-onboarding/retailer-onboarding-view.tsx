@@ -35,9 +35,11 @@ export default function RetailerAccountOnboardingView({
     initialMarketCountryCode,
     completeProfileLink,
     submitApplicationLink,
+    reapplyLink,
     onBasicInfoSuccess,
     onProfileSuccess,
     onSubmitSuccess,
+    resetToNewApplication,
   } = useOnboardingFlow({
     createApplicationLink,
     getApplicationLink,
@@ -46,6 +48,7 @@ export default function RetailerAccountOnboardingView({
   });
 
   const businessState = applicationState as RetailerApplicationStatusResponse | undefined;
+  const effectiveCreateLink = reapplyLink ?? createApplicationLink;
 
   if (!activeStepId) {
     return (
@@ -62,6 +65,7 @@ export default function RetailerAccountOnboardingView({
       <AccountOnboardingStatus
         accountStatus={applicationState.status}
         merchantType={applicationState.type}
+        onReapply={reapplyLink ? resetToNewApplication : undefined}
       />
     );
   }
@@ -71,9 +75,9 @@ export default function RetailerAccountOnboardingView({
       id: "account-registration",
       title: "Account Registration",
       description: "Enter your store name and primary market to create an account",
-      content: createApplicationLink ? (
+      content: effectiveCreateLink ? (
         <AccountBasicForm
-          link={createApplicationLink}
+          link={effectiveCreateLink}
           countriesLink={listRegionCountriesLink}
           onSuccess={onBasicInfoSuccess}
         />

@@ -40,7 +40,11 @@ export default function AccountProfileFieldSet({
         <Input
           id="contactEmail"
           type="email"
-          {...register("contactEmail", { required: "Contact Email is required" })}
+          {...register("contactEmail", {
+            required: "Contact Email is required",
+            validate: (value) =>
+              /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value.trim()) || "Enter a valid email address",
+          })}
           required
           aria-invalid={Boolean(errors.contactEmail)}
         />

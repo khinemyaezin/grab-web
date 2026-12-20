@@ -46,7 +46,7 @@ export default function AccountOnboardingSubmit({
   const submitApplication = useAccountApplicationSubmit();
 
   async function handleOnSubmit() {
-    if (submitApplication.isPending) return;
+    if (submitApplication.isPending || submitApplication.isSuccess) return;
 
     const resolvedApplicationId = applicationId ?? summary?.merchantId ?? "";
     if (!resolvedApplicationId) {

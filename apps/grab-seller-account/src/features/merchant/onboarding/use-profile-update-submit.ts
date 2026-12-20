@@ -38,7 +38,7 @@ export function useProfileUpdateSubmit({
   function submitProfileUpdate(
     request: UpdateC2cProfileRequest | UpdateRetailerRegistrationRequest,
   ) {
-    if (!link || updateAccount.isPending) return;
+    if (!link || updateAccount.isPending || updateAccount.isSuccess) return;
     updateAccount.mutate(
       { link, request },
       {
