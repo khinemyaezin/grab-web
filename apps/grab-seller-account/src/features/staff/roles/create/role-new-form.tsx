@@ -6,6 +6,7 @@ import { AlertCircleIcon } from "lucide-react";
 import { isApiError, type HateoasLink } from "@khinemyaezin/seller-api";
 import { useContextBar } from "@khinemyaezin/seller-ui";
 import { Alert, AlertTitle } from "@khinemyaezin/seller-ui/components/alert";
+import { Button } from "@khinemyaezin/seller-ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@khinemyaezin/seller-ui/components/card";
 import {
   Field,
@@ -47,6 +48,43 @@ const DEFAULT_CREATE_ROLE_VALUES: CreateRoleFormValues = {
   description: "",
   authorityCodes: [],
 };
+
+type StarterRoleTemplate = {
+  name: string;
+  code: string;
+  description: string;
+  prefixes: string[];
+};
+
+const STARTER_ROLE_TEMPLATES: StarterRoleTemplate[] = [
+  {
+    name: "Catalog Manager",
+    code: "CATALOG_MANAGER",
+    description: "Manage products, variants, and catalog publishing.",
+    prefixes: ["CATALOG_", "PRODUCT_"],
+  },
+  {
+    name: "Inventory Clerk",
+    code: "INVENTORY_CLERK",
+    description: "Manage stock levels and fulfillment locations.",
+    prefixes: ["INVENTORY_", "STOCK_", "LOCATION_"],
+  },
+  {
+    name: "Order Clerk",
+    code: "ORDER_CLERK",
+    description: "View and process customer orders.",
+    prefixes: ["ORDER_", "FULFILLMENT_"],
+  },
+];
+
+function matchTemplateAuthorities(
+  template: StarterRoleTemplate,
+  authorities: AuthorityOptionItem[],
+): string[] {
+  return authorities
+    .map((authority) => authority.code)
+    .filter((code) => template.prefixes.some((prefix) => code.toUpperCase().startsWith(prefix)));
+}
 
 function buildRoleCode(name: string): string {
   const normalized = name
@@ -186,6 +224,42 @@ function RoleNewFormContent({
             <AlertTitle>{errors.root.message}</AlertTitle>
           </Alert>
         )}
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Starter templates</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            {STARTER_ROLE_TEMPLATES.map((template) => (
+              <Button
+                key={template.code}
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isSubmitting}
+                onClick={() => {
+                  const matched = matchTemplateAuthorities(template, authorities);
+                  codeManuallyEditedRef.current = true;
+                  setValue("name", template.name, {
+                    shouldDirty: true,
+                    shouldValidate: isSubmitted,
+                  });
+                  setValue("code", template.code, {
+                    shouldDirty: true,
+                    shouldValidate: isSubmitted,
+                  });
+                  setValue("description", template.description, { shouldDirty: true });
+                  setValue("authorityCodes", matched, {
+                    shouldDirty: true,
+                    shouldValidate: isSubmitted,
+                  });
+                }}
+              >
+                {template.name}
+              </Button>
+            ))}
+          </CardContent>
+        </Card>
 
         <Card>
           <CardContent>

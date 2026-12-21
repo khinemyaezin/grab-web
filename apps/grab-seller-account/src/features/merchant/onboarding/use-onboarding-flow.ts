@@ -121,7 +121,10 @@ export function useOnboardingFlow({
           applicationState?._links,
           SellerApiLinks.merchantApplication.createB2cApplication,
         )
-      : undefined;
+      : resolveLink(
+          applicationState?._links,
+          SellerApiLinks.merchantApplication.createC2cApplication,
+        );
 
   const isReapplying = Boolean(activeOverrides?.reapplying);
   const resolvedApplicationId = isReapplying

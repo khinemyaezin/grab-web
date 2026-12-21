@@ -71,6 +71,7 @@ export default function C2cAccountProfileForm({
   });
 
   function handleOnSubmit(value: C2cProfileFormValues) {
+    if (isPending || isSuccess) return;
     const payload: UpdateC2cProfileRequest = {
       ...buildBasicProfilePayload(value, applicationState?.displayName ?? initialDisplayName),
       addressLine1: value.addressLine1.trim(),
@@ -105,7 +106,7 @@ export default function C2cAccountProfileForm({
           variant="default"
           size="default"
           className="w-full"
-          disabled={isPending}
+          disabled={isPending || isSuccess}
         >
           <ButtonStatus
             status={isPending ? "pending" : isSuccess ? "success" : "idle"}

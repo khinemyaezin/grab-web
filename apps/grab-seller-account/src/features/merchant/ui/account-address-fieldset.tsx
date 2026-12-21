@@ -27,7 +27,10 @@ export default function AccountAddressFieldSet({ countriesLink }: AccountAddress
         <Input
           id="addressLine1"
           placeholder="12 Orchard Road"
-          {...register("addressLine1", { required: "Street address is required" })}
+          {...register("addressLine1", {
+            required: "Street address is required",
+            validate: (value) => value.trim().length > 0 || "Street address is required",
+          })}
           required
           aria-invalid={Boolean(errors.addressLine1)}
         />
@@ -46,7 +49,10 @@ export default function AccountAddressFieldSet({ countriesLink }: AccountAddress
           <Input
             id="addressCity"
             placeholder="Singapore"
-            {...register("addressCity", { required: "City is required" })}
+            {...register("addressCity", {
+              required: "City is required",
+              validate: (value) => value.trim().length > 0 || "City is required",
+            })}
             required
             aria-invalid={Boolean(errors.addressCity)}
           />
@@ -66,7 +72,10 @@ export default function AccountAddressFieldSet({ countriesLink }: AccountAddress
           <Input
             id="addressPostalCode"
             placeholder="238858"
-            {...register("addressPostalCode", { required: "Postal code is required" })}
+            {...register("addressPostalCode", {
+              required: "Postal code is required",
+              validate: (value) => value.trim().length > 0 || "Postal code is required",
+            })}
             required
             aria-invalid={Boolean(errors.addressPostalCode)}
           />

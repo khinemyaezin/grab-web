@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiError } from "@khinemyaezin/seller-api";
@@ -155,6 +155,63 @@ describe("C2cAccountOnboardingView", () => {
       expect(screen.getByRole("heading", { name: "Review & Activate" })).toBeInTheDocument();
       expect(screen.getByText("12 Orchard Rd, Singapore, 238858, SG")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /Activate Store/i })).toBeInTheDocument();
+    });
+  });
+
+  it("locks REJECTED C2C application and allows starting a new application when link exists", async () => {
+    mockApi.followLink.mockResolvedValue({
+      status: "REJECTED",
+      type: "C2C_SELLER",
+      completedBasicInfo: true,
+      completedContactInfo: true,
+      completedAddressInfo: true,
+      _links: {
+        "create-c2c-application": { href: "/api/v1/onboarding/applications/c2c" },
+      },
+    });
+
+    render(
+      <C2cAccountOnboardingView
+        createApplicationLink={{ href: "/api/v1/onboarding/applications/c2c" }}
+        getApplicationLink={{ href: "/api/v1/onboarding/applications/c2c" }}
+      />,
+      { wrapper: createWrapper() },
+    );
+
+    const reapplyButton = await screen.findByRole("button", { name: /start new application/i });
+    expect(screen.getByText("Application rejected")).toBeInTheDocument();
+
+    fireEvent.click(reapplyButton);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Account Registration" })).toBeInTheDocument();
+      expect(screen.getByLabelText(/Display Name/i)).toBeInTheDocument();
+    });
+  });
+
+  it("locks CLOSED C2C application and shows Start New Application when link exists", async () => {
+    mockApi.followLink.mockResolvedValue({
+      status: "CLOSED",
+      type: "C2C_SELLER",
+      completedBasicInfo: true,
+      completedContactInfo: true,
+      completedAddressInfo: true,
+      _links: {
+        "create-c2c-application": { href: "/api/v1/onboarding/applications/c2c" },
+      },
+    });
+
+    render(
+      <C2cAccountOnboardingView
+        createApplicationLink={{ href: "/api/v1/onboarding/applications/c2c" }}
+        getApplicationLink={{ href: "/api/v1/onboarding/applications/c2c" }}
+      />,
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Account closed")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /start new application/i })).toBeInTheDocument();
     });
   });
 });
