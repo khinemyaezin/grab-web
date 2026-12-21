@@ -18,6 +18,7 @@ export function ShellRoutes() {
   return (
     <Routes>
       <Route element={<SimpleLayout />}>
+        <Route path={`/${routes.loginError}`} element={<LoginRedirectPage />} />
         <Route path={`/${routes.login}/*`} element={<LoginRedirectPage />} />
         <Route path={`/${routes.register}/*`} element={<LoginRedirectPage />} />
       </Route>

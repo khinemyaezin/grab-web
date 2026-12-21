@@ -91,6 +91,23 @@ describe("ShellRoutes", () => {
     expect(screen.getByTestId("account-remote")).toBeInTheDocument();
   });
 
+  it("renders LoginRedirectPage publicly on /login/error inside SimpleLayout", () => {
+    mockUseAuth.mockReturnValue({
+      isAuthenticated: false,
+      isLoading: false,
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/login/error?reason=expired"]}>
+        <ShellRoutes />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId("simple-layout")).toBeInTheDocument();
+    expect(screen.getByTestId("login-redirect")).toBeInTheDocument();
+    expect(screen.queryByTestId("dashboard-layout")).not.toBeInTheDocument();
+  });
+
   it("renders NotFoundPage for unknown authenticated routes instead of login redirect loop", () => {
     mockUseAuth.mockReturnValue({
       isAuthenticated: true,
