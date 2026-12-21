@@ -38,9 +38,11 @@ export default function C2cAccountOnboardingView({
     initialMarketCountryCode,
     completeProfileLink,
     submitApplicationLink,
+    reapplyLink,
     onBasicInfoSuccess,
     onProfileSuccess,
     onSubmitSuccess,
+    resetToNewApplication,
   } = useOnboardingFlow({
     createApplicationLink,
     getApplicationLink,
@@ -49,6 +51,7 @@ export default function C2cAccountOnboardingView({
   });
 
   const c2cState = applicationState as C2CApplicationStatusResponse | undefined;
+  const effectiveCreateLink = reapplyLink ?? createApplicationLink;
 
   if (!activeStepId) {
     return (
@@ -65,6 +68,7 @@ export default function C2cAccountOnboardingView({
       <AccountOnboardingStatus
         accountStatus={applicationState.status}
         merchantType={applicationState.type}
+        onReapply={reapplyLink ? resetToNewApplication : undefined}
       />
     );
   }
@@ -74,9 +78,9 @@ export default function C2cAccountOnboardingView({
       id: "account-registration",
       title: "Account Registration",
       description: "Enter your store name and primary market to open your personal shop",
-      content: createApplicationLink ? (
+      content: effectiveCreateLink ? (
         <AccountBasicForm
-          link={createApplicationLink}
+          link={effectiveCreateLink}
           countriesLink={countriesLink}
           onSuccess={onBasicInfoSuccess}
         />

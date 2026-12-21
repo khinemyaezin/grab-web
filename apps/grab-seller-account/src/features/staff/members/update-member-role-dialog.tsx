@@ -2,7 +2,10 @@ import { useEffect } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { AlertTriangleIcon } from "lucide-react";
 import { isApiError } from "@khinemyaezin/seller-api";
+import { usePlatform } from "@khinemyaezin/seller-ui";
+import { Alert, AlertDescription, AlertTitle } from "@khinemyaezin/seller-ui/components/alert";
 import { Button } from "@khinemyaezin/seller-ui/components/button";
 import {
   Dialog,
@@ -61,8 +64,30 @@ export function UpdateMemberRoleDialog({
     },
   });
 
+  const platform = usePlatform();
+  const snapshot = platform?.session.getSnapshot?.();
+  const sessionUserId =
+    snapshot && "user" in snapshot && snapshot.user
+      ? ((snapshot.user as { id?: string; sub?: string }).id ??
+        (snapshot.user as { id?: string; sub?: string }).sub)
+      : undefined;
+  const sessionEmail =
+    snapshot && "user" in snapshot && snapshot.user
+      ? (snapshot.user as { email?: string }).email
+      : undefined;
+  const isSelf = Boolean(
+    member &&
+    ((sessionUserId && member.userId === sessionUserId) ||
+      (sessionEmail && member.email && member.email.toLowerCase() === sessionEmail.toLowerCase())),
+  );
   const selectedRole = useWatch({ control: form.control, name: "role" });
   const isUnchanged = Boolean(member && selectedRole === member.role);
+  const isSelfAdminDowngrade = Boolean(
+    isSelf &&
+    member?.role === "MERCHANT_ADMIN" &&
+    selectedRole &&
+    selectedRole !== "MERCHANT_ADMIN",
+  );
 
   useEffect(() => {
     if (open && member) {
@@ -93,6 +118,16 @@ export function UpdateMemberRoleDialog({
             <DialogDescription>Choose a store role for {memberLabel}.</DialogDescription>
           </DialogHeader>
           <FieldGroup>
+            {isSelfAdminDowngrade && (
+              <Alert variant="destructive">
+                <AlertTriangleIcon />
+                <AlertTitle>Admin access will be removed</AlertTitle>
+                <AlertDescription>
+                  Changing your own role will immediately remove your Store Admin access and sign
+                  out your active store session.
+                </AlertDescription>
+              </Alert>
+            )}
             <Field data-invalid={Boolean(form.formState.errors.role)}>
               <FieldLabel htmlFor="update-member-role">Store role</FieldLabel>
               <Controller
