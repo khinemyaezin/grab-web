@@ -1,3 +1,6 @@
+import { useCallback } from "react";
+import { CopyIcon, Ellipsis, StoreIcon } from "lucide-react";
+import { Link } from "react-router";
 import {
   Table,
   TableBody,
@@ -7,7 +10,6 @@ import {
   TableRow,
 } from "@khinemyaezin/seller-ui/components/table";
 import { Badge } from "@khinemyaezin/seller-ui/components/badge";
-import { Link } from "react-router";
 import { hasLink, resolveLink, SellerApiLinks, type HateoasLink } from "@khinemyaezin/seller-api";
 import {
   DropdownMenu,
@@ -16,10 +18,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@khinemyaezin/seller-ui/components/dropdown-menu";
-import { Ellipsis } from "lucide-react";
 import { Button } from "@khinemyaezin/seller-ui/components/index";
 import { QueryState } from "@khinemyaezin/seller-ui/components/query-state";
+import { usePlatform } from "@khinemyaezin/seller-ui";
 import { useStorefronts } from "@/features/storefront/api/use-storefronts";
+import { buildPublicStoreUrl } from "@/features/storefront/lib/public-store-url";
 import type {
   StorefrontLifecycleEvent,
   StorefrontResponse,
@@ -43,8 +46,7 @@ export type StorefrontTableProps = {
 
 export function StorefrontTable({ link, onLifecycleEvent }: StorefrontTableProps) {
   const { data, isLoading, isError } = useStorefronts(link);
-  const storefronts =
-    data?._embedded?.storefrontResponseList ?? data?._embedded?.storefrontResponses ?? [];
+  const storefronts = data?._embedded?.storefrontResponseList ?? [];
 
   return (
     <QueryState isLoading={isLoading} isError={isError} errorMessage="Failed to load storefronts.">
@@ -54,8 +56,8 @@ export function StorefrontTable({ link, onLifecycleEvent }: StorefrontTableProps
         <Table className="[&_tr>*:first-child]:pl-(--card-spacing) [&_tr>*:last-child]:pr-(--card-spacing)">
           <TableHeader>
             <TableRow className="bg-muted">
-              <TableHead>Name</TableHead>
-              <TableHead>Slug</TableHead>
+              <TableHead>Storefront</TableHead>
+              <TableHead>Public link</TableHead>
               <TableHead>Status</TableHead>
               <TableHead></TableHead>
             </TableRow>
@@ -80,23 +82,61 @@ type StorefrontTableRowProps = {
   onLifecycleEvent?: (event: StorefrontLifecycleEvent) => void;
 };
 
-function StorefrontTableRow({ storefront }: StorefrontTableRowProps) {
+function StorefrontTableRow({ storefront, onLifecycleEvent }: StorefrontTableRowProps) {
+  const platform = usePlatform();
   const canOpen =
     hasLink(storefront._links, SellerApiLinks.discovery.self) ||
     hasLink(storefront._links, SellerApiLinks.storefront.updateStorefront);
 
+  const publicUrl = buildPublicStoreUrl(storefront.slug, platform?.config?.storefrontBaseUrl);
+
+  const handleCopy = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(publicUrl);
+      onLifecycleEvent?.({ type: "linkCopied" });
+    } catch {
+      onLifecycleEvent?.({ type: "linkCopyFailed" });
+    }
+  }, [onLifecycleEvent, publicUrl]);
+
   return (
     <TableRow>
       <TableCell>
-        {canOpen ? (
-          <Link to={storefront.storefrontId} className="font-medium hover:underline">
-            {storefront.name}
-          </Link>
-        ) : (
-          <span className="font-medium">{storefront.name}</span>
-        )}
+        <div className="flex items-center gap-3">
+          {storefront.logoUrl ? (
+            <img
+              src={storefront.logoUrl}
+              alt={`${storefront.name} logo`}
+              className="size-8 rounded-md border object-cover"
+            />
+          ) : (
+            <div className="flex size-8 items-center justify-center rounded-md border bg-muted text-muted-foreground">
+              <StoreIcon className="size-4" />
+            </div>
+          )}
+          {canOpen ? (
+            <Link to={storefront.storefrontId} className="font-medium hover:underline">
+              {storefront.name}
+            </Link>
+          ) : (
+            <span className="font-medium">{storefront.name}</span>
+          )}
+        </div>
       </TableCell>
-      <TableCell className="text-muted-foreground">{storefront.slug}</TableCell>
+      <TableCell>
+        <div className="flex items-center gap-2 text-muted-foreground">
+          <span className="font-mono text-xs">/s/{storefront.slug}</span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={`Copy link for ${storefront.name}`}
+            onClick={handleCopy}
+          >
+            <CopyIcon className="size-3.5" />
+          </Button>
+        </div>
+      </TableCell>
       <TableCell>
         <Badge variant={STATUS_VARIANT[storefront.status]}>{storefront.status}</Badge>
       </TableCell>

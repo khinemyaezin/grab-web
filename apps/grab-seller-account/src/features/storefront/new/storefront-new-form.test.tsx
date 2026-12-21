@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { HateoasLink } from "@khinemyaezin/seller-api";
 import { StorefrontNewForm } from "./storefront-new-form";
 
@@ -29,7 +29,7 @@ vi.mock("@khinemyaezin/seller-ui", () => ({
   usePlatform: () => ({ events: { emit: vi.fn() } }),
 }));
 
-const mockLink: HateoasLink = { href: "/api/v1/merchant/storefronts" };
+const mockLink: HateoasLink = { href: "/api/v1/merchants/m-1/storefronts" };
 
 describe("StorefrontNewForm", () => {
   beforeEach(() => {
@@ -41,8 +41,8 @@ describe("StorefrontNewForm", () => {
   it("renders inputs and automatically suggests a slug based on the name", async () => {
     render(<StorefrontNewForm link={mockLink} />);
 
-    const nameInput = screen.getByLabelText("Name");
-    const slugInput = screen.getByLabelText("Slug");
+    const nameInput = screen.getByLabelText("Store display name");
+    const slugInput = screen.getByLabelText("Store slug");
 
     expect(nameInput).toBeInTheDocument();
     expect(slugInput).toBeInTheDocument();
@@ -56,7 +56,7 @@ describe("StorefrontNewForm", () => {
     const onLifecycleEvent = vi.fn();
     render(<StorefrontNewForm link={mockLink} onLifecycleEvent={onLifecycleEvent} />);
 
-    const nameInput = screen.getByLabelText("Name");
+    const nameInput = screen.getByLabelText("Store display name");
     fireEvent.change(nameInput, { target: { value: "Super Store" } });
 
     expect(mockUseContextBar).toHaveBeenCalled();

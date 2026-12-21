@@ -7,6 +7,9 @@ describe("buildCreateStorefrontRequest", () => {
     const values: StorefrontFormValues = {
       name: "  My Awesome Store  ",
       slug: "  my-awesome-store  ",
+      bio: "",
+      logo: [],
+      banner: [],
     };
 
     const result = buildCreateStorefrontRequest(values);
@@ -21,6 +24,9 @@ describe("buildCreateStorefrontRequest", () => {
     const values: StorefrontFormValues = {
       name: "Boutique",
       slug: "boutique",
+      bio: "",
+      logo: [],
+      banner: [],
     };
 
     const result = buildCreateStorefrontRequest(values);

@@ -6,6 +6,7 @@ export * from "./events/index.js";
 export * from "./module-discovery.js";
 export * from "./storage.js";
 export * from "./media-staging.js";
+export * from "./workflow-chain.js";
 export * from "./standalone.js";
 export * from "./identity/index.js";
 export * from "./merchant/index.js";

@@ -16,6 +16,9 @@ export type StorefrontNewFormProps = {
 export const DEFAULT_STOREFRONT_FORM_VALUES: StorefrontFormValues = {
   name: "",
   slug: "",
+  bio: "",
+  logo: [],
+  banner: [],
 };
 
 export function StorefrontNewForm(props: StorefrontNewFormProps) {

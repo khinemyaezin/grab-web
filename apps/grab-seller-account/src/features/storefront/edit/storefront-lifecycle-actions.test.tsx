@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { StorefrontLifecycleActions } from "./storefront-lifecycle-actions";
 
 const mockActivateMutate = vi.fn();
@@ -36,33 +36,68 @@ describe("StorefrontLifecycleActions", () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it("renders ellipsis dropdown trigger when action links are present", () => {
+  it("renders only actions present in links", async () => {
     render(
       <StorefrontLifecycleActions
         links={{
-          "activate-storefront": { href: "/api/v1/merchant/storefronts/sf-1/activate" },
+          "suspend-storefront": { href: "/api/v1/merchants/m-1/storefronts/sf-1/suspend" },
+          "close-storefront": { href: "/api/v1/merchants/m-1/storefronts/sf-1/close" },
         }}
       />,
     );
 
-    const button = screen.getByRole("button");
-    expect(button).toBeInTheDocument();
+    fireEvent.pointerDown(screen.getByRole("button", { name: /storefront actions/i }), {
+      pointerType: "mouse",
+    });
+
+    expect(await screen.findByRole("menuitem", { name: /^suspend$/i })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /^close$/i })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /activate/i })).not.toBeInTheDocument();
   });
 
-  it("opens dropdown and shows available actions", async () => {
+  it("blocks blank reason on suspend and submits trimmed reason when valid", async () => {
+    mockSuspendMutate.mockResolvedValue({});
+    const onLifecycleEvent = vi.fn();
     render(
       <StorefrontLifecycleActions
         links={{
-          "activate-storefront": { href: "/api/v1/merchant/storefronts/sf-1/activate" },
-          "close-storefront": { href: "/api/v1/merchant/storefronts/sf-1/close" },
+          "suspend-storefront": { href: "/api/v1/merchants/m-1/storefronts/sf-1/suspend" },
+        }}
+        onLifecycleEvent={onLifecycleEvent}
+      />,
+    );
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: /storefront actions/i }), {
+      pointerType: "mouse",
+    });
+    fireEvent.click(await screen.findByRole("menuitem", { name: /^suspend$/i }));
+    const dialogConfirm = screen.getByRole("button", { name: /^suspend$/i });
+    fireEvent.click(dialogConfirm);
+    expect(await screen.findByText("Reason is required")).toBeInTheDocument();
+    expect(mockSuspendMutate).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "  Holiday break  " } });
+    fireEvent.click(dialogConfirm);
+
+    expect(mockSuspendMutate).toHaveBeenCalledWith({
+      link: { href: "/api/v1/merchants/m-1/storefronts/sf-1/suspend" },
+      request: { reason: "Holiday break" },
+    });
+  });
+
+  it("shows permanent warning on close dialog", async () => {
+    render(
+      <StorefrontLifecycleActions
+        links={{
+          "close-storefront": { href: "/api/v1/merchants/m-1/storefronts/sf-1/close" },
         }}
       />,
     );
 
-    const trigger = screen.getByRole("button");
-    fireEvent.pointerDown(trigger, { pointerType: "mouse" });
-
-    expect(await screen.findByRole("menuitem", { name: /activate/i })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: /close/i })).toBeInTheDocument();
+    fireEvent.pointerDown(screen.getByRole("button", { name: /storefront actions/i }), {
+      pointerType: "mouse",
+    });
+    fireEvent.click(await screen.findByRole("menuitem", { name: /^close$/i }));
+    expect(await screen.findByText(/permanent and irreversible/i)).toBeInTheDocument();
   });
 });

@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Button, Textarea } from "@khinemyaezin/seller-ui/components/index";
+import { Archive, CheckCircle, Ellipsis, Pause, RotateCcw } from "lucide-react";
+import { Button } from "@khinemyaezin/seller-ui/components/button";
+import { Textarea } from "@khinemyaezin/seller-ui/components/textarea";
 import { Field, FieldError, FieldLabel } from "@khinemyaezin/seller-ui/components/field";
 import {
   Dialog,
@@ -14,9 +16,9 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@khinemyaezin/seller-ui/components/dropdown-menu";
-import { Archive, CheckCircle, Ellipsis, Pause, RotateCcw } from "lucide-react";
 import { resolveLink, SellerApiLinks, type HateoasLink } from "@khinemyaezin/seller-api";
 import type { StorefrontLifecycleEvent } from "@/features/storefront/types";
 import {
@@ -40,8 +42,8 @@ export function StorefrontLifecycleActions({
   onLifecycleEvent,
 }: StorefrontLifecycleActionsProps) {
   const activateLink = resolveLink(links, SellerApiLinks.storefront.activateStorefront);
-  const suspendLink = resolveLink(links, SellerApiLinks.pending.suspendStorefront);
-  const reactivateLink = resolveLink(links, SellerApiLinks.pending.reactivateStorefront);
+  const suspendLink = resolveLink(links, SellerApiLinks.storefront.suspendStorefront);
+  const reactivateLink = resolveLink(links, SellerApiLinks.storefront.reactivateStorefront);
   const closeLink = resolveLink(links, SellerApiLinks.storefront.closeStorefront);
 
   const activateMutation = useActivateStorefrontMutation();
@@ -78,10 +80,11 @@ export function StorefrontLifecycleActions({
   };
 
   const handleConfirm = () => {
+    if (pending) return;
     if (confirmKind === "activate" && activateLink) {
       setConfirmKind(null);
       void run(
-        () => activateMutation.mutateAsync(activateLink),
+        () => activateMutation.mutateAsync({ link: activateLink }),
         "activated",
         "activateFailed",
         "Failed to activate storefront",
@@ -90,7 +93,7 @@ export function StorefrontLifecycleActions({
     if (confirmKind === "reactivate" && reactivateLink) {
       setConfirmKind(null);
       void run(
-        () => reactivateMutation.mutateAsync(reactivateLink),
+        () => reactivateMutation.mutateAsync({ link: reactivateLink }),
         "reactivated",
         "reactivateFailed",
         "Failed to reactivate storefront",
@@ -99,6 +102,7 @@ export function StorefrontLifecycleActions({
   };
 
   const handleReasonConfirm = () => {
+    if (pending) return;
     const trimmed = reason.trim();
     if (!trimmed) {
       setReasonError("Reason is required");
@@ -130,8 +134,8 @@ export function StorefrontLifecycleActions({
     }
   };
 
-  const hasActions = Boolean(activateLink || suspendLink || reactivateLink || closeLink);
-
+  const hasPrimaryActions = Boolean(activateLink || reactivateLink || suspendLink);
+  const hasActions = Boolean(hasPrimaryActions || closeLink);
   if (!hasActions) {
     return null;
   }
@@ -140,25 +144,31 @@ export function StorefrontLifecycleActions({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="secondary" disabled={pending}>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            aria-label="Storefront actions"
+            disabled={pending}
+          >
             <Ellipsis />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent>
           <DropdownMenuGroup>
-            {activateLink && (
+            {activateLink ? (
               <DropdownMenuItem disabled={pending} onClick={() => setConfirmKind("activate")}>
                 <CheckCircle />
                 Activate
               </DropdownMenuItem>
-            )}
-            {reactivateLink && (
+            ) : null}
+            {reactivateLink ? (
               <DropdownMenuItem disabled={pending} onClick={() => setConfirmKind("reactivate")}>
                 <RotateCcw />
                 Reactivate
               </DropdownMenuItem>
-            )}
-            {suspendLink && (
+            ) : null}
+            {suspendLink ? (
               <DropdownMenuItem
                 disabled={pending}
                 onClick={() => {
@@ -170,8 +180,9 @@ export function StorefrontLifecycleActions({
                 <Pause />
                 Suspend
               </DropdownMenuItem>
-            )}
-            {closeLink && (
+            ) : null}
+            {hasPrimaryActions && closeLink ? <DropdownMenuSeparator /> : null}
+            {closeLink ? (
               <DropdownMenuItem
                 variant="destructive"
                 disabled={pending}
@@ -184,7 +195,7 @@ export function StorefrontLifecycleActions({
                 <Archive />
                 Close
               </DropdownMenuItem>
-            )}
+            ) : null}
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -202,15 +213,15 @@ export function StorefrontLifecycleActions({
             </DialogTitle>
             <DialogDescription>
               {confirmKind === "activate"
-                ? "This storefront will become active for the merchant."
-                : "This storefront will return to active status."}
+                ? "This storefront will open to the public. Your seller account must be Active."
+                : "This storefront will return online to shoppers. Your seller account must be Active."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmKind(null)}>
+            <Button variant="outline" disabled={pending} onClick={() => setConfirmKind(null)}>
               Cancel
             </Button>
-            <Button onClick={handleConfirm}>
+            <Button disabled={pending} onClick={handleConfirm}>
               {confirmKind === "activate" ? "Activate" : "Reactivate"}
             </Button>
           </DialogFooter>
@@ -226,18 +237,19 @@ export function StorefrontLifecycleActions({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {reasonKind === "suspend" ? "Suspend storefront?" : "Close storefront?"}
+              {reasonKind === "suspend" ? "Suspend storefront?" : "Close storefront permanently?"}
             </DialogTitle>
             <DialogDescription>
               {reasonKind === "suspend"
-                ? "Provide a reason. The merchant can still administer this storefront."
-                : "Closing is permanent. Provide a reason."}
+                ? "Shoppers will see Store Unavailable and cannot place new orders. Existing orders, catalog records, and sales history remain preserved."
+                : "Warning: closing a storefront is permanent and irreversible. It becomes read-only and cannot be reactivated or edited."}
             </DialogDescription>
           </DialogHeader>
           <Field data-invalid={!!reasonError}>
             <FieldLabel htmlFor="lifecycle-reason">Reason</FieldLabel>
             <Textarea
               id="lifecycle-reason"
+              aria-invalid={!!reasonError}
               value={reason}
               onChange={(event) => {
                 setReason(event.target.value);
@@ -248,14 +260,15 @@ export function StorefrontLifecycleActions({
             <FieldError errors={reasonError ? [{ message: reasonError }] : []} />
           </Field>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setReasonKind(null)}>
+            <Button variant="outline" disabled={pending} onClick={() => setReasonKind(null)}>
               Cancel
             </Button>
             <Button
               variant={reasonKind === "close" ? "destructive" : "default"}
+              disabled={pending}
               onClick={handleReasonConfirm}
             >
-              {reasonKind === "suspend" ? "Suspend" : "Close"}
+              {reasonKind === "suspend" ? "Suspend" : "Close storefront"}
             </Button>
           </DialogFooter>
         </DialogContent>

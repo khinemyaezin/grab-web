@@ -8,7 +8,12 @@ import {
   useIsExtensionDirty,
   useValidateAllSlots,
 } from "@khinemyaezin/seller-ui";
-import { type HateoasLink } from "@khinemyaezin/seller-api";
+import {
+  isWorkflowChainIdle,
+  runWorkflowChain,
+  toWorkflowStepResult,
+  type HateoasLink,
+} from "@khinemyaezin/seller-api";
 import {
   isDescriptionsDirty,
   toReplaceDescriptionsPayload,
@@ -20,11 +25,6 @@ import { isCatalogFormDirty } from "@/features/products/lib/product-form-dirty";
 import { determineUpdateIntent } from "@/features/products/lib/update-product-request";
 import { buildUpdateSellableProductRequest } from "@/features/products/lib/update-sellable-product-request";
 import { diffProductPublications } from "@/features/products/lib/diff-product-publications";
-import {
-  isWorkflowChainIdle,
-  runWorkflowChain,
-  toWorkflowStepResult,
-} from "@/features/products/lib/run-workflow-chain";
 import type {
   ProductFormValue,
   ProductLifecycleEvent,

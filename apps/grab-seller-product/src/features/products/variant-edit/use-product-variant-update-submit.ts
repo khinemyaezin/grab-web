@@ -8,11 +8,16 @@ import {
   useValidateAllSlots,
 } from "@khinemyaezin/seller-ui";
 import { PRODUCT_CONTRIBUTION_SLICES } from "@khinemyaezin/seller-contracts";
-import { resolveLink, SellerApiLinks, type HateoasLink } from "@khinemyaezin/seller-api";
+import {
+  resolveLink,
+  runWorkflowChain,
+  SellerApiLinks,
+  toWorkflowStepResult,
+  type HateoasLink,
+} from "@khinemyaezin/seller-api";
 import { invalidateProductQueries } from "@/features/products/api/use-products";
 import { attachVariantMedia } from "@/features/products/api/variant-media";
 import { buildUpdateProductVariantRequest } from "@/features/products/lib/update-product-variant-request";
-import { runWorkflowChain, toWorkflowStepResult } from "@/features/products/lib/run-workflow-chain";
 import type {
   ProductLifecycleEvent,
   ProductVariantForm,

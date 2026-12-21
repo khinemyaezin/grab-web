@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useFormContext } from "react-hook-form";
-import { type HateoasLink } from "@khinemyaezin/seller-api";
+import { runWorkflowChain, toWorkflowStepResult, type HateoasLink } from "@khinemyaezin/seller-api";
 import { PRODUCT_CONTRIBUTION_SLICES } from "@khinemyaezin/seller-contracts";
 import {
   collectSlotFieldErrors,
@@ -11,7 +11,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { invalidateProductQueries } from "@/features/products/api/use-products";
 import { useCreateSellableProductCommand } from "./use-product-create-command";
 import { buildCreateSellableProductRequest } from "@/features/products/lib/create-sellable-product-request";
-import { runWorkflowChain, toWorkflowStepResult } from "@/features/products/lib/run-workflow-chain";
 import type {
   ProductContributions,
   ProductFormValue,

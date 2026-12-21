@@ -3,15 +3,14 @@ import { Link } from "react-router";
 import { ArrowLeftIcon } from "lucide-react";
 import { Header } from "@khinemyaezin/seller-ui/layout/header";
 import { Button } from "@khinemyaezin/seller-ui/components/button";
-import { ButtonGroup } from "@khinemyaezin/seller-ui/components/button-group";
 import { QueryState } from "@khinemyaezin/seller-ui/components/query-state";
-import { Badge } from "@khinemyaezin/seller-ui/components/badge";
 import { resolveLink, SellerApiLinks } from "@khinemyaezin/seller-api";
 import { useMerchantAggregateLink } from "@/features/merchant/api/use-root";
 import { useStorefront } from "@/features/storefront/api/use-storefronts";
 import type { StorefrontLifecycleEvent } from "@/features/storefront/types";
 import { StorefrontEditForm } from "./storefront-edit-form";
 import { StorefrontLifecycleActions } from "./storefront-lifecycle-actions";
+import { StorefrontOverviewCard } from "./storefront-overview-card";
 
 export type StorefrontEditViewProps = {
   storefrontId: string;
@@ -23,6 +22,10 @@ export function StorefrontEditView({ storefrontId, onLifecycleEvent }: Storefron
   const { data: storefront, isLoading, isError } = useStorefront(getStorefrontLink, storefrontId);
 
   const updateLink = resolveLink(storefront?._links, SellerApiLinks.storefront.updateStorefront);
+  const mediaUploadLink = resolveLink(
+    storefront?._links,
+    SellerApiLinks.storefront.createStorefrontMediaUpload,
+  );
 
   useEffect(() => {
     if (storefront?.name) {
@@ -33,26 +36,22 @@ export function StorefrontEditView({ storefrontId, onLifecycleEvent }: Storefron
   return (
     <>
       <Header
-        title={storefront?.name ?? "Edit Storefront"}
-        description="Update the website channel brand and slug."
+        title={storefront?.name ?? "Storefront Settings"}
+        description="Customize your brand, share your public store link, and control availability."
       >
-        <ButtonGroup>
-          <ButtonGroup>
-            <Button type="button" variant="secondary" asChild>
-              <Link to=".." className="flex gap-2 items-center">
-                <ArrowLeftIcon />
-              </Link>
-            </Button>
-          </ButtonGroup>
-          {storefront && (
-            <ButtonGroup>
-              <StorefrontLifecycleActions
-                links={storefront._links}
-                onLifecycleEvent={onLifecycleEvent}
-              />
-            </ButtonGroup>
-          )}
-        </ButtonGroup>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="secondary" size="sm" asChild>
+            <Link to=".." className="flex items-center gap-2">
+              <ArrowLeftIcon className="size-4" />
+            </Link>
+          </Button>
+          {storefront ? (
+            <StorefrontLifecycleActions
+              links={storefront._links}
+              onLifecycleEvent={onLifecycleEvent}
+            />
+          ) : null}
+        </div>
       </Header>
       <QueryState
         isLoading={isLoading || !storefront}
@@ -61,15 +60,11 @@ export function StorefrontEditView({ storefrontId, onLifecycleEvent }: Storefron
       >
         {storefront ? (
           <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <Badge variant="secondary">{storefront.status}</Badge>
-              {storefront.lifecycleReason && (
-                <p className="text-sm text-muted-foreground">{storefront.lifecycleReason}</p>
-              )}
-            </div>
+            <StorefrontOverviewCard storefront={storefront} onLifecycleEvent={onLifecycleEvent} />
             <StorefrontEditForm
               seed={storefront}
               updateLink={updateLink}
+              mediaUploadLink={mediaUploadLink}
               onLifecycleEvent={onLifecycleEvent}
             />
           </div>
