@@ -52,6 +52,7 @@ vi.mock("./inventory", () => ({
 }));
 
 vi.mock("./auth", () => ({
+  LoginErrorPage: () => <div data-testid="login-error">Login Error</div>,
   LoginRedirectPage: () => <div data-testid="login-redirect">Login Redirect</div>,
 }));
 
@@ -89,6 +90,22 @@ describe("ShellRoutes", () => {
     );
 
     expect(screen.getByTestId("account-remote")).toBeInTheDocument();
+  });
+
+  it("renders LoginErrorPage publicly on /login/error without redirecting to login", () => {
+    mockUseAuth.mockReturnValue({
+      isAuthenticated: false,
+      isLoading: false,
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/login/error?reason=expired"]}>
+        <ShellRoutes />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId("login-error")).toBeInTheDocument();
+    expect(screen.queryByTestId("login-redirect")).not.toBeInTheDocument();
   });
 
   it("renders NotFoundPage for unknown authenticated routes instead of login redirect loop", () => {

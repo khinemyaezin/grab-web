@@ -11,6 +11,9 @@ import {
 
 const ONBOARDING_PATH = `/${routes.onboarding}`;
 
+const isLoginErrorPath = (pathname: string) =>
+  pathname.replace(/^\/+|\/+$/g, "") === routes.loginError;
+
 const isAuthPath = (pathname: string) => {
   const normalized = pathname.startsWith("/") ? pathname.slice(1) : pathname;
   return (
@@ -48,6 +51,7 @@ export function useSessionEffects({
   const location = useLocation();
   const bootstrappedRef = useRef(false);
   const contextSwitchAttemptedRef = useRef(false);
+  const onLoginError = isLoginErrorPath(location.pathname);
 
   const requestContextSelection = useCallback(() => {
     if (!switchContext || contextSwitchAttemptedRef.current) {
@@ -60,6 +64,10 @@ export function useSessionEffects({
   }, [switchContext]);
 
   useEffect(() => {
+    if (onLoginError) {
+      bootstrappedRef.current = false;
+      return;
+    }
     if (bootstrappedRef.current) return;
     bootstrappedRef.current = true;
     const controller = new AbortController();
@@ -68,7 +76,7 @@ export function useSessionEffects({
       bootstrappedRef.current = false;
       controller.abort();
     };
-  }, [loadSession]);
+  }, [loadSession, onLoginError]);
 
   useEffect(() => {
     let lastVisibilityRefresh = 0;

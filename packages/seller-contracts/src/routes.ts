@@ -92,7 +92,11 @@ export const routeTree: RouteNode[] = [
           { path: "permissions", label: "Permissions" },
         ],
       },
-      { path: "login", label: "Login" },
+      {
+        path: "login",
+        label: "Login",
+        children: [{ path: "error", label: "Login Error" }],
+      },
       { path: "register", label: "Register" },
       { path: "contexts", label: "Contexts" },
       { path: "individual", label: "Individual Onboarding" },
@@ -104,6 +108,7 @@ export const routeTree: RouteNode[] = [
 export const routes = {
   home: "",
   login: "login",
+  loginError: "login/error",
   register: "register",
   onboarding: "onboarding",
   contextSelection: "contexts",
