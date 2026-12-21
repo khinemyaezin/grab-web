@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { CopyIcon, Ellipsis, StoreIcon } from "lucide-react";
+import { CopyIcon, StoreIcon } from "lucide-react";
 import { Link } from "react-router";
 import {
   Table,
@@ -11,17 +11,12 @@ import {
 } from "@khinemyaezin/seller-ui/components/table";
 import { Badge } from "@khinemyaezin/seller-ui/components/badge";
 import { hasLink, resolveLink, SellerApiLinks, type HateoasLink } from "@khinemyaezin/seller-api";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@khinemyaezin/seller-ui/components/dropdown-menu";
+import { DropdownMenuItem } from "@khinemyaezin/seller-ui/components/dropdown-menu";
 import { Button } from "@khinemyaezin/seller-ui/components/index";
 import { QueryState } from "@khinemyaezin/seller-ui/components/query-state";
 import { usePlatform } from "@khinemyaezin/seller-ui";
 import { useStorefronts } from "@/features/storefront/api/use-storefronts";
+import { StorefrontLifecycleActions } from "@/features/storefront/edit/storefront-lifecycle-actions";
 import { buildPublicStoreUrl } from "@/features/storefront/lib/public-store-url";
 import type {
   StorefrontLifecycleEvent,
@@ -141,22 +136,18 @@ function StorefrontTableRow({ storefront, onLifecycleEvent }: StorefrontTableRow
         <Badge variant={STATUS_VARIANT[storefront.status]}>{storefront.status}</Badge>
       </TableCell>
       <TableCell className="text-right">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost">
-              <Ellipsis />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            <DropdownMenuGroup>
-              {resolveLink(storefront._links, SellerApiLinks.discovery.self) && (
-                <DropdownMenuItem asChild>
-                  <Link to={storefront.storefrontId}>Open</Link>
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <StorefrontLifecycleActions
+          links={storefront._links}
+          onLifecycleEvent={onLifecycleEvent}
+          triggerVariant="ghost"
+          leadingItems={
+            resolveLink(storefront._links, SellerApiLinks.discovery.self) ? (
+              <DropdownMenuItem asChild>
+                <Link to={storefront.storefrontId}>Open</Link>
+              </DropdownMenuItem>
+            ) : undefined
+          }
+        />
       </TableCell>
     </TableRow>
   );

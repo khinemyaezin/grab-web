@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Archive, CheckCircle, Ellipsis, Pause, RotateCcw } from "lucide-react";
 import { Button } from "@khinemyaezin/seller-ui/components/button";
 import { Textarea } from "@khinemyaezin/seller-ui/components/textarea";
@@ -32,6 +32,8 @@ import { problemDetailMessage } from "@/features/storefront/lib/problem-detail";
 export type StorefrontLifecycleActionsProps = {
   links?: Record<string, HateoasLink>;
   onLifecycleEvent?: (event: StorefrontLifecycleEvent) => void;
+  leadingItems?: ReactNode;
+  triggerVariant?: "secondary" | "ghost";
 };
 
 type ConfirmKind = "activate" | "reactivate";
@@ -40,7 +42,10 @@ type ReasonKind = "suspend" | "close";
 export function StorefrontLifecycleActions({
   links,
   onLifecycleEvent,
+  leadingItems,
+  triggerVariant = "secondary",
 }: StorefrontLifecycleActionsProps) {
+  const reasonFieldId = useId();
   const activateLink = resolveLink(links, SellerApiLinks.storefront.activateStorefront);
   const suspendLink = resolveLink(links, SellerApiLinks.storefront.suspendStorefront);
   const reactivateLink = resolveLink(links, SellerApiLinks.storefront.reactivateStorefront);
@@ -135,7 +140,8 @@ export function StorefrontLifecycleActions({
   };
 
   const hasPrimaryActions = Boolean(activateLink || reactivateLink || suspendLink);
-  const hasActions = Boolean(hasPrimaryActions || closeLink);
+  const hasLifecycleActions = Boolean(hasPrimaryActions || closeLink);
+  const hasActions = Boolean(leadingItems || hasLifecycleActions);
   if (!hasActions) {
     return null;
   }
@@ -146,7 +152,7 @@ export function StorefrontLifecycleActions({
         <DropdownMenuTrigger asChild>
           <Button
             type="button"
-            variant="secondary"
+            variant={triggerVariant}
             size="sm"
             aria-label="Storefront actions"
             disabled={pending}
@@ -156,6 +162,8 @@ export function StorefrontLifecycleActions({
         </DropdownMenuTrigger>
         <DropdownMenuContent>
           <DropdownMenuGroup>
+            {leadingItems}
+            {leadingItems && hasLifecycleActions ? <DropdownMenuSeparator /> : null}
             {activateLink ? (
               <DropdownMenuItem disabled={pending} onClick={() => setConfirmKind("activate")}>
                 <CheckCircle />
@@ -246,9 +254,9 @@ export function StorefrontLifecycleActions({
             </DialogDescription>
           </DialogHeader>
           <Field data-invalid={!!reasonError}>
-            <FieldLabel htmlFor="lifecycle-reason">Reason</FieldLabel>
+            <FieldLabel htmlFor={reasonFieldId}>Reason</FieldLabel>
             <Textarea
-              id="lifecycle-reason"
+              id={reasonFieldId}
               aria-invalid={!!reasonError}
               value={reason}
               onChange={(event) => {
