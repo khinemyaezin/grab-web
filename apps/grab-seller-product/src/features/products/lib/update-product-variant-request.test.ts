@@ -136,4 +136,26 @@ describe("buildUpdateProductVariantRequest", () => {
 
     expect(request).not.toHaveProperty("inventoryLines");
   });
+
+  it("trims SKU, includes optimistic versions, and diffs sales channels against seed", () => {
+    const seed = makeVariant({
+      productVersion: 3,
+      version: 5,
+      salesChannelIds: ["web-1", "pos-1"],
+    });
+    const next = makeVariant({
+      sku: "  TSHIRT-RED-L  ",
+      productVersion: 3,
+      version: 5,
+      salesChannelIds: ["web-1", "mkt-1"],
+    });
+
+    const request = buildUpdateProductVariantRequest("prod-1", "var-1", next, {}, seed);
+
+    expect(request.sku).toBe("TSHIRT-RED-L");
+    expect(request.expectedProductVersion).toBe(3);
+    expect(request.expectedVariantVersion).toBe(5);
+    expect(request.publishSalesChannelIds).toEqual(["mkt-1"]);
+    expect(request.unpublishSalesChannelIds).toEqual(["pos-1"]);
+  });
 });

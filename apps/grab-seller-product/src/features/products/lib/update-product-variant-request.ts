@@ -12,21 +12,34 @@ export function buildUpdateProductVariantRequest(
   variantId: string,
   variant: ProductVariantForm,
   contributions: UpdateProductContributions = {},
+  seed?: ProductVariantForm,
 ): UpdateProductVariantRequest {
+  const trimmedSku = variant.sku.trim();
   const manageInventory = tracksInventory(variant.manageInventory);
-  const price = toVariantPrice(variant.sku, contributions.pricingLines);
+  const price = toVariantPrice(trimmedSku, contributions.pricingLines);
   const inventoryLines =
     manageInventory && contributions.inventoryLines?.length
       ? contributions.inventoryLines
       : undefined;
 
+  const seedChannels = new Set(seed?.salesChannelIds ?? []);
+  const nextChannels = new Set(variant.salesChannelIds ?? []);
+  const publishSalesChannelIds = [...nextChannels].filter((id) => !seedChannels.has(id));
+  const unpublishSalesChannelIds = [...seedChannels].filter((id) => !nextChannels.has(id));
+
   return {
     productId,
     variantId,
-    sku: variant.sku,
+    ...(variant.productVersion !== undefined
+      ? { expectedProductVersion: variant.productVersion }
+      : {}),
+    ...(variant.version !== undefined ? { expectedVariantVersion: variant.version } : {}),
+    sku: trimmedSku,
     manageInventory,
     ...(price ? { price } : {}),
     ...(inventoryLines ? { inventoryLines } : {}),
+    ...(publishSalesChannelIds.length > 0 ? { publishSalesChannelIds } : {}),
+    ...(unpublishSalesChannelIds.length > 0 ? { unpublishSalesChannelIds } : {}),
   };
 }
 

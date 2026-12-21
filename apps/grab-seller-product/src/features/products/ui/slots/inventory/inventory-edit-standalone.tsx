@@ -38,7 +38,7 @@ export function InventoryEditStandalone() {
   });
 
   const context: InventoryEditContext = {
-    sku: sku ?? "",
+    sku: (sku ?? "").trim(),
     variantId: variantId ?? "",
   };
 

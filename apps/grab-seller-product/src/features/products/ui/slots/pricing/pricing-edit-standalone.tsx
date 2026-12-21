@@ -31,7 +31,7 @@ export function PricingEditStandalone() {
         <PricingLineEditFullSlot
           groupId={STANDALONE_PRICING_EDIT_GROUP_ID}
           context={{
-            sku: sku ?? "",
+            sku: (sku ?? "").trim(),
             variantId: variantId ?? "",
           }}
         />

@@ -90,10 +90,14 @@ export function useProductUpdateMutation() {
 export function useProductDeleteMutation() {
   const api = useApi();
   const queryClient = useQueryClient();
-  return useMutation<DeleteProductResponse, Error, { link: HateoasLink }>({
+  return useMutation<
+    DeleteProductResponse | undefined,
+    Error,
+    { link: HateoasLink; productId?: string }
+  >({
     mutationFn: ({ link }) => catalogService.deleteProduct(api, link),
-    onSuccess: (resp) => {
-      invalidateProductQueries(queryClient, resp.productId);
+    onSuccess: (resp, variables) => {
+      invalidateProductQueries(queryClient, resp?.productId ?? variables.productId);
     },
   });
 }
@@ -101,8 +105,13 @@ export function useProductDeleteMutation() {
 export function useProductRestoreMutation() {
   const api = useApi();
   const queryClient = useQueryClient();
-  return useMutation<ProductModerationResponse, Error, { link: HateoasLink }>({
-    mutationFn: ({ link }) => catalogService.restoreProduct(api, link),
+  return useMutation<
+    ProductModerationResponse,
+    Error,
+    { link: HateoasLink; targetStatus?: "DRAFT" | "ACTIVE" }
+  >({
+    mutationFn: ({ link, targetStatus }) =>
+      catalogService.restoreProduct(api, link, targetStatus ? { targetStatus } : undefined),
     onSuccess: (resp) => {
       invalidateProductQueries(queryClient, resp.productId);
     },
@@ -112,12 +121,21 @@ export function useProductRestoreMutation() {
 export function useProductVariantDeleteMutation() {
   const api = useApi();
   const queryClient = useQueryClient();
-  return useMutation<void, Error, { link: HateoasLink; productId?: string }>({
+  return useMutation<void, Error, { link: HateoasLink; productId?: string; variantId?: string }>({
     mutationFn: ({ link }) => catalogService.deleteProductVariant(api, link),
     onSuccess: (_, variables) => {
       invalidateProductsQueries(queryClient);
       if (variables.productId) {
-        invalidateProductDetailQueries(queryClient, variables.productId);
+        if (variables.variantId) {
+          void queryClient.cancelQueries({
+            queryKey: ["product", variables.productId, "variant", variables.variantId],
+            exact: true,
+          });
+        }
+        void queryClient.invalidateQueries({
+          queryKey: ["product", variables.productId],
+          exact: true,
+        });
       }
     },
   });

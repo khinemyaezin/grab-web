@@ -40,6 +40,8 @@ describe("transformVariantToFormValue & getVariantName", () => {
     const formValue = transformVariantToFormValue(apiData);
     expect(formValue).toEqual({
       id: "var-1",
+      productVersion: undefined,
+      version: undefined,
       name: "Red / Large",
       matrixKey: "red-l",
       sku: "TSHIRT-RED-L",
@@ -50,6 +52,7 @@ describe("transformVariantToFormValue & getVariantName", () => {
       ],
       mediaIds: [],
       thumbnailMediaId: null,
+      salesChannelIds: [],
     });
   });
 
@@ -70,6 +73,8 @@ describe("transformVariantToFormValue & getVariantName", () => {
     const formValue = transformVariantToFormValue(apiData);
     expect(formValue).toEqual({
       id: "var-2",
+      productVersion: undefined,
+      version: undefined,
       name: "Simple Mug",
       matrixKey: "",
       sku: "MUG-1",
@@ -77,6 +82,7 @@ describe("transformVariantToFormValue & getVariantName", () => {
       variations: [],
       mediaIds: [],
       thumbnailMediaId: null,
+      salesChannelIds: [],
     });
   });
 
@@ -143,6 +149,8 @@ describe("useProductVariantEdit hook", () => {
     await waitFor(() => {
       expect(result.current.seed).toEqual({
         id: "var-456",
+        productVersion: undefined,
+        version: undefined,
         name: "Black / 42",
         matrixKey: "blk-42",
         sku: "SNK-BLK-42",
@@ -153,6 +161,7 @@ describe("useProductVariantEdit hook", () => {
         ],
         mediaIds: [],
         thumbnailMediaId: null,
+        salesChannelIds: [],
       });
     });
 

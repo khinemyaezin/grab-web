@@ -9,6 +9,7 @@ import {
   FieldSet,
 } from "@khinemyaezin/seller-ui/components/field";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
+import { validateStandaloneSku } from "@/features/products/lib/validate-product-skus";
 import type { ProductVariantForm } from "@/features/products/types";
 
 export default function ProductVariantFieldSet() {
@@ -29,7 +30,7 @@ export default function ProductVariantFieldSet() {
             control={control}
             name="sku"
             rules={{
-              required: "SKU is required.",
+              validate: validateStandaloneSku,
             }}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>

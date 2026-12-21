@@ -1,4 +1,5 @@
 import { FieldGroup } from "@khinemyaezin/seller-ui/components/field";
+import { Button } from "@khinemyaezin/seller-ui/components/button";
 import { useFieldArray, useFormContext } from "react-hook-form";
 import { Plus } from "lucide-react";
 import { Item, ItemActions, ItemContent, ItemTitle } from "@khinemyaezin/seller-ui/components/item";
@@ -45,16 +46,16 @@ export default function ProductVariationFieldSet({
       <Item
         asChild
         size="sm"
-        className="rounded-none cursor-pointer hover:bg-muted transition-colors"
+        className="w-full justify-start rounded-none cursor-pointer hover:bg-muted transition-colors"
       >
-        <button type="button" onClick={handleAddType}>
+        <Button type="button" variant="ghost" onClick={handleAddType}>
           <ItemActions>
             <Plus />
           </ItemActions>
           <ItemContent>
             <ItemTitle>{fields.length == 0 ? "Add variation" : "Add another option"}</ItemTitle>
           </ItemContent>
-        </button>
+        </Button>
       </Item>
     </div>
   );

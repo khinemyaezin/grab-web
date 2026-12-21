@@ -21,6 +21,8 @@ export type ProductFilterFormValue = {
 };
 
 export type ProductVariantForm = Variant & {
+  productVersion?: number;
   mediaIds: string[];
   thumbnailMediaId?: string | null;
+  salesChannelIds?: string[];
 };

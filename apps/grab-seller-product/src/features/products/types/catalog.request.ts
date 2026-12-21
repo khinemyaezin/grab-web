@@ -35,7 +35,7 @@ export type CreateProductRequestProduct = {
   name: string;
   categoryId: string;
   condition: string;
-  slug: string;
+  slug?: string;
   status?: string;
   variants: {
     sku: string | undefined;
@@ -105,7 +105,7 @@ export interface UpdateProductRequest {
   name: string;
   categoryId: string;
   condition: string;
-  slug: string;
+  slug?: string;
   status?: string;
   variantSync: {
     intent: UPDATE_INTENT;
@@ -169,6 +169,7 @@ export type UpdateSellableProductPublicationLine = {
 
 export type UpdateSellableProductRequest = {
   productId: string;
+  expectedProductVersion?: number;
   product: UpdateProductRequest;
   inventoryLines?: UpdateSellableProductInventoryLine[];
   pricingLines?: UpdateSellableProductPricingLine[];
@@ -196,10 +197,14 @@ export type UpdateProductVariantPrice = {
 export type UpdateProductVariantRequest = {
   productId: string;
   variantId: string;
+  expectedProductVersion?: number;
+  expectedVariantVersion?: number;
   sku: string;
   manageInventory?: boolean;
   price?: UpdateProductVariantPrice;
   inventoryLines?: UpdateSellableProductInventoryLine[];
+  publishSalesChannelIds?: string[];
+  unpublishSalesChannelIds?: string[];
   idempotencyKey?: string;
 };
 

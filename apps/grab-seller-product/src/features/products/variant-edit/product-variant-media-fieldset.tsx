@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
+import { Button } from "@khinemyaezin/seller-ui/components/button";
 import {
   Field,
   FieldDescription,
@@ -77,16 +78,17 @@ export default function ProductVariantMediaFieldSet({
               <p className="text-sm text-muted-foreground">Select media from product gallery</p>
               <div className="flex flex-wrap gap-2">
                 {available.map((media) => (
-                  <button
+                  <Button
                     key={media.id}
                     type="button"
+                    variant="outline"
                     disabled={isSubmitting}
                     onClick={() => persistSelection([...mediaIds, media.id])}
                     aria-label="Add image to variant"
-                    className="size-16 sm:size-20 overflow-hidden rounded-md border bg-muted text-left transition hover:border-primary hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="size-16 sm:size-20 overflow-hidden rounded-md p-0 bg-muted"
                   >
                     <img src={media.url} alt="" className="aspect-square size-full object-cover" />
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>

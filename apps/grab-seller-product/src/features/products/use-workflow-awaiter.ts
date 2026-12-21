@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import { usePlatform } from "@khinemyaezin/seller-ui";
+import { resolveLink, SellerApiLinks, type HateoasLink } from "@khinemyaezin/seller-api";
 import type { WorkflowUpdatedV1 } from "@khinemyaezin/seller-contracts";
 import {
   DEFAULT_WORKFLOW_TIMEOUT_MS,
@@ -20,11 +21,25 @@ export type UseWorkflowAwaiterOptions = {
   timeoutMs?: number;
 };
 
+const WORKFLOW_POLL_INTERVAL_MS = 1_500;
+
 export type WorkflowResponseLike = {
   workflowId?: string;
   status?: string;
   errorMessage?: string | null;
+  _links?: Record<string, HateoasLink>;
 };
+
+function resolveWorkflowPollLink(
+  links: Record<string, HateoasLink> | undefined,
+): HateoasLink | undefined {
+  return (
+    resolveLink(links, SellerApiLinks.workflow.getCreateSellableProduct) ??
+    resolveLink(links, SellerApiLinks.workflow.getUpdateSellableProduct) ??
+    resolveLink(links, SellerApiLinks.workflow.getUpdateProductVariant) ??
+    resolveLink(links, SellerApiLinks.discovery.self)
+  );
+}
 
 export type AwaitWorkflowTrigger<T extends WorkflowResponseLike> = (
   idempotencyKey: string,
@@ -63,15 +78,21 @@ export function useWorkflowAwaiter({
 
       const idempotencyKey = crypto.randomUUID();
       let timer: number | undefined;
+      let pollTimer: number | undefined;
       let unsubscribe: (() => void) | undefined;
       let matchedEvent: WorkflowUpdatedV1 | null = null;
-      let resolveWaiter: ((event: WorkflowUpdatedV1) => void) | null = null;
+      let settled = false;
+      let resolveWaiter: ((result: AwaitWorkflowResult<T>) => void) | null = null;
       let rejectWaiter: ((err: unknown) => void) | null = null;
 
       const cleanup = () => {
         if (timer !== undefined) {
           window.clearTimeout(timer);
           timer = undefined;
+        }
+        if (pollTimer !== undefined) {
+          window.clearInterval(pollTimer);
+          pollTimer = undefined;
         }
         unsubscribe?.();
         waiterCancelRef.current = null;
@@ -82,16 +103,25 @@ export function useWorkflowAwaiter({
         payload.idempotencyKey === idempotencyKey &&
         TERMINAL_WORKFLOW_STATUSES.has(payload.status);
 
-      const settleFromEvent = (payload: WorkflowUpdatedV1) => {
-        cleanup();
-        if (payload.status === "COMPLETED") {
-          resolveWaiter?.(payload);
-        } else {
-          rejectWaiter?.(new Error(payload.errorMessage || "Workflow execution failed"));
+      const settleResult = (result: AwaitWorkflowResult<T>) => {
+        if (settled) {
+          return;
         }
+        settled = true;
+        cleanup();
+        resolveWaiter?.(result);
       };
 
-      const eventPromise = new Promise<WorkflowUpdatedV1>((resolve, reject) => {
+      const settleError = (error: unknown) => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        cleanup();
+        rejectWaiter?.(error);
+      };
+
+      const eventPromise = new Promise<AwaitWorkflowResult<T>>((resolve, reject) => {
         resolveWaiter = resolve;
         rejectWaiter = reject;
       });
@@ -106,19 +136,21 @@ export function useWorkflowAwaiter({
             return;
           }
           matchedEvent = payload;
-          settleFromEvent(payload);
+          if (payload.status === "COMPLETED") {
+            settleResult({ event: payload });
+          } else {
+            settleError(new Error(payload.errorMessage || "Workflow execution failed"));
+          }
         },
         { replay: false },
       );
 
       timer = window.setTimeout(() => {
-        cleanup();
-        rejectWaiter?.(new WorkflowTimeoutError("Workflow timed out"));
+        settleError(new WorkflowTimeoutError("Workflow timed out"));
       }, timeoutMs);
 
       waiterCancelRef.current = () => {
-        cleanup();
-        rejectWaiter?.(new Error("Workflow wait cancelled"));
+        settleError(new Error("Workflow wait cancelled"));
       };
 
       try {
@@ -142,14 +174,47 @@ export function useWorkflowAwaiter({
           throw new Error(response.errorMessage || "Workflow execution failed");
         }
 
-        const event = await eventPromise;
-        return { response, event };
+        const api = platform?.api;
+        const pollLink = resolveWorkflowPollLink(response._links);
+        if (api && pollLink) {
+          let polling = false;
+          pollTimer = window.setInterval(() => {
+            if (settled || polling || !mountedRef.current) {
+              return;
+            }
+            polling = true;
+            void api
+              .followLink<T>(pollLink, "GET")
+              .then((polled) => {
+                if (!polled?.status || !TERMINAL_WORKFLOW_STATUSES.has(polled.status)) {
+                  return;
+                }
+                if (polled.status === "COMPLETED") {
+                  settleResult({ response: polled, event: matchedEvent ?? undefined });
+                } else {
+                  settleError(new Error(polled.errorMessage || "Workflow execution failed"));
+                }
+              })
+              .catch(() => {
+                // Keep waiting for SSE or next poll interval.
+              })
+              .finally(() => {
+                polling = false;
+              });
+          }, WORKFLOW_POLL_INTERVAL_MS);
+        }
+
+        const result = await eventPromise;
+        return {
+          response: result.response ?? response,
+          event: result.event,
+        };
       } catch (error) {
         cleanup();
         throw error;
       }
     },
-    [platform?.events, timeoutMs, workflowName],
+    [platform?.api, platform?.events, timeoutMs, workflowName],
   );
 
   return {

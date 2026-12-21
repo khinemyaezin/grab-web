@@ -67,6 +67,7 @@ export function useContextBar({
               status: "success",
             });
           } catch (error) {
+            console.error(`[useContextBar] Save failed for group "${resolvedGroupId}":`, error);
             events.emit("form:saved:v1", {
               producerId,
               groupId: resolvedGroupId,

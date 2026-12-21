@@ -68,8 +68,9 @@ function ProductNewFormContent({ link, onLifecycleEvent }: ProductNewFormProps) 
           valid = true;
           await submit();
         },
-        () => {
+        (errors) => {
           valid = false;
+          console.error("[ProductNewForm] Validation failed:", errors);
         },
       )();
       if (!valid) {

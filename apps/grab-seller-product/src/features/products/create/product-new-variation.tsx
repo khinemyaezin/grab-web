@@ -14,6 +14,7 @@ import { useFormContext, useWatch } from "react-hook-form";
 import { ProductFormValue } from "@/features/products/types";
 import { PricingInlineSlot } from "@/features/products/ui/slots/pricing/pricing-inline-slot";
 import { pricingInstanceId } from "@/features/products/lib/pricing-instance-id";
+import { validateStandaloneSku } from "@/features/products/lib/validate-product-skus";
 
 export default function ProductNewVariation() {
   const { control } = useFormContext<ProductFormValue>();
@@ -28,7 +29,7 @@ export default function ProductNewVariation() {
       <ProductStandaloneVariantField
         name="product.standaloneVariant.sku"
         rules={{
-          required: "SKU is required",
+          validate: validateStandaloneSku,
         }}
       />
     </FieldGroup>
@@ -56,7 +57,7 @@ export default function ProductNewVariation() {
             cell: (variant) => (
               <PricingInlineSlot
                 groupId={pricingInstanceId(variant.matrixKey)}
-                context={{ sku: variant.sku ?? "" }}
+                context={{ sku: (variant.sku ?? "").trim() }}
               />
             ),
           },

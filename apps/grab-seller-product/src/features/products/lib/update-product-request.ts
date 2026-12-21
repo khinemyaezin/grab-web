@@ -3,7 +3,6 @@ import type {
   UpdateProductRequest,
   UPDATE_INTENT,
 } from "@/features/products/types";
-import { generateSlug } from "./utils";
 import { tracksInventory } from "@/features/products/ui/manage-inventory-field";
 
 export function determineUpdateIntent({
@@ -19,10 +18,13 @@ export function buildUpdateProductRequest(
   values: ProductFormValue,
   intent: UPDATE_INTENT,
 ): UpdateProductRequest {
+  const trimmedName = values.product.name.trim();
+  const explicitSlug = values.product.slug?.trim();
+
   const mappedVariants: UpdateProductRequest["variantSync"]["overrides"] =
     values.variationTypes.length > 0
       ? values.product.variants.map((variant) => ({
-          sku: variant.sku,
+          sku: variant.sku.trim(),
           matrixKey: variant.matrixKey,
           variations: variant.variations.map((v) => ({
             typeId: v.typeId,
@@ -32,7 +34,7 @@ export function buildUpdateProductRequest(
         }))
       : [
           {
-            sku: values.product.standaloneVariant.sku ?? "",
+            sku: (values.product.standaloneVariant.sku ?? "").trim(),
             matrixKey: "",
             variations: [],
             manageInventory: tracksInventory(values.product.standaloneVariant.manageInventory),
@@ -52,10 +54,10 @@ export function buildUpdateProductRequest(
   );
 
   return {
-    name: values.product.name,
+    name: trimmedName,
     categoryId: values.product.category?.id || "",
-    condition: "NEW",
-    slug: generateSlug(values.product.name),
+    condition: values.product.condition || "NEW",
+    ...(explicitSlug ? { slug: explicitSlug } : {}),
     status: values.product.status,
 
     variantSync: {

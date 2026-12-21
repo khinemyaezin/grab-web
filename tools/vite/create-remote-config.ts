@@ -59,6 +59,13 @@ export function createRemoteConfig(options: CreateRemoteConfigOptions) {
         }),
         ...(options.plugins ?? []),
       ],
+      optimizeDeps: {
+        exclude: [
+          "@khinemyaezin/seller-contracts",
+          "@khinemyaezin/seller-api",
+          "@khinemyaezin/seller-ui",
+        ],
+      },
       server: {
         port,
         origin: env.VITE_ORIGIN,

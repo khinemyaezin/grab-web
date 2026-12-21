@@ -18,6 +18,7 @@ import type {
 } from "@/features/products/types";
 import { useProductMediaSync } from "@/features/products/use-product-media-sync";
 import { WorkflowTimeoutError } from "@/features/products/use-workflow-awaiter";
+import { formatError } from "@/features/products/lib/error-formatter";
 
 const PRODUCT_SLICES = [
   PRODUCT_CONTRIBUTION_SLICES.PRICING_LINES,
@@ -86,7 +87,10 @@ export function useProductCreateSubmit({
         if (error instanceof WorkflowTimeoutError) {
           onLifecycleEvent?.({ type: "createTimedOut" });
         } else {
-          onLifecycleEvent?.({ type: "createFailed" });
+          onLifecycleEvent?.({
+            type: "createFailed",
+            message: formatError(error, "Failed to create product. Check pricing and inventory."),
+          });
         }
       }
       throw error;

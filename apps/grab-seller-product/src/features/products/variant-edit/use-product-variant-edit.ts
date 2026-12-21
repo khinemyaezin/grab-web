@@ -13,6 +13,7 @@ export const DEFAULT_PRODUCT_VARIANT_FORM_VALUE: ProductVariantForm = {
   variations: [],
   mediaIds: [],
   thumbnailMediaId: null,
+  salesChannelIds: [],
 };
 
 export const DEFAULT_VARIANT_FORM: ProductVariantForm = DEFAULT_PRODUCT_VARIANT_FORM_VALUE;
@@ -29,6 +30,8 @@ export function transformVariantToFormValue(apiData: GetVariantResponse): Produc
   const mediaIds = orderVariantMediaIds(apiData.mediaIds, apiData.thumbnailMediaId);
   return {
     id: apiData.variantId,
+    productVersion: apiData.productVersion,
+    version: apiData.version,
     name: getVariantName(apiData),
     matrixKey: apiData.matrixKey ?? "",
     sku: apiData.sku ?? "",
@@ -39,6 +42,7 @@ export function transformVariantToFormValue(apiData: GetVariantResponse): Produc
     })),
     mediaIds,
     thumbnailMediaId: apiData.thumbnailMediaId ?? mediaIds[0] ?? null,
+    salesChannelIds: (apiData.publications ?? []).map((publication) => publication.salesChannelId),
   };
 }
 
@@ -49,7 +53,7 @@ export type UseProductVariantEditProps = {
 
 export function useProductVariantEdit({ productId, variantId }: UseProductVariantEditProps) {
   const getVariantLink = useCatalogLink("getVariant");
-  const { data, isLoading, isError } = useProductVariantGet(getVariantLink, {
+  const { data, isLoading, isError, error } = useProductVariantGet(getVariantLink, {
     productId,
     variantId,
   });
@@ -59,6 +63,7 @@ export function useProductVariantEdit({ productId, variantId }: UseProductVarian
   return {
     isLoading,
     isError,
+    error,
     seed,
     status: data?.status,
     actions: data?._links,

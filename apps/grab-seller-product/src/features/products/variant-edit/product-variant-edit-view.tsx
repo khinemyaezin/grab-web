@@ -13,7 +13,8 @@ import { useProductVariantEdit } from "./use-product-variant-edit";
 import ProductVariantEditForm from "./product-variant-edit-form";
 import ProductVariantNav from "./product-variant-nav";
 import ProductVariantActionsMenu from "./product-variant-edit-actions";
-import type { Product, ProductLifecycleEvent } from "@/features/products/types";
+import { formatLoadError } from "@/features/products/lib/error-formatter";
+import type { ProductLifecycleEvent } from "@/features/products/types";
 import { Header } from "@khinemyaezin/seller-ui";
 import { Button } from "@khinemyaezin/seller-ui/components/button";
 import { ButtonGroup } from "@khinemyaezin/seller-ui/components/button-group";
@@ -36,6 +37,7 @@ export default function ProductVariantEditView({
     data: product,
     isLoading: isProductLoading,
     isError: isProductError,
+    error: productError,
   } = useProductGet(getProductLink, productId);
 
   const variants = product?.variants ?? [];
@@ -44,6 +46,7 @@ export default function ProductVariantEditView({
   const {
     isLoading: isVariantLoading,
     isError: isVariantError,
+    error: variantError,
     seed,
     actions,
   } = useProductVariantEdit({
@@ -80,20 +83,25 @@ export default function ProductVariantEditView({
           <ButtonGroup>
             <ProductVariantActionsMenu
               productId={productId}
+              variantId={currentVariantId}
               links={actions}
               onLifecycleEvent={onLifecycleEvent}
             />
           </ButtonGroup>
         </ButtonGroup>
       </Header>
-      <QueryState isLoading={isProductLoading || !product} isError={isProductError && !product}>
-        {
+      <QueryState
+        isLoading={isProductLoading || (!isProductError && !product)}
+        isError={isProductError && !product}
+        errorMessage={formatLoadError(productError, "Product")}
+      >
+        {product ? (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
             <div className="md:col-span-5 lg:col-span-4">
-              <ProductInfoView product={product!}>
+              <ProductInfoView product={product}>
                 <ProductVariantNav
                   variants={variants}
-                  variantTypes={product?.variantTypes}
+                  variantTypes={product.variantTypes}
                   currentVariantId={currentVariantId}
                 />
               </ProductInfoView>
@@ -101,14 +109,19 @@ export default function ProductVariantEditView({
 
             <div className="md:col-span-7 lg:col-span-8">
               {currentVariantId ? (
-                <QueryState isLoading={isVariantLoading || !seed} isError={isVariantError && !seed}>
+                <QueryState
+                  isLoading={isVariantLoading || (!isVariantError && !seed)}
+                  isError={isVariantError && !seed}
+                  errorMessage={formatLoadError(variantError, "Variant")}
+                >
                   {seed ? (
                     <ProductVariantEditForm
                       key={currentVariantId}
                       productId={productId}
                       variantId={currentVariantId}
+                      productStatus={product.status}
                       seed={seed}
-                      productMedias={product?.medias ?? []}
+                      productMedias={product.medias ?? []}
                       actions={actions}
                       onLifecycleEvent={onLifecycleEvent}
                     />
@@ -123,7 +136,7 @@ export default function ProductVariantEditView({
               )}
             </div>
           </div>
-        }
+        ) : null}
       </QueryState>
     </>
   );

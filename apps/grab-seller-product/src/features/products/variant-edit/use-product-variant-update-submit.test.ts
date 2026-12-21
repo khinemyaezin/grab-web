@@ -170,6 +170,7 @@ describe("useProductVariantUpdateSubmit", () => {
       "var-1",
       variantValues,
       contributions,
+      seed,
     );
     expect(mockExecute).toHaveBeenCalledWith(payload);
     expect(mockAttachVariantMedia).toHaveBeenCalledWith({
@@ -207,7 +208,10 @@ describe("useProductVariantUpdateSubmit", () => {
     await result.current.submit();
 
     expect(mockExecute).toHaveBeenCalled();
-    expect(onLifecycleEvent).toHaveBeenCalledWith({ type: "updateMediaFailed" });
+    expect(onLifecycleEvent).toHaveBeenCalledWith({
+      type: "updateMediaFailed",
+      message: "media failed",
+    });
     expect(mockInvalidateProductQueries).toHaveBeenCalledWith(mockQueryClient, "prod-1");
   });
 });

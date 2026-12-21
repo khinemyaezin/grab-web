@@ -24,6 +24,7 @@ import type {
   UpdateProductContributions,
 } from "@/features/products/types";
 import { WorkflowTimeoutError } from "@/features/products/use-workflow-awaiter";
+import { formatError } from "@/features/products/lib/error-formatter";
 import { useUpdateProductVariantCommand } from "./use-product-variant-update-command";
 
 const PRODUCT_SLICES = [
@@ -75,7 +76,13 @@ export function useProductVariantUpdateSubmit({
 
     const values = getValues();
     const contributions = mergeContributions(results, PRODUCT_SLICES) as UpdateProductContributions;
-    const payload = buildUpdateProductVariantRequest(productId, variantId, values, contributions);
+    const payload = buildUpdateProductVariantRequest(
+      productId,
+      variantId,
+      values,
+      contributions,
+      seed,
+    );
     const batchLink = resolveLink(actions, SellerApiLinks.pending.batchVariantImages);
 
     const chain = await runWorkflowChain<VariantUpdateChainCtx>(
@@ -114,17 +121,26 @@ export function useProductVariantUpdateSubmit({
         if (error instanceof WorkflowTimeoutError) {
           onLifecycleEvent?.({ type: "updateTimedOut" });
         } else {
-          onLifecycleEvent?.({ type: "updateFailed" });
+          onLifecycleEvent?.({
+            type: "updateFailed",
+            message: formatError(error, "Failed to update variant"),
+          });
         }
       } else if (chain.failedStepId === "attachVariantMedia") {
-        onLifecycleEvent?.({ type: "updateMediaFailed" });
+        onLifecycleEvent?.({
+          type: "updateMediaFailed",
+          message: formatError(error, "Variant saved, but images could not be updated"),
+        });
       }
       throw error;
     }
 
     if (chain.status === "stopped") {
       if (chain.failedStepId === "attachVariantMedia") {
-        onLifecycleEvent?.({ type: "updateMediaFailed" });
+        onLifecycleEvent?.({
+          type: "updateMediaFailed",
+          message: formatError(chain.error, "Variant saved, but images could not be updated"),
+        });
       }
       void invalidateProductQueries(queryClient, productId);
       resetCommand();
@@ -136,6 +152,7 @@ export function useProductVariantUpdateSubmit({
     resetCommand();
   }, [
     actions,
+    api,
     execute,
     getValues,
     link,
@@ -143,8 +160,7 @@ export function useProductVariantUpdateSubmit({
     productId,
     queryClient,
     resetCommand,
-    seed.mediaIds,
-    seed.thumbnailMediaId,
+    seed,
     validate,
     variantId,
   ]);

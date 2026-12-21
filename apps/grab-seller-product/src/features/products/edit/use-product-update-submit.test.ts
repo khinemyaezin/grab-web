@@ -32,8 +32,13 @@ vi.mock("@tanstack/react-query", () => ({
 vi.mock("@khinemyaezin/seller-ui", () => ({
   collectSlotFieldErrors: (...args: unknown[]) => mockCollectSlotFieldErrors(...args),
   mergeContributions: (...args: unknown[]) => mockMergeContributions(...args),
+  useApi: () => ({}),
   useValidateAllSlots: () => ({ validate: mockValidate }),
   useIsExtensionDirty: () => [mockExtensionDirty, vi.fn()],
+}));
+
+vi.mock("@/features/products/api/use-root", () => ({
+  useCatalogLink: () => undefined,
 }));
 
 vi.mock("@khinemyaezin/seller-contracts", () => ({
@@ -266,7 +271,10 @@ describe("useProductUpdateSubmit", () => {
 
     await expect(result.current.submit()).rejects.toThrow("Storage upload failed");
     expect(mockExecute).not.toHaveBeenCalled();
-    expect(onLifecycleEvent).toHaveBeenCalledWith({ type: "updateMediaFailed" });
+    expect(onLifecycleEvent).toHaveBeenCalledWith({
+      type: "updateMediaFailed",
+      message: "Storage upload failed",
+    });
     expect(onLifecycleEvent).not.toHaveBeenCalledWith({ type: "updated" });
   });
 

@@ -40,6 +40,8 @@ describe("catalogService.searchProducts", () => {
       {
         page: "0",
         size: "5",
+        query: "Tee",
+        productStatus: "ACTIVE",
       },
       undefined,
     );

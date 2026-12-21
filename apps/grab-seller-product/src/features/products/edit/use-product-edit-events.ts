@@ -35,13 +35,16 @@ export function useProductEditEvents(messages?: ProductEditEventMessages) {
           toast("success", messages?.updated ?? "Product updated");
           break;
         case "updateMediaFailed":
-          toast("warning", "Product updated, but images could not be saved.");
+          toast("warning", event.message ?? "Product updated, but images could not be saved.");
           break;
         case "updateDescriptionFailed":
-          toast("warning", "Product updated, but the description could not be saved.");
+          toast(
+            "warning",
+            event.message ?? "Product updated, but the description could not be saved.",
+          );
           break;
         case "updateFailed":
-          toast("error", messages?.updateFailed ?? "Failed to update product");
+          toast("error", event.message ?? messages?.updateFailed ?? "Failed to update product");
           break;
         case "updateTimedOut":
           toast(
@@ -61,19 +64,25 @@ export function useProductEditEvents(messages?: ProductEditEventMessages) {
           toast("success", "Product archived successfully");
           break;
         case "archiveFailed":
-          toast("error", "Failed to archive product");
+          toast("error", event.message ?? "Failed to archive product");
           break;
         case "restored":
           toast("success", "Product restored successfully");
           break;
         case "restoreFailed":
-          toast("error", "Failed to restore product");
+          toast("error", event.message ?? "Failed to restore product");
           break;
         case "published":
           toast("success", "Product published successfully");
           break;
         case "publishFailed":
-          toast("error", event.name ?? "Failed to publish product");
+          toast("error", event.message ?? event.name ?? "Failed to publish product");
+          break;
+        case "suspended":
+          toast("success", "Product suspended successfully");
+          break;
+        case "suspendFailed":
+          toast("error", event.message ?? event.name ?? "Failed to suspend product");
           break;
       }
     },

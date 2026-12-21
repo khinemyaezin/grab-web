@@ -72,7 +72,9 @@ export interface ProductSearchResponse {
 export interface GetVariantResponse {
   productId: string;
   productName: string;
+  productVersion?: number;
   variantId: string;
+  version?: number;
   sku: string;
   status: string;
   matrixKey: string;
@@ -85,6 +87,7 @@ export interface GetVariantResponse {
   manageInventory: boolean;
   mediaIds?: string[];
   thumbnailMediaId?: string | null;
+  publications?: ProductPublication[];
   _links?: Record<string, HateoasLink>;
 }
 
@@ -163,6 +166,7 @@ export type ReplaceProductDescriptionsResponse = {
 
 export interface GetFullProductResponse {
   id: string;
+  version?: number;
   name: string;
   _links?: Record<string, HateoasLink>;
   category: {
@@ -181,6 +185,7 @@ export interface GetFullProductResponse {
   moderationNote: null;
   variants: {
     id: string;
+    version?: number;
     sku: string;
     status: string;
     matrixKey: string;

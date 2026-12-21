@@ -42,7 +42,7 @@ export function useProductCreateEvents() {
           navigate(`../${event.productId}`);
           break;
         case "createFailed":
-          toast("error", "Failed to create product. Check pricing and inventory.");
+          toast("error", event.message ?? "Failed to create product. Check pricing and inventory.");
           break;
         case "createTimedOut":
           toast("info", "Product creation is still running. Check the product list shortly.");
