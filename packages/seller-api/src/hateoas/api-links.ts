@@ -149,8 +149,11 @@ export const SellerStorefrontApiLinks = {
   activateStorefront: relation("activate-storefront"),
   closeStorefront: relation("close-storefront"),
   createStorefront: relation("create-storefront"),
+  createStorefrontMediaUpload: relation("create-storefront-media-upload"),
   getStorefront: relation("get-storefront"),
   listStorefronts: relation("list-storefronts"),
+  reactivateStorefront: relation("reactivate-storefront"),
+  suspendStorefront: relation("suspend-storefront"),
   updateStorefront: relation("update-storefront"),
 } as const;
 
@@ -193,7 +196,6 @@ export const PendingSellerApiLinks = {
   listVariantPriceLinks: relation("list-variant-price-links"),
   pagedBin: relation("paged-bin"),
   publishProduct: relation("publish-product"),
-  reactivateStorefront: relation("reactivate-storefront"),
   receiveInTransit: relation("receive-in-transit"),
   receiveInventoryItem: relation("receive-inventory-item"),
   replaceProductDescriptions: relation("replace-product-descriptions"),
@@ -207,7 +209,6 @@ export const PendingSellerApiLinks = {
   searchZones: relation("search-zones"),
   suspendInventoryItem: relation("suspend-inventory-item"),
   suspendProduct: relation("suspend-product"),
-  suspendStorefront: relation("suspend-storefront"),
   transferInventoryItem: relation("transfer-inventory-item"),
   unlinkLocationFromChannel: relation("unlink-location-from-channel"),
   updateReorderConfig: relation("update-reorder-config"),

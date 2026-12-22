@@ -293,4 +293,52 @@ describe("useWorkflowAwaiter", () => {
     await expect(awaitPromise).rejects.toThrow("Workflow wait cancelled");
     expect(subscribers.get("workflow:updated:v1")?.size).toBe(0);
   });
+
+  it("polls the workflow status link when SSE has not delivered yet", async () => {
+    vi.useFakeTimers();
+    try {
+      const subscribers = new Map<string, Set<(payload: any) => void>>();
+      const followLink = vi.fn().mockResolvedValue({
+        workflowId: "wf-poll",
+        status: "COMPLETED",
+      });
+      const mockPlatform = {
+        ...createMockPlatform(subscribers),
+        api: { followLink },
+      };
+      vi.mocked(usePlatform).mockReturnValue(mockPlatform as any);
+      vi.spyOn(crypto, "randomUUID").mockReturnValue(IDEMPOTENCY_KEY);
+
+      const { result } = renderHook(() =>
+        useWorkflowAwaiter({
+          workflowName: "update-product-variant",
+          timeoutMs: 10_000,
+        }),
+      );
+
+      const trigger = vi.fn().mockResolvedValue({
+        workflowId: "wf-poll",
+        status: "RUNNING",
+        _links: {
+          "get-update-product-variant": {
+            href: "/api/v1/workflows/update-product-variant/wf-poll",
+          },
+        },
+      });
+
+      const awaitPromise = result.current.awaitWorkflow(trigger);
+      await Promise.resolve();
+
+      await vi.advanceTimersByTimeAsync(1500);
+
+      const output = await awaitPromise;
+      expect(followLink).toHaveBeenCalledWith(
+        { href: "/api/v1/workflows/update-product-variant/wf-poll" },
+        "GET",
+      );
+      expect(output.response?.status).toBe("COMPLETED");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

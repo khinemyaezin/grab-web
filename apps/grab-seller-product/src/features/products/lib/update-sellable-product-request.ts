@@ -4,6 +4,7 @@ import type {
   UpdateProductContributions,
   UPDATE_INTENT,
 } from "@/features/products/types";
+import { trimLineSkus } from "./create-sellable-product-request";
 import { buildUpdateProductRequest } from "./update-product-request";
 
 export function buildUpdateSellableProductRequest(
@@ -12,11 +13,23 @@ export function buildUpdateSellableProductRequest(
   intent: UPDATE_INTENT,
   contributions: UpdateProductContributions = {},
 ): UpdateSellableProductRequest {
+  const publicationLines = contributions.publicationLines
+    ? trimLineSkus(contributions.publicationLines)
+    : undefined;
+  const unpublishLines = contributions.unpublishLines
+    ? trimLineSkus(contributions.unpublishLines)
+    : undefined;
+
   return {
     productId,
+    ...(values.product.version !== undefined
+      ? { expectedProductVersion: values.product.version }
+      : {}),
     product: buildUpdateProductRequest(values, intent),
-    pricingLines: [],
-    inventoryLines: [],
     ...contributions,
+    pricingLines: trimLineSkus(contributions.pricingLines),
+    inventoryLines: trimLineSkus(contributions.inventoryLines),
+    ...(publicationLines ? { publicationLines } : {}),
+    ...(unpublishLines ? { unpublishLines } : {}),
   };
 }

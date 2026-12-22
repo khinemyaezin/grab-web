@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useFormContext } from "react-hook-form";
-import { type HateoasLink } from "@khinemyaezin/seller-api";
+import { runWorkflowChain, toWorkflowStepResult, type HateoasLink } from "@khinemyaezin/seller-api";
 import { PRODUCT_CONTRIBUTION_SLICES } from "@khinemyaezin/seller-contracts";
 import {
   collectSlotFieldErrors,
@@ -11,7 +11,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { invalidateProductQueries } from "@/features/products/api/use-products";
 import { useCreateSellableProductCommand } from "./use-product-create-command";
 import { buildCreateSellableProductRequest } from "@/features/products/lib/create-sellable-product-request";
-import { runWorkflowChain, toWorkflowStepResult } from "@/features/products/lib/run-workflow-chain";
 import type {
   ProductContributions,
   ProductFormValue,
@@ -19,6 +18,7 @@ import type {
 } from "@/features/products/types";
 import { useProductMediaSync } from "@/features/products/use-product-media-sync";
 import { WorkflowTimeoutError } from "@/features/products/use-workflow-awaiter";
+import { formatError } from "@/features/products/lib/error-formatter";
 
 const PRODUCT_SLICES = [
   PRODUCT_CONTRIBUTION_SLICES.PRICING_LINES,
@@ -87,7 +87,10 @@ export function useProductCreateSubmit({
         if (error instanceof WorkflowTimeoutError) {
           onLifecycleEvent?.({ type: "createTimedOut" });
         } else {
-          onLifecycleEvent?.({ type: "createFailed" });
+          onLifecycleEvent?.({
+            type: "createFailed",
+            message: formatError(error, "Failed to create product. Check pricing and inventory."),
+          });
         }
       }
       throw error;

@@ -16,6 +16,7 @@ import { ProductFormValue } from "@/features/products/types";
 import { pricingEditGroupId } from "@/features/products/lib/pricing-instance-id";
 import { PricingEditInlineSlot } from "@/features/products/ui/slots/pricing/pricing-edit-inline-slot";
 import { VariantSalesChannelControl } from "@/features/products/ui/variant-sales-channel-control";
+import { validateStandaloneSku } from "@/features/products/lib/validate-product-skus";
 import { Store } from "lucide-react";
 
 export type ProductEditVariationProps = {};
@@ -38,7 +39,7 @@ export default function ProductEditVariation({}: ProductEditVariationProps) {
       <ProductStandaloneVariantField
         name="product.standaloneVariant.sku"
         rules={{
-          required: "SKU is required",
+          validate: validateStandaloneSku,
         }}
       />
     </FieldGroup>
@@ -94,7 +95,7 @@ export default function ProductEditVariation({}: ProductEditVariationProps) {
               <PricingEditInlineSlot
                 groupId={pricingEditGroupId(variant.matrixKey)}
                 context={{
-                  sku: variant.sku ?? "",
+                  sku: (variant.sku ?? "").trim(),
                   variantId: variant.id ?? "",
                 }}
               />

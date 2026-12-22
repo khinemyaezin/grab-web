@@ -1,8 +1,10 @@
 import type { HateoasLink } from "@khinemyaezin/seller-api";
 import type { PlatformApiClient } from "@khinemyaezin/seller-contracts";
 import type {
+  CreateStorefrontMediaUploadRequest,
   CreateStorefrontRequest,
   StorefrontLifecycleRequest,
+  StorefrontMediaUploadResponse,
   StorefrontResponse,
   StorefrontsResponse,
   UpdateStorefrontProfileRequest,
@@ -20,6 +22,12 @@ export const storefrontService = {
 
   update: (api: PlatformApiClient, link: HateoasLink, request: UpdateStorefrontProfileRequest) =>
     api.followLink<StorefrontResponse>(link, "PATCH", request),
+
+  createMediaUpload: (
+    api: PlatformApiClient,
+    link: HateoasLink,
+    request: CreateStorefrontMediaUploadRequest,
+  ) => api.followLink<StorefrontMediaUploadResponse>(link, "POST", request),
 
   activate: (api: PlatformApiClient, link: HateoasLink) =>
     api.followLink<StorefrontResponse>(link, "POST"),

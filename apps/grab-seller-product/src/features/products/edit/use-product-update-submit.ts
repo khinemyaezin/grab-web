@@ -5,26 +5,32 @@ import { PRODUCT_CONTRIBUTION_SLICES } from "@khinemyaezin/seller-contracts";
 import {
   collectSlotFieldErrors,
   mergeContributions,
+  useApi,
   useIsExtensionDirty,
   useValidateAllSlots,
 } from "@khinemyaezin/seller-ui";
-import { type HateoasLink } from "@khinemyaezin/seller-api";
+import {
+  isWorkflowChainIdle,
+  resolveUrlTemplate,
+  runWorkflowChain,
+  toWorkflowStepResult,
+  type HateoasLink,
+} from "@khinemyaezin/seller-api";
 import {
   isDescriptionsDirty,
   toReplaceDescriptionsPayload,
 } from "@/features/products/api/product-descriptions";
 import { isGalleryDirty, toReplaceMediaPayload } from "@/features/products/api/product-media";
 import { invalidateProductQueries } from "@/features/products/api/use-products";
+import { useCatalogLink } from "@/features/products/api/use-root";
+import { attachVariantMedia } from "@/features/products/api/variant-media";
 import { useUpdateSellableProductCommand } from "./use-product-update-command";
 import { isCatalogFormDirty } from "@/features/products/lib/product-form-dirty";
 import { determineUpdateIntent } from "@/features/products/lib/update-product-request";
 import { buildUpdateSellableProductRequest } from "@/features/products/lib/update-sellable-product-request";
 import { diffProductPublications } from "@/features/products/lib/diff-product-publications";
-import {
-  isWorkflowChainIdle,
-  runWorkflowChain,
-  toWorkflowStepResult,
-} from "@/features/products/lib/run-workflow-chain";
+import { formatError } from "@/features/products/lib/error-formatter";
+import { isVariantMediaDirty } from "@/features/products/lib/variant-media";
 import type {
   ProductFormValue,
   ProductLifecycleEvent,
@@ -59,7 +65,9 @@ export function useProductUpdateSubmit({
   seed,
   onLifecycleEvent,
 }: UseProductUpdateSubmitOptions): UseProductUpdateSubmitResult {
+  const api = useApi();
   const queryClient = useQueryClient();
+  const batchVariantImagesLink = useCatalogLink("batchVariantImages");
   const {
     getValues,
     formState: { dirtyFields },
@@ -132,6 +140,52 @@ export function useProductUpdateSubmit({
           },
           onFailure: "abort",
         },
+        {
+          id: "syncVariantMedia",
+          run: async () => {
+            if (!batchVariantImagesLink) {
+              return { status: "skipped" };
+            }
+            const values = getValues();
+            const seedVariantsById = new Map(
+              seed.product.variants.filter((v) => v.id).map((v) => [v.id!, v]),
+            );
+            const dirtyVariants = values.product.variants.filter((variant) => {
+              if (!variant.id) return false;
+              const prev = seedVariantsById.get(variant.id);
+              return isVariantMediaDirty(
+                { mediaIds: variant.mediaIds ?? [], thumbnailMediaId: variant.thumbnailMediaId },
+                {
+                  mediaIds: prev?.mediaIds ?? [],
+                  thumbnailMediaId: prev?.thumbnailMediaId ?? null,
+                },
+              );
+            });
+            if (dirtyVariants.length === 0) {
+              return { status: "skipped" };
+            }
+            for (const variant of dirtyVariants) {
+              const prev = seedVariantsById.get(variant.id!);
+              const link = resolveUrlTemplate(
+                { productId, variantId: variant.id! },
+                batchVariantImagesLink,
+              );
+              const res = await attachVariantMedia({
+                api,
+                link,
+                mediaIds: variant.mediaIds ?? [],
+                thumbnailMediaId: variant.thumbnailMediaId,
+                seedMediaIds: prev?.mediaIds ?? [],
+                seedThumbnailMediaId: prev?.thumbnailMediaId ?? null,
+              });
+              if (res.status === "failed") {
+                return { status: "failed" as const, error: res.error };
+              }
+            }
+            return { status: "ok" as const };
+          },
+          onFailure: (ctx) => (ctx.entityUpdated ? "stop" : "abort"),
+        },
       ],
       { productId, entityUpdated: false },
     );
@@ -143,14 +197,35 @@ export function useProductUpdateSubmit({
         if (error instanceof WorkflowTimeoutError) {
           onLifecycleEvent?.({ type: "updateTimedOut" });
         } else {
-          onLifecycleEvent?.({ type: "updateFailed" });
+          onLifecycleEvent?.({
+            type: "updateFailed",
+            message: formatError(error, "Failed to update product"),
+          });
         }
         throw error;
       }
-      if (chain.failedStepId === "stageMedia") {
-        onLifecycleEvent?.({ type: "updateMediaFailed" });
+      if (chain.failedStepId === "stageMedia" || chain.failedStepId === "syncVariantMedia") {
+        onLifecycleEvent?.({
+          type: "updateMediaFailed",
+          message: formatError(error, "Product updated, but images could not be saved."),
+        });
       }
       throw error;
+    }
+
+    if (chain.status === "stopped") {
+      if (chain.failedStepId === "syncVariantMedia") {
+        onLifecycleEvent?.({
+          type: "updateMediaFailed",
+          message: formatError(
+            chain.error,
+            "Product updated, but variant images could not be saved.",
+          ),
+        });
+      }
+      void invalidateProductQueries(queryClient, productId);
+      resetCommand();
+      return;
     }
 
     if (isWorkflowChainIdle(chain)) {
@@ -161,6 +236,8 @@ export function useProductUpdateSubmit({
     onLifecycleEvent?.({ type: "updated" });
     resetCommand();
   }, [
+    api,
+    batchVariantImagesLink,
     dirtyFields,
     execute,
     extensionDirty,

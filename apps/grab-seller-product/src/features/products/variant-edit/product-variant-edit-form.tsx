@@ -21,6 +21,7 @@ import { pricingEditGroupId } from "@/features/products/lib/pricing-instance-id"
 import { inventoryEditGroupId } from "@/features/products/lib/inventory-group-id";
 import ProductVariantFieldSet from "./product-variant-fieldset";
 import ProductVariantMediaFieldSet from "./product-variant-media-fieldset";
+import ProductVariantChannelsFieldSet from "./product-variant-channels-fieldset";
 import {
   ManageInventoryField,
   tracksInventory,
@@ -30,6 +31,7 @@ import type { HateoasLink } from "@khinemyaezin/seller-api";
 export type ProductVariantEditFormProps = {
   productId: string;
   variantId: string;
+  productStatus?: string;
   seed: ProductVariantForm;
   productMedias?: ProductMedia[];
   actions?: Record<string, HateoasLink>;
@@ -39,6 +41,7 @@ export type ProductVariantEditFormProps = {
 export default function ProductVariantEditForm({
   productId,
   variantId,
+  productStatus,
   seed,
   productMedias = [],
   actions,
@@ -59,6 +62,7 @@ export default function ProductVariantEditForm({
       <ProductVariantEditFormFields
         productId={productId}
         variantId={variantId}
+        productStatus={productStatus}
         seed={seed}
         productMedias={productMedias}
         actions={actions}
@@ -71,6 +75,7 @@ export default function ProductVariantEditForm({
 function ProductVariantEditFormFields({
   productId,
   variantId,
+  productStatus,
   seed,
   productMedias = [],
   actions,
@@ -143,9 +148,14 @@ function ProductVariantEditFormFields({
       </Card>
       <Card>
         <CardContent>
+          <ProductVariantChannelsFieldSet productStatus={productStatus} />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent>
           <PricingLineEditFullSlot
             groupId={pricingEditGroupId(slotGroupKey)}
-            context={{ sku: sku ?? "", variantId }}
+            context={{ sku: (sku ?? "").trim(), variantId }}
           />
         </CardContent>
       </Card>
@@ -163,7 +173,7 @@ function ProductVariantEditFormFields({
           <CardContent>
             <InventoryLineEditFullSlot
               groupId={inventoryEditGroupId(slotGroupKey)}
-              context={{ sku: sku ?? "", variantId }}
+              context={{ sku: (sku ?? "").trim(), variantId }}
             />
           </CardContent>
         )}

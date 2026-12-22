@@ -94,4 +94,20 @@ describe("create sellable product inventory tracking", () => {
       },
     ]);
   });
+
+  it("trims whitespace around SKUs in pricingLines, inventoryLines, and publicationLines", () => {
+    const values = untrackedStandalone();
+    values.product.standaloneVariant = { sku: "  JKT-S-BLK  ", manageInventory: true };
+    values.product.publicationLines = [{ sku: "  JKT-S-BLK  ", salesChannelId: "web-1" }];
+
+    const request = buildCreateSellableProductRequest(values, {
+      pricingLines: [{ sku: "  JKT-S-BLK  ", currencyCode: "USD", amount: 54.99 }],
+      inventoryLines: [{ sku: "  JKT-S-BLK  ", locationId: "loc-1", initialQuantity: 10 }],
+    });
+
+    expect(request.product.variants[0].sku).toBe("JKT-S-BLK");
+    expect(request.pricingLines[0].sku).toBe("JKT-S-BLK");
+    expect(request.inventoryLines?.[0].sku).toBe("JKT-S-BLK");
+    expect(request.publicationLines?.[0].sku).toBe("JKT-S-BLK");
+  });
 });

@@ -43,6 +43,12 @@ export default function StorefrontListPage() {
       case "closeFailed":
         toast("error", event.message ?? "Failed to close storefront");
         break;
+      case "linkCopied":
+        toast("success", event.message ?? "Store link copied to clipboard");
+        break;
+      case "linkCopyFailed":
+        toast("error", event.message ?? "Failed to copy store link");
+        break;
     }
   };
 

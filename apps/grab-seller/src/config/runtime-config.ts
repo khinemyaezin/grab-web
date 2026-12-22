@@ -69,6 +69,36 @@ export function validateEventStreamUrl(value: unknown): string | undefined {
   }
 }
 
+export function validateStorefrontBaseUrl(value: unknown): string | undefined {
+  if (value === undefined || value === null || value === "") {
+    return undefined;
+  }
+
+  if (typeof value !== "string") {
+    throw new RuntimeConfigError("storefrontBaseUrl must be a string if provided");
+  }
+
+  const trimmed = value.trim().replace(/\/$/, "");
+  if (trimmed.startsWith("//")) {
+    throw new RuntimeConfigError(
+      `storefrontBaseUrl cannot start with protocol-relative '//': '${trimmed}'`,
+    );
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      throw new RuntimeConfigError(
+        `storefrontBaseUrl protocol must be http: or https:, got '${parsed.protocol}'`,
+      );
+    }
+    return trimmed;
+  } catch (err) {
+    if (err instanceof RuntimeConfigError) throw err;
+    throw new RuntimeConfigError(`storefrontBaseUrl must be a valid absolute URL: '${trimmed}'`);
+  }
+}
+
 export function validateRuntimeConfig(input: unknown): Readonly<SellerRuntimeConfig> {
   if (!input || typeof input !== "object") {
     throw new RuntimeConfigError("Runtime config must be an object");
@@ -82,12 +112,14 @@ export function validateRuntimeConfig(input: unknown): Readonly<SellerRuntimeCon
 
   const apiBaseUrl = validateApiBaseUrl(record.apiBaseUrl);
   const eventStreamUrl = validateEventStreamUrl(record.eventStreamUrl);
+  const storefrontBaseUrl = validateStorefrontBaseUrl(record.storefrontBaseUrl);
 
   return Object.freeze({
     ...record,
     appName,
     apiBaseUrl,
     ...(eventStreamUrl ? { eventStreamUrl } : {}),
+    ...(storefrontBaseUrl ? { storefrontBaseUrl } : {}),
   });
 }
 

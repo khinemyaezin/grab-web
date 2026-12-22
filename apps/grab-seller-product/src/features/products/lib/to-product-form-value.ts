@@ -39,15 +39,21 @@ export function transformProductToFormValue(apiData: GetFullProductResponse): Pr
   return {
     product: {
       name: apiData.name,
+      slug: apiData.slug ?? "",
+      condition: apiData.condition || "NEW",
+      version: apiData.version,
       category: apiData.category ?? null,
       status: apiData.status,
       variants: apiData.variants.map((variant) => ({
         id: variant.id,
+        version: variant.version,
         name: getVariantName(variant, nameMap),
         matrixKey: variant.matrixKey,
         sku: variant.sku,
         price: "",
         manageInventory: variant.manageInventory === true,
+        mediaIds: variant.mediaIds ?? [],
+        thumbnailMediaId: variant.thumbnailMediaId ?? null,
         variations: variant.variations.map((relation) => ({
           typeId: relation.typeId,
           optionId: relation.optionId,
@@ -56,14 +62,19 @@ export function transformProductToFormValue(apiData: GetFullProductResponse): Pr
       standaloneVariant: standaloneVariant
         ? {
             id: standaloneVariant.id,
+            version: standaloneVariant.version,
             sku: standaloneVariant.sku,
             matrixKey: standaloneVariant.matrixKey,
             variations: standaloneVariant.variations,
             manageInventory: standaloneVariant.manageInventory === true,
+            mediaIds: standaloneVariant.mediaIds ?? [],
+            thumbnailMediaId: standaloneVariant.thumbnailMediaId ?? null,
           }
         : {
             sku: "",
             manageInventory: false,
+            mediaIds: [],
+            thumbnailMediaId: null,
           },
       publicationLines: apiData.variants.flatMap((variant) =>
         (variant.publications ?? []).map((publication) => ({

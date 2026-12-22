@@ -12,6 +12,7 @@ export * from "./drawer";
 export * from "./dropdown-menu";
 export * from "./field";
 export * from "./filter";
+export * from "./info-field";
 export * from "./input";
 export * from "./input-group";
 export * from "./item";

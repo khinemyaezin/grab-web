@@ -11,10 +11,13 @@ import { toReplaceDescriptionsPayload } from "@/features/products/api/product-de
 
 export function buildCreateProductRequest(values: ProductFormValue): CreateProductRequest {
   const hasVariations = values.variationTypes.length > 0;
+  const trimmedName = values.product.name.trim();
+  const explicitSlug = values.product.slug?.trim();
+  const resolvedSlug = explicitSlug || generateSlug(trimmedName);
 
   const mappedVariants = hasVariations
     ? values.product.variants.map((variant) => ({
-        sku: variant.sku,
+        sku: variant.sku.trim(),
         variations: variant.variations.map((variation) => ({
           typeId: variation.typeId,
           optionId: variation.optionId,
@@ -23,7 +26,7 @@ export function buildCreateProductRequest(values: ProductFormValue): CreateProdu
       }))
     : [
         {
-          sku: values.product.standaloneVariant.sku ?? "",
+          sku: (values.product.standaloneVariant.sku ?? "").trim(),
           variations: [],
           manageInventory: tracksInventory(values.product.standaloneVariant.manageInventory),
         },
@@ -31,10 +34,10 @@ export function buildCreateProductRequest(values: ProductFormValue): CreateProdu
 
   return {
     product: {
-      name: values.product.name,
+      name: trimmedName,
       categoryId: values.product.category?.id || "",
-      condition: "NEW",
-      slug: generateSlug(values.product.name),
+      condition: values.product.condition || "NEW",
+      ...(resolvedSlug ? { slug: resolvedSlug } : {}),
       status: values.product.status,
       variants: mappedVariants,
     },
@@ -49,16 +52,26 @@ export function buildCreateProductRequest(values: ProductFormValue): CreateProdu
   };
 }
 
+export function trimLineSkus<T extends { sku: string }>(lines: T[] | undefined): T[] {
+  if (!lines?.length) {
+    return [];
+  }
+  return lines.map((line) => ({
+    ...line,
+    sku: line.sku.trim(),
+  }));
+}
+
 export function buildCreateSellableProductRequest(
   values: ProductFormValue,
   contributions: ProductContributions = {},
 ): CreateSellableProductRequest {
   return {
     ...buildCreateProductRequest(values),
-    pricingLines: [],
-    inventoryLines: [],
     ...contributions,
-    publicationLines: values.product.publicationLines ?? [],
+    pricingLines: trimLineSkus(contributions.pricingLines),
+    inventoryLines: trimLineSkus(contributions.inventoryLines),
+    publicationLines: trimLineSkus(values.product.publicationLines),
     medias: toReplaceMediaPayload(values.medias ?? []),
     descriptions: toReplaceDescriptionsPayload(values.descriptions),
   };

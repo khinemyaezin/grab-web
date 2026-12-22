@@ -92,8 +92,9 @@ function ProductEditFormFields({
           valid = true;
           await submit();
         },
-        () => {
+        (errors) => {
           valid = false;
+          console.error("[ProductEditForm] Validation failed:", errors);
         },
       )();
       if (!valid) {

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
+import { usePlatform } from "@khinemyaezin/seller-ui";
 import { useVariationMatrixMutation } from "@/features/products/api/use-variation-matrix";
 import { useCatalogLink } from "@/features/products/api/use-root";
+import { formatError } from "@/features/products/lib/error-formatter";
 import { isStandaloneProductForm } from "@/features/products/lib/is-standalone-product-form";
 import {
   collapsePublicationLinesToStandalone,
@@ -17,6 +19,7 @@ import type {
 } from "@/features/products/types";
 
 export function useMatrixSync() {
+  const platform = usePlatform();
   const { getValues, setValue, control } = useFormContext<ProductFormValue>();
   const generateMatrix = useVariationMatrixMutation(useCatalogLink("generateVariationMatrix"));
   const initTypes = getValues("variationTypes");
@@ -62,9 +65,15 @@ export function useMatrixSync() {
           ),
           { shouldDirty: true },
         );
-      } catch {}
+      } catch (err) {
+        platform?.events.emit("shell:toast:v1", {
+          type: "error",
+          message: formatError(err, "Failed to generate variant combinations."),
+          position: "top-center",
+        });
+      }
     },
-    [generateMatrix, getValues, setValue],
+    [generateMatrix, getValues, platform?.events, setValue],
   );
 
   useEffect(() => {

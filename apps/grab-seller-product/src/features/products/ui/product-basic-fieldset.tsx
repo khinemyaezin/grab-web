@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { Input, Textarea } from "@khinemyaezin/seller-ui/components/index";
 import {
   FieldGroup,
@@ -13,11 +14,13 @@ import {
   overviewDescription,
   withOverviewDescription,
 } from "@/features/products/api/product-descriptions";
+import { generateSlug, SLUG_PATTERN } from "@/features/products/lib/utils";
 import CategorySearch from "./category-search";
 import { ProductFormValue } from "@/features/products/types";
 
 export default function ProductBasicFieldSet() {
-  const { control } = useFormContext<ProductFormValue>();
+  const { control, getValues, setValue } = useFormContext<ProductFormValue>();
+  const slugTouchedRef = useRef<boolean>(Boolean(getValues("product.slug")?.trim()));
 
   return (
     <FieldSet>
@@ -29,16 +32,33 @@ export default function ProductBasicFieldSet() {
             control={control}
             name="product.name"
             rules={{
-              required: "Product name is required.",
+              validate: (value: string) => {
+                const trimmed = (value ?? "").trim();
+                if (!trimmed) {
+                  return "Product name is required.";
+                }
+                if (trimmed.length > 255) {
+                  return "Product name must be at most 255 characters.";
+                }
+                return true;
+              },
             }}
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="prod-info-name">Title </FieldLabel>
+                <FieldLabel htmlFor="prod-info-name">Title</FieldLabel>
                 <Input
                   id="prod-info-name"
                   placeholder="T-shirt"
                   aria-invalid={fieldState.invalid}
                   {...field}
+                  onChange={(event) => {
+                    field.onChange(event);
+                    if (!slugTouchedRef.current) {
+                      setValue("product.slug", generateSlug(event.target.value), {
+                        shouldDirty: false,
+                      });
+                    }
+                  }}
                 />
                 {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
               </Field>
@@ -66,7 +86,55 @@ export default function ProductBasicFieldSet() {
         </div>
         <Controller
           control={control}
+          name="product.slug"
+          rules={{
+            validate: (value?: string) => {
+              const trimmed = (value ?? "").trim();
+              if (!trimmed) {
+                return true;
+              }
+              if (trimmed.length > 255) {
+                return "URL slug must be at most 255 characters.";
+              }
+              if (!SLUG_PATTERN.test(trimmed)) {
+                return "URL slug may contain only lowercase letters, numbers, and hyphens.";
+              }
+              return true;
+            },
+          }}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="prod-info-slug">URL Slug</FieldLabel>
+              <Input
+                id="prod-info-slug"
+                placeholder="t-shirt"
+                aria-invalid={fieldState.invalid}
+                {...field}
+                value={field.value ?? ""}
+                onChange={(event) => {
+                  slugTouchedRef.current = event.target.value.trim().length > 0;
+                  field.onChange(event);
+                }}
+              />
+              <FieldDescription>
+                Leave blank to auto-generate from the title. Unique per store.
+              </FieldDescription>
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+        <Controller
+          control={control}
           name="descriptions"
+          rules={{
+            validate: (value) => {
+              const status = getValues("product.status");
+              if (status === "ACTIVE" && !overviewDescription(value).trim()) {
+                return "Description is required to publish a product.";
+              }
+              return true;
+            },
+          }}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor="prod-info-description">Description</FieldLabel>

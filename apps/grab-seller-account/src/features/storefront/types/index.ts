@@ -1,6 +1,8 @@
 import type { HalLinks, HateoasLink } from "@khinemyaezin/seller-api";
+import type { MediaGalleryItem } from "@khinemyaezin/seller-ui/components/media-gallery";
 
 export type StorefrontStatus = "DRAFT" | "ACTIVE" | "SUSPENDED" | "CLOSED";
+export type StorefrontMediaType = "LOGO" | "BANNER";
 
 export type StorefrontLifecycleEvent =
   | { type: "titleResolved"; title: string }
@@ -15,11 +17,16 @@ export type StorefrontLifecycleEvent =
   | { type: "reactivated"; message?: string }
   | { type: "reactivateFailed"; message?: string }
   | { type: "closed"; message?: string }
-  | { type: "closeFailed"; message?: string };
+  | { type: "closeFailed"; message?: string }
+  | { type: "linkCopied"; message?: string }
+  | { type: "linkCopyFailed"; message?: string };
 
 export type StorefrontFormValues = {
   name: string;
   slug: string;
+  bio: string;
+  logo: MediaGalleryItem[];
+  banner: MediaGalleryItem[];
 };
 
 export type CreateStorefrontRequest = {
@@ -30,31 +37,58 @@ export type CreateStorefrontRequest = {
 export type UpdateStorefrontProfileRequest = {
   name: string;
   slug: string;
+  bio: string | null;
+  logoStorageKey: string | null;
+  bannerStorageKey: string | null;
 };
 
 export type StorefrontLifecycleRequest = {
   reason: string;
 };
 
+export type CreateStorefrontMediaUploadRequest = {
+  mediaType: StorefrontMediaType;
+  filename: string;
+  contentType: string;
+  sizeBytes: number;
+};
+
+export type StorefrontMediaUploadResponse = {
+  url: string;
+  method: string;
+  requiredHeaders?: Record<string, string>;
+  storageKey: string;
+  expiresAt?: string;
+};
+
 export interface StorefrontResponse {
   storefrontId: string;
   merchantId?: string;
+  sellerType?: string | null;
+  merchantStatus?: string | null;
+  salesChannelId?: string | null;
+  salesChannelName?: string | null;
+  currencyCode?: string | null;
   name: string;
   slug: string;
+  publicPath?: string | null;
+  bio?: string | null;
+  logoStorageKey?: string | null;
+  logoUrl?: string | null;
+  bannerStorageKey?: string | null;
+  bannerUrl?: string | null;
   status: StorefrontStatus;
+  defaultStorefront?: boolean;
   lifecycleReason?: string | null;
   createdAt?: string;
   updatedAt?: string;
   version?: number;
-  salesChannelId?: string | null;
   _links?: HalLinks;
 }
 
 export interface StorefrontsResponse {
-  storefronts?: StorefrontResponse[];
   _embedded?: {
     storefrontResponseList?: StorefrontResponse[];
-    storefrontResponses?: StorefrontResponse[];
   };
   _links?: Record<string, HateoasLink>;
 }

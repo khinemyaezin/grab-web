@@ -86,11 +86,14 @@ describe("transformProductToFormValue", () => {
 
     expect(formValue.product.variants[0]).toEqual({
       id: "var-1",
+      version: undefined,
       name: "Red / Large",
       matrixKey: "red-l",
       sku: "TSHIRT-RED-L",
       price: "",
       manageInventory: true,
+      mediaIds: [],
+      thumbnailMediaId: null,
       variations: [
         { typeId: "t1", optionId: "o1" },
         { typeId: "t2", optionId: "o2" },
@@ -117,11 +120,16 @@ describe("transformProductToFormValue", () => {
 
     expect(formValue.product.standaloneVariant).toEqual({
       id: "var-2",
+      version: undefined,
       sku: "MUG-1",
       matrixKey: "",
       variations: [],
       manageInventory: true,
+      mediaIds: [],
+      thumbnailMediaId: null,
     });
+    expect(formValue.product.slug).toBe("t-shirt");
+    expect(formValue.product.condition).toBe("NEW");
     expect(formValue.product.publicationLines).toEqual([]);
     expect(formValue.variationTypes).toEqual([]);
   });

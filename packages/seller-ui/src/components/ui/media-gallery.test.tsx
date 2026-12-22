@@ -196,6 +196,32 @@ describe("MediaGallery", () => {
       "first.jpg",
     ]);
   });
+
+  it("reorders items via drag-and-drop and updates ranks", () => {
+    const first = createMediaGalleryItem(jpegFile("first.jpg"), 0);
+    const second = createMediaGalleryItem(jpegFile("second.jpg"), 1);
+    const third = createMediaGalleryItem(jpegFile("third.jpg"), 2);
+    const onChange = vi.fn();
+
+    render(
+      <MediaGallery value={[first, second, third]} onChange={onChange}>
+        <MediaGalleryList />
+      </MediaGallery>,
+    );
+
+    const cards = document.querySelectorAll('[data-slot="media-gallery-item"]');
+    expect(cards).toHaveLength(3);
+
+    fireEvent.dragStart(cards[2]);
+    fireEvent.dragOver(cards[0]);
+    fireEvent.drop(cards[0]);
+    fireEvent.dragEnd(cards[2]);
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const reordered = onChange.mock.calls[0][0] as MediaGalleryItem[];
+    expect(reordered.map((item) => item.name)).toEqual(["third.jpg", "first.jpg", "second.jpg"]);
+    expect(reordered.map((item) => item.rank)).toEqual([0, 1, 2]);
+  });
 });
 
 describe("isMediaGalleryDirty", () => {

@@ -25,7 +25,7 @@ export function PricingStandalone() {
       <CardContent>
         <PricingLineFullSlot
           groupId={STANDALONE_PRICING_INSTANCE_ID}
-          context={{ sku: sku ?? "" }}
+          context={{ sku: (sku ?? "").trim() }}
         />
       </CardContent>
     </Card>

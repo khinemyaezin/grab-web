@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import type { HateoasLink } from "@khinemyaezin/seller-api";
 import { StorefrontTable } from "./storefront-table";
@@ -7,12 +7,32 @@ import { StorefrontTable } from "./storefront-table";
 let mockStorefrontsData: unknown = undefined;
 let mockIsLoading = false;
 let mockIsError = false;
+const mockActivateMutate = vi.fn();
+const mockReactivateMutate = vi.fn();
+const mockSuspendMutate = vi.fn();
+const mockCloseMutate = vi.fn();
 
 vi.mock("@/features/storefront/api/use-storefronts", () => ({
   useStorefronts: () => ({
     data: mockStorefrontsData,
     isLoading: mockIsLoading,
     isError: mockIsError,
+  }),
+  useActivateStorefrontMutation: () => ({
+    mutateAsync: mockActivateMutate,
+    isPending: false,
+  }),
+  useReactivateStorefrontMutation: () => ({
+    mutateAsync: mockReactivateMutate,
+    isPending: false,
+  }),
+  useSuspendStorefrontMutation: () => ({
+    mutateAsync: mockSuspendMutate,
+    isPending: false,
+  }),
+  useCloseStorefrontMutation: () => ({
+    mutateAsync: mockCloseMutate,
+    isPending: false,
   }),
 }));
 
@@ -73,5 +93,40 @@ describe("StorefrontTable", () => {
     expect(screen.getByText("Uptown Store")).toBeInTheDocument();
     expect(screen.getByText("ACTIVE")).toBeInTheDocument();
     expect(screen.getByText("DRAFT")).toBeInTheDocument();
+  });
+
+  it("renders lifecycle actions alongside Open in the row menu", async () => {
+    mockStorefrontsData = {
+      _embedded: {
+        storefrontResponseList: [
+          {
+            storefrontId: "sf-1",
+            merchantId: "m-1",
+            name: "Downtown Store",
+            slug: "downtown-store",
+            status: "ACTIVE",
+            _links: {
+              self: { href: "/api/v1/merchants/m-1/storefronts/sf-1" },
+              "suspend-storefront": { href: "/api/v1/merchants/m-1/storefronts/sf-1/suspend" },
+              "close-storefront": { href: "/api/v1/merchants/m-1/storefronts/sf-1/close" },
+            },
+          },
+        ],
+      },
+    };
+
+    render(
+      <MemoryRouter>
+        <StorefrontTable link={mockLink} />
+      </MemoryRouter>,
+    );
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: /storefront actions/i }), {
+      pointerType: "mouse",
+    });
+
+    expect(await screen.findByRole("menuitem", { name: /^open$/i })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /^suspend$/i })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /^close$/i })).toBeInTheDocument();
   });
 });

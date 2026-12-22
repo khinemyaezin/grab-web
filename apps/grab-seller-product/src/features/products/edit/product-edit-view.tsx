@@ -7,6 +7,7 @@ import { ArrowLeftIcon } from "lucide-react";
 import { useProductEdit } from "./use-product-edit";
 import ProductEditForm from "./product-edit-form";
 import ProductActionsMenu from "./product-edit-actions";
+import { formatLoadError } from "@/features/products/lib/error-formatter";
 import type { ProductLifecycleEvent } from "@/features/products/types";
 
 export type ProductEditViewProps = {
@@ -15,16 +16,15 @@ export type ProductEditViewProps = {
 };
 
 export default function ProductEditView({ productId, onLifecycleEvent }: ProductEditViewProps) {
-  const { isLoading, isError, seed, actions } = useProductEdit({
+  const { isLoading, isError, error, seed, actions } = useProductEdit({
     productId,
   });
 
+  const title = seed?.product.name ? `Edit ${seed.product.name}` : "Edit Product";
+
   return (
     <>
-      <Header
-        title={`Edit ${seed?.product.name ?? " Product"}`}
-        description="Update your product details."
-      >
+      <Header title={title} description="Update your product details.">
         <ButtonGroup>
           <ButtonGroup>
             <Button type="button" variant="secondary" asChild>
@@ -33,12 +33,22 @@ export default function ProductEditView({ productId, onLifecycleEvent }: Product
               </Link>
             </Button>
           </ButtonGroup>
-          <ButtonGroup>
-            <ProductActionsMenu links={actions} onLifecycleEvent={onLifecycleEvent} />
-          </ButtonGroup>
+          {seed ? (
+            <ButtonGroup>
+              <ProductActionsMenu
+                productId={productId}
+                links={actions}
+                onLifecycleEvent={onLifecycleEvent}
+              />
+            </ButtonGroup>
+          ) : null}
         </ButtonGroup>
       </Header>
-      <QueryState isLoading={isLoading || !seed} isError={isError && !seed}>
+      <QueryState
+        isLoading={isLoading || (!isError && !seed)}
+        isError={isError && !seed}
+        errorMessage={formatLoadError(error, "Product")}
+      >
         {seed ? (
           <ProductEditForm
             productId={productId}

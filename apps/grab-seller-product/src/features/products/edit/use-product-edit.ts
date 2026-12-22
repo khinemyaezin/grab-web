@@ -9,9 +9,9 @@ export type UseProductEditProps = {
 
 export function useProductEdit({ productId }: UseProductEditProps) {
   const getProductLink = useCatalogLink("getProduct");
-  const { data, isLoading, isError } = useProductGet(getProductLink, productId);
+  const { data, isLoading, isError, error } = useProductGet(getProductLink, productId);
 
   const seed = useMemo(() => (data ? transformProductToFormValue(data) : null), [data]);
 
-  return { isLoading, isError, seed, status: data?.status, actions: data?._links };
+  return { isLoading, isError, error, seed, status: data?.status, actions: data?._links };
 }

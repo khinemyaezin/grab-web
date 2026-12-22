@@ -10,11 +10,13 @@ import type {
 } from "@/features/storefront/types";
 import { toStorefrontFormValue } from "@/features/storefront/lib/to-storefront-form-value";
 import { StorefrontFieldset } from "../ui/storefront-fieldset";
+import { StorefrontBrandingFieldset } from "../ui/storefront-branding-fieldset";
 import { useStorefrontUpdateSubmit } from "./use-storefront-update-submit";
 
 export type StorefrontEditFormProps = {
   seed: StorefrontResponse;
   updateLink?: HateoasLink;
+  mediaUploadLink?: HateoasLink;
   onLifecycleEvent?: (event: StorefrontLifecycleEvent) => void;
 };
 
@@ -34,6 +36,7 @@ export function StorefrontEditForm(props: StorefrontEditFormProps) {
 function StorefrontEditFormContent({
   seed,
   updateLink,
+  mediaUploadLink,
   onLifecycleEvent,
 }: StorefrontEditFormProps) {
   const {
@@ -43,14 +46,25 @@ function StorefrontEditFormContent({
   } = useFormContext<StorefrontFormValues>();
   const readOnly = !updateLink;
 
-  const { submit } = useStorefrontUpdateSubmit({
+  const { submit, isPending } = useStorefrontUpdateSubmit({
     updateLink,
+    mediaUploadLink,
     onLifecycleEvent,
   });
 
   useEffect(() => {
     reset(toStorefrontFormValue(seed));
-  }, [seed.storefrontId, seed.name, seed.slug, seed.updatedAt, reset]);
+  }, [
+    seed.storefrontId,
+    seed.name,
+    seed.slug,
+    seed.bio,
+    seed.logoStorageKey,
+    seed.bannerStorageKey,
+    seed.version,
+    seed.updatedAt,
+    reset,
+  ]);
 
   useContextBar({
     dirty: !readOnly && isDirty,
@@ -76,11 +90,18 @@ function StorefrontEditFormContent({
     label: "Edit Storefront",
   });
 
+  const disabled = readOnly || isPending;
+
   return (
-    <form onSubmit={handleSubmit(submit)}>
+    <form onSubmit={handleSubmit(submit)} className="space-y-4">
       <Card>
         <CardContent>
-          <StorefrontFieldset disabled={readOnly} salesChannelId={seed.salesChannelId} />
+          <StorefrontFieldset disabled={disabled} showBio salesChannelId={seed.salesChannelId} />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent>
+          <StorefrontBrandingFieldset disabled={disabled || (!mediaUploadLink && !readOnly)} />
         </CardContent>
       </Card>
     </form>

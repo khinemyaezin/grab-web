@@ -35,8 +35,7 @@ export function useStorefronts(link?: HateoasLink) {
 
 export function useStorefront(link?: HateoasLink, storefrontId?: string) {
   const api = useApi();
-  const expanded =
-    link && storefrontId ? resolveUrlTemplate({ storefrontId, id: storefrontId }, link) : undefined;
+  const expanded = link && storefrontId ? resolveUrlTemplate({ storefrontId }, link) : undefined;
 
   return useQuery<StorefrontResponse>({
     queryKey: ["storefront", storefrontId],
@@ -78,8 +77,8 @@ export function useUpdateStorefrontMutation() {
 export function useActivateStorefrontMutation() {
   const api = useApi();
   const queryClient = useQueryClient();
-  return useMutation<StorefrontResponse, Error, HateoasLink>({
-    mutationFn: (link) => storefrontService.activate(api, link),
+  return useMutation<StorefrontResponse, Error, { link: HateoasLink }>({
+    mutationFn: ({ link }) => storefrontService.activate(api, link),
     onSuccess: (data) => {
       void invalidateStorefrontQueries(queryClient, data.storefrontId);
     },
@@ -89,8 +88,8 @@ export function useActivateStorefrontMutation() {
 export function useReactivateStorefrontMutation() {
   const api = useApi();
   const queryClient = useQueryClient();
-  return useMutation<StorefrontResponse, Error, HateoasLink>({
-    mutationFn: (link) => storefrontService.reactivate(api, link),
+  return useMutation<StorefrontResponse, Error, { link: HateoasLink }>({
+    mutationFn: ({ link }) => storefrontService.reactivate(api, link),
     onSuccess: (data) => {
       void invalidateStorefrontQueries(queryClient, data.storefrontId);
     },

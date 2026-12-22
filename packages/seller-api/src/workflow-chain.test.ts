@@ -4,7 +4,7 @@ import {
   runWorkflowChain,
   toWorkflowStepResult,
   type WorkflowStep,
-} from "./run-workflow-chain";
+} from "./workflow-chain.js";
 
 class TimeoutError extends Error {
   constructor(message: string) {

@@ -45,7 +45,7 @@ export function InventoryStandalone() {
         <CardContent>
           <InventoryLineFullSlot
             groupId={STANDALONE_INVENTORY_GROUP_ID}
-            context={{ sku: sku ?? "" }}
+            context={{ sku: (sku ?? "").trim() }}
           />
         </CardContent>
       )}

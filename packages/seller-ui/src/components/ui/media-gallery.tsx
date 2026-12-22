@@ -69,6 +69,10 @@ type MediaGalleryContextValue = {
   featuredLabel: string;
   errors: MediaGalleryRejection[];
   setErrors: (errors: MediaGalleryRejection[]) => void;
+  draggingId: string | null;
+  setDraggingId: (id: string | null) => void;
+  dragOverId: string | null;
+  setDragOverId: (id: string | null) => void;
 };
 
 const MediaGalleryContext = React.createContext<MediaGalleryContextValue | null>(null);
@@ -271,6 +275,8 @@ export function MediaGallery({
   ...props
 }: MediaGalleryProps) {
   const [errors, setErrors] = React.useState<MediaGalleryRejection[]>([]);
+  const [draggingId, setDraggingId] = React.useState<string | null>(null);
+  const [dragOverId, setDragOverId] = React.useState<string | null>(null);
   const items = value ?? [];
 
   const context = React.useMemo<MediaGalleryContextValue>(
@@ -286,6 +292,10 @@ export function MediaGallery({
       featuredLabel,
       errors,
       setErrors,
+      draggingId,
+      setDraggingId,
+      dragOverId,
+      setDragOverId,
     }),
     [
       items,
@@ -298,6 +308,8 @@ export function MediaGallery({
       disabled,
       featuredLabel,
       errors,
+      draggingId,
+      dragOverId,
     ],
   );
 
@@ -443,11 +455,22 @@ export function MediaGalleryItem({
   children,
   ...props
 }: React.ComponentProps<"div"> & { item: MediaGalleryItem }) {
-  const { items, onChange, disabled, featuredLabel } = useMediaGallery();
+  const {
+    items,
+    onChange,
+    disabled,
+    featuredLabel,
+    draggingId,
+    setDraggingId,
+    dragOverId,
+    setDragOverId,
+  } = useMediaGallery();
   const index = items.findIndex((entry) => entry.id === item.id);
   const state =
     item.status === "error" ? "error" : item.status === "uploading" ? "uploading" : "done";
   const video = isVideo(item.contentType);
+  const isDragging = draggingId === item.id;
+  const isDragOver = dragOverId === item.id && draggingId !== null && draggingId !== item.id;
 
   const move = (to: number) => {
     if (disabled || index < 0) return;
@@ -462,12 +485,69 @@ export function MediaGalleryItem({
     );
   };
 
+  const handleDragStart = (event: React.DragEvent<HTMLDivElement>) => {
+    if (disabled) return;
+    setDraggingId(item.id);
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", item.id);
+    }
+  };
+
+  const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
+    if (disabled || draggingId === null || draggingId === item.id) return;
+    event.preventDefault();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = "move";
+    }
+    if (dragOverId !== item.id) {
+      setDragOverId(item.id);
+    }
+  };
+
+  const handleDragLeave = () => {
+    if (dragOverId === item.id) {
+      setDragOverId(null);
+    }
+  };
+
+  const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    if (disabled) return;
+    event.preventDefault();
+    const sourceId = draggingId ?? event.dataTransfer?.getData("text/plain") ?? null;
+    setDraggingId(null);
+    setDragOverId(null);
+    if (!sourceId || sourceId === item.id) return;
+    const fromIndex = items.findIndex((entry) => entry.id === sourceId);
+    if (fromIndex < 0 || index < 0 || fromIndex === index) return;
+    onChange(reorderMediaGalleryItems(items, fromIndex, index));
+  };
+
+  const handleDragEnd = () => {
+    setDraggingId(null);
+    setDragOverId(null);
+  };
+
   return (
     <Attachment
       data-slot="media-gallery-item"
+      data-dragging={isDragging ? "true" : undefined}
+      data-drag-over={isDragOver ? "true" : undefined}
       orientation="vertical"
       state={state}
-      className={cn("w-full max-w-none", className)}
+      draggable={!disabled}
+      onDragStart={handleDragStart}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      onDragEnd={handleDragEnd}
+      className={cn(
+        "w-full max-w-none transition-opacity",
+        !disabled && "cursor-grab active:cursor-grabbing",
+        isDragging && "opacity-50",
+        isDragOver && "ring-2 ring-primary",
+        className,
+      )}
       {...props}
     >
       {children ?? (

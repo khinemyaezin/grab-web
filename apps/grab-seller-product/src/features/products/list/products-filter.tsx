@@ -6,9 +6,10 @@ import {
 } from "@khinemyaezin/seller-ui/components/filter";
 import type { ProductSearchCriteria } from "./use-product-filter";
 import { ProductStatus } from "@/features/products/types/catalog.model";
+import { formatProductStatus } from "@/features/products/ui/product-status";
 
 const PAGE_SIZES = [5, 10, 20];
-const PRODUCT_STATUS: ProductStatus[] = ["DRAFT", "ACTIVE", "ARCHIVED", "SUSPENDED"];
+const PRODUCT_STATUS: ProductStatus[] = ["DRAFT", "ACTIVE", "SUSPENDED", "ARCHIVED"];
 const ALL = "ALL";
 const DEFAULT_SIZE = 5;
 
@@ -17,8 +18,21 @@ const FIELDS: FilterField[] = [
     type: "input",
     name: "query",
     label: "",
-    placeholder: "Search products",
+    placeholder: "Search by title or SKU",
     debounceMs: 300,
+  },
+  {
+    type: "select",
+    name: "productStatus",
+    label: "",
+    placeholder: "Status",
+    options: [
+      { label: "All statuses", value: ALL },
+      ...PRODUCT_STATUS.map((status) => ({
+        label: formatProductStatus(status),
+        value: status,
+      })),
+    ],
   },
   {
     type: "select",
@@ -44,7 +58,9 @@ export default function ProductsFilter({ onChange }: ProductsFilterProps) {
     (values: FilterValues) => {
       const query = typeof values.query === "string" ? values.query.trim() : "";
       const productStatus =
-        values.productStatus === ALL ? null : (values.productStatus as ProductStatus);
+        !values.productStatus || values.productStatus === ALL
+          ? null
+          : (values.productStatus as ProductStatus);
 
       onChange({
         query,

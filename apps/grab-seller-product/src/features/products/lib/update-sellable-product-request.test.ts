@@ -136,4 +136,53 @@ describe("buildUpdateSellableProductRequest", () => {
 
     expect(request.product.status).toBe("ACTIVE");
   });
+
+  it("preserves condition, explicit slug, expectedProductVersion, and trims title and SKUs", () => {
+    const base = formWithMedia();
+    const request = buildUpdateSellableProductRequest(
+      "prod-1",
+      {
+        ...base,
+        product: {
+          ...base.product,
+          name: "  Vintage Mug  ",
+          slug: "vintage-mug",
+          condition: "USED_LIKE_NEW",
+          version: 7,
+          standaloneVariant: {
+            sku: "  SKU-MUG-2  ",
+            manageInventory: true,
+          },
+        },
+      },
+      "COLLAPSE_TO_STANDALONE",
+    );
+
+    expect(request.expectedProductVersion).toBe(7);
+    expect(request.product.name).toBe("Vintage Mug");
+    expect(request.product.slug).toBe("vintage-mug");
+    expect(request.product.condition).toBe("USED_LIKE_NEW");
+    expect(request.product.variantSync.overrides[0].sku).toBe("SKU-MUG-2");
+  });
+
+  it("trims whitespace around SKUs in pricing, inventory, publication, and unpublish lines", () => {
+    const request = buildUpdateSellableProductRequest(
+      "prod-1",
+      formWithMedia(),
+      "COLLAPSE_TO_STANDALONE",
+      {
+        pricingLines: [{ sku: "  SKU-MUG  ", currencyCode: "USD", amount: 25 }],
+        inventoryLines: [
+          { op: "CREATE", sku: "  SKU-MUG  ", locationId: "loc-1", create: { initialQuantity: 5 } },
+        ],
+        publicationLines: [{ sku: "  SKU-MUG  ", salesChannelId: "web-1" }],
+        unpublishLines: [{ sku: "  SKU-MUG  ", salesChannelId: "web-2" }],
+      },
+    );
+
+    expect(request.pricingLines?.[0].sku).toBe("SKU-MUG");
+    expect(request.inventoryLines?.[0].sku).toBe("SKU-MUG");
+    expect(request.publicationLines?.[0].sku).toBe("SKU-MUG");
+    expect(request.unpublishLines?.[0].sku).toBe("SKU-MUG");
+  });
 });

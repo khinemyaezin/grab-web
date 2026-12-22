@@ -66,14 +66,16 @@ export const catalogService = {
     request: ProductSearchRequest,
     headers?: Record<string, string>,
   ): Promise<ProductSearchResponse> => {
-    const { page, size } = request;
-    return api.followLink<ProductSearchResponse>(
-      link,
-      "GET",
-      undefined,
-      toPageParams({ page, size }),
-      headers,
-    );
+    const { page, size, query, productStatus, categoryId, variantStatus } = request;
+    const trimmedQuery = query?.trim();
+    const params: Record<string, string> = {
+      ...toPageParams({ page, size }),
+      ...(trimmedQuery ? { query: trimmedQuery } : {}),
+      ...(productStatus ? { productStatus } : {}),
+      ...(categoryId ? { categoryId } : {}),
+      ...(variantStatus ? { variantStatus } : {}),
+    };
+    return api.followLink<ProductSearchResponse>(link, "GET", undefined, params, headers);
   },
 
   getFullProduct: (api: PlatformApiClient, link: HateoasLink, headers?: Record<string, string>) =>
@@ -92,8 +94,12 @@ export const catalogService = {
   deleteProduct: (api: PlatformApiClient, link: HateoasLink, headers?: Record<string, string>) =>
     api.followLink<DeleteProductResponse>(link, "DELETE", undefined, undefined, headers),
 
-  restoreProduct: (api: PlatformApiClient, link: HateoasLink, headers?: Record<string, string>) =>
-    api.followLink<ProductModerationResponse>(link, "POST", undefined, undefined, headers),
+  restoreProduct: (
+    api: PlatformApiClient,
+    link: HateoasLink,
+    request?: { targetStatus?: "DRAFT" | "ACTIVE" },
+    headers?: Record<string, string>,
+  ) => api.followLink<ProductModerationResponse>(link, "POST", request, undefined, headers),
 
   publishProduct: (api: PlatformApiClient, link: HateoasLink, headers?: Record<string, string>) =>
     api.followLink<ProductModerationResponse>(link, "POST", undefined, undefined, headers),

@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { useNavigate } from "react-router";
 import { usePlatform } from "@khinemyaezin/seller-ui";
 import type { ProductLifecycleEvent } from "@/features/products/types";
 import { formatExtensionErrorsForToast } from "@/features/products/lib/error-formatter";
@@ -15,6 +16,7 @@ export type ProductVariantEditEventMessages = {
 
 export function useProductVariantEditEvents(messages?: ProductVariantEditEventMessages) {
   const platform = usePlatform();
+  const navigate = useNavigate();
   const [title, setTitle] = useState<string | undefined>();
   const [productTitle, setProductTitle] = useState<string | undefined>();
 
@@ -43,10 +45,10 @@ export function useProductVariantEditEvents(messages?: ProductVariantEditEventMe
           toast("success", messages?.updated ?? "Variant updated");
           break;
         case "updateFailed":
-          toast("error", messages?.updateFailed ?? "Failed to update variant");
+          toast("error", event.message ?? messages?.updateFailed ?? "Failed to update variant");
           break;
         case "updateMediaFailed":
-          toast("error", "Variant saved, but images could not be updated");
+          toast("error", event.message ?? "Variant saved, but images could not be updated");
           break;
         case "updateTimedOut":
           toast(
@@ -64,11 +66,13 @@ export function useProductVariantEditEvents(messages?: ProductVariantEditEventMe
         }
         case "deleted":
           toast("success", messages?.deleted ?? "Variant deleted successfully");
+          navigate("../..", { relative: "path", replace: true });
           break;
         case "deleteFailed":
           toast(
             "error",
-            messages?.deleteFailed ??
+            event.message ??
+              messages?.deleteFailed ??
               (event.name ? `Failed to delete ${event.name}` : "Failed to delete variant"),
           );
           break;
@@ -76,23 +80,29 @@ export function useProductVariantEditEvents(messages?: ProductVariantEditEventMe
           toast("success", messages?.restored ?? "Variant restored successfully");
           break;
         case "restoreFailed":
-          toast("error", messages?.restoreFailed ?? "Failed to restore variant");
+          toast("error", event.message ?? messages?.restoreFailed ?? "Failed to restore variant");
           break;
         case "archived":
           toast("success", "Variant archived successfully");
           break;
         case "archiveFailed":
-          toast("error", "Failed to archive variant");
+          toast("error", event.message ?? "Failed to archive variant");
           break;
         case "published":
           toast("success", "Variant published successfully");
           break;
         case "publishFailed":
-          toast("error", event.name ?? "Failed to publish variant");
+          toast("error", event.message ?? event.name ?? "Failed to publish variant");
+          break;
+        case "suspended":
+          toast("success", "Variant suspended successfully");
+          break;
+        case "suspendFailed":
+          toast("error", event.message ?? event.name ?? "Failed to suspend variant");
           break;
       }
     },
-    [messages, toast],
+    [messages, navigate, toast],
   );
 
   return {

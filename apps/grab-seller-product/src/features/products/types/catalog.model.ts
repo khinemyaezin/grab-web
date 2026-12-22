@@ -3,6 +3,9 @@ import type { UpdateSellableProductPublicationLine } from "./catalog.request";
 
 export type Product = {
   name: string;
+  slug?: string;
+  condition?: string;
+  version?: number;
   status?: ProductStatus;
   category: Category | null;
   variants: Variant[];
@@ -20,8 +23,11 @@ export type Variant = {
   matrixKey: string;
   sku: string;
   id?: string;
+  version?: number;
   variations: Variation[];
   manageInventory?: boolean;
+  mediaIds?: string[];
+  thumbnailMediaId?: string | null;
 };
 
 export type Variation = {
@@ -64,27 +70,25 @@ export type ProductLifecycleEvent =
   | { type: "titleResolved"; title: string }
   | { type: "productTitleResolved"; title: string }
   | { type: "created"; productId: string }
-  | { type: "createMediaFailed"; productId: string }
-  | { type: "createDescriptionFailed"; productId: string }
-  | { type: "createFailed" }
+  | { type: "createMediaFailed"; productId: string; message?: string }
+  | { type: "createDescriptionFailed"; productId: string; message?: string }
+  | { type: "createFailed"; message?: string }
   | { type: "createTimedOut" }
   | { type: "validationFailed"; name?: string; errors?: SlotValidationErrors }
   | { type: "updated" }
-  | { type: "updateMediaFailed" }
-  | { type: "updateDescriptionFailed" }
-  | { type: "updateFailed" }
+  | { type: "updateMediaFailed"; message?: string }
+  | { type: "updateDescriptionFailed"; message?: string }
+  | { type: "updateFailed"; message?: string }
   | { type: "updateTimedOut" }
   | { type: "archived"; name?: string }
-  | { type: "archiveFailed"; name?: string }
+  | { type: "archiveFailed"; name?: string; message?: string }
   | { type: "restored" }
-  | { type: "restoreFailed" }
+  | { type: "restoreFailed"; message?: string }
   | { type: "published"; name?: string }
-  | { type: "publishFailed"; name?: string }
+  | { type: "publishFailed"; name?: string; message?: string }
+  | { type: "suspended"; name?: string }
+  | { type: "suspendFailed"; name?: string; message?: string }
   | { type: "deleted"; name?: string }
-  | { type: "deleteFailed"; name?: string }
-  | { type: "publish"; name?: string }
-  | { type: "publishedFailed"; name?: string }
-  | { type: "suspend"; name?: string }
-  | { type: "suspendedFailed"; name?: string };
+  | { type: "deleteFailed"; name?: string; message?: string };
 
 export type ProductStatus = "DRAFT" | "ACTIVE" | "ARCHIVED" | "SUSPENDED";
