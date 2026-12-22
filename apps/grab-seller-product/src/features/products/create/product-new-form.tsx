@@ -3,7 +3,12 @@ import { ProductFormValue } from "@/features/products/types";
 import type { ProductLifecycleEvent } from "@/features/products/types";
 import { HateoasLink } from "@khinemyaezin/seller-api";
 import { useProductCreateSubmit } from "./use-product-create-submit";
-import { useContextBar, useResetAllSlots, useIsExtensionDirty } from "@khinemyaezin/seller-ui";
+import {
+  ContextBarValidationError,
+  useContextBar,
+  useResetAllSlots,
+  useIsExtensionDirty,
+} from "@khinemyaezin/seller-ui";
 import { Card, CardContent } from "@khinemyaezin/seller-ui/components/card";
 import { PricingStandalone } from "@/features/products/ui/slots/pricing/pricing-standalone";
 import { InventoryStandalone } from "@/features/products/ui/slots/inventory/inventory-standalone";
@@ -74,7 +79,7 @@ function ProductNewFormContent({ link, onLifecycleEvent }: ProductNewFormProps) 
         },
       )();
       if (!valid) {
-        throw new Error("Form validation failed");
+        throw new ContextBarValidationError("Form validation failed");
       }
     },
     onDiscard: () => {

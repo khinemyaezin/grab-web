@@ -3,6 +3,7 @@ import { useFormContext } from "react-hook-form";
 import { runWorkflowChain, toWorkflowStepResult, type HateoasLink } from "@khinemyaezin/seller-api";
 import { PRODUCT_CONTRIBUTION_SLICES } from "@khinemyaezin/seller-contracts";
 import {
+  ContextBarValidationError,
   collectSlotFieldErrors,
   mergeContributions,
   useValidateAllSlots,
@@ -53,7 +54,7 @@ export function useProductCreateSubmit({
     const errors = collectSlotFieldErrors(results);
     if (results.some((result) => !result.valid)) {
       onLifecycleEvent?.({ type: "validationFailed", errors });
-      throw new Error("Validation failed");
+      throw new ContextBarValidationError("Validation failed");
     }
 
     const chain = await runWorkflowChain<ProductCreateChainCtx>(

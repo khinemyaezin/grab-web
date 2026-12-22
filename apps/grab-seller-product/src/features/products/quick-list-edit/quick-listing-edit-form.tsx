@@ -1,10 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FormProvider, useForm, useFormContext } from "react-hook-form";
 import { ExternalLink } from "lucide-react";
 import type { HateoasLink } from "@khinemyaezin/seller-api";
+import { ContextBarValidationError, useContextBar } from "@khinemyaezin/seller-ui";
 import { Alert, AlertDescription, AlertTitle } from "@khinemyaezin/seller-ui/components/alert";
-import { Button } from "@khinemyaezin/seller-ui/components/button";
-import { Spinner } from "@khinemyaezin/seller-ui/components/spinner";
 import { formatError } from "@/features/products/lib/error-formatter";
 import {
   DEFAULT_QUICK_LISTING_FORM_VALUE,
@@ -16,6 +15,7 @@ import type {
   QuickListingLifecycleEvent,
   QuickListingOutcome,
 } from "@/features/products/types";
+import { ProductStatus } from "@/features/products/ui/product-status";
 import { QuickListingDetailsFieldSet } from "@/features/products/ui/quick-listing-details-fieldset";
 import { QuickListingMediaFieldSet } from "@/features/products/ui/quick-listing-media-fieldset";
 import { QuickListingOptionalFieldSet } from "@/features/products/ui/quick-listing-optional-fieldset";
@@ -33,8 +33,13 @@ export type QuickListingEditFormProps = {
 export function QuickListingEditForm(props: QuickListingEditFormProps) {
   const methods = useForm<QuickListingFormValue>({
     defaultValues: toQuickListingFormValue(props.detail) ?? DEFAULT_QUICK_LISTING_FORM_VALUE,
-    mode: "onTouched",
+    mode: "onSubmit",
   });
+  const { reset } = methods;
+
+  useEffect(() => {
+    reset(toQuickListingFormValue(props.detail) ?? DEFAULT_QUICK_LISTING_FORM_VALUE);
+  }, [props.detail, reset]);
 
   return (
     <FormProvider {...methods}>
@@ -50,12 +55,15 @@ function QuickListingEditFormBody({
   outcome,
   onLifecycleEvent,
 }: QuickListingEditFormProps) {
-  const { handleSubmit } = useFormContext<QuickListingFormValue>();
-  const [submittingMode, setSubmittingMode] = useState<"publish" | "save" | null>(null);
+  const {
+    handleSubmit,
+    reset,
+    formState: { isDirty, isSubmitting },
+  } = useFormContext<QuickListingFormValue>();
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const isAlreadyActive = detail.status === "ACTIVE";
+  const readOnly = !canUpdate;
   const publicStorePath = outcome?.publicStorePath ?? detail.publicStorePath ?? null;
-  const isBusy = submittingMode !== null;
+  const isBusy = isSubmitting || readOnly;
 
   const { submit } = useQuickListingUpdateSubmit({
     link: updateLink,
@@ -63,24 +71,49 @@ function QuickListingEditFormBody({
     onLifecycleEvent,
   });
 
-  const runAction = (publishNow: boolean) =>
-    handleSubmit(async () => {
-      if (isBusy || !canUpdate) {
-        return;
-      }
+  const runSave = async () => {
+    if (readOnly) {
+      throw new ContextBarValidationError("Listing cannot be updated.");
+    }
+    setSubmitError(null);
+    let valid = false;
+    await handleSubmit(
+      async () => {
+        valid = true;
+        try {
+          await submit();
+        } catch (error) {
+          if (!(error instanceof ContextBarValidationError)) {
+            setSubmitError(
+              formatError(error, "Could not update your listing. Your inputs are safe."),
+            );
+          }
+          throw error;
+        }
+      },
+      (errors) => {
+        valid = false;
+        console.error("[QuickListingEditForm] Validation failed:", errors);
+      },
+    )();
+    if (!valid) {
+      throw new ContextBarValidationError("Form validation failed");
+    }
+  };
+
+  useContextBar({
+    dirty: !readOnly && isDirty,
+    onSave: runSave,
+    onDiscard: () => {
       setSubmitError(null);
-      setSubmittingMode(publishNow ? "publish" : "save");
-      try {
-        await submit(publishNow);
-      } catch (error) {
-        setSubmitError(formatError(error, "Could not update your listing. Your inputs are safe."));
-      } finally {
-        setSubmittingMode(null);
-      }
-    });
+      reset(toQuickListingFormValue(detail) ?? DEFAULT_QUICK_LISTING_FORM_VALUE);
+    },
+    groupId: "quick-listing-edit",
+    label: "Edit Listing",
+  });
 
   return (
-    <form className="space-y-6" onSubmit={(event) => event.preventDefault()}>
+    <form className="space-y-6" onSubmit={handleSubmit(() => submit())}>
       {outcome ? (
         <Alert>
           <AlertTitle>{outcome.published ? "Listing updated" : "Draft updated"}</AlertTitle>
@@ -108,51 +141,20 @@ function QuickListingEditFormBody({
       ) : null}
 
       <div className="space-y-6">
-        <QuickListingMediaFieldSet disabled={isBusy} />
         <QuickListingDetailsFieldSet disabled={isBusy} />
+        <QuickListingMediaFieldSet disabled={isBusy} />
         <QuickListingPricingFieldSet
           currencyCode={detail.currencyCode}
           currencyScale={detail.currencyScale}
           allowZeroQuantity
           disabled={isBusy}
         />
+        <ProductStatus name="status" disabled={isBusy} />
         <QuickListingOptionalFieldSet
           disabled={isBusy}
           defaultOpen={Boolean(detail.description || detail.barcode)}
         />
       </div>
-
-      {canUpdate ? (
-        <div className="flex flex-wrap items-center justify-end gap-3 border-t pt-4">
-          {!isAlreadyActive ? (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isBusy}
-              onClick={() => void runAction(false)()}
-            >
-              {submittingMode === "save" ? (
-                <>
-                  <Spinner className="mr-2 size-4" /> Saving...
-                </>
-              ) : (
-                "Save Draft"
-              )}
-            </Button>
-          ) : null}
-          <Button type="button" disabled={isBusy} onClick={() => void runAction(true)()}>
-            {submittingMode === "publish" ? (
-              <>
-                <Spinner className="mr-2 size-4" /> Saving...
-              </>
-            ) : isAlreadyActive ? (
-              "Save Changes"
-            ) : (
-              "Publish to My Store now"
-            )}
-          </Button>
-        </div>
-      ) : null}
     </form>
   );
 }

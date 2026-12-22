@@ -1,11 +1,7 @@
 import { useCallback, useRef } from "react";
 import { useFormContext } from "react-hook-form";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  runWorkflowChain,
-  toWorkflowStepResult,
-  type HateoasLink,
-} from "@khinemyaezin/seller-api";
+import { runWorkflowChain, toWorkflowStepResult, type HateoasLink } from "@khinemyaezin/seller-api";
 import { invalidateProductQueries } from "@/features/products/api/use-products";
 import { formatError } from "@/features/products/lib/error-formatter";
 import { buildUpdateQuickListingRequest } from "@/features/products/lib/quick-listing-request";
@@ -40,7 +36,7 @@ export function useQuickListingUpdateSubmit({
   const { execute, reset: resetCommand } = useUpdateSellableProductCommand({ link });
 
   const submit = useCallback(
-    async (publishNow: boolean) => {
+    async (publishNow?: boolean) => {
       if (inFlightRef.current) {
         return;
       }
@@ -52,6 +48,8 @@ export function useQuickListingUpdateSubmit({
       }
       clearErrors("medias");
 
+      const shouldPublish =
+        publishNow ?? (getValues("status") === "ACTIVE" || detail.status === "ACTIVE");
       inFlightRef.current = true;
       try {
         const chain = await runWorkflowChain<QuickListingUpdateChainCtx>(
@@ -64,7 +62,7 @@ export function useQuickListingUpdateSubmit({
             {
               id: "updateEntity",
               run: async () => {
-                const request = buildUpdateQuickListingRequest(detail, getValues(), publishNow);
+                const request = buildUpdateQuickListingRequest(detail, getValues(), shouldPublish);
                 const result = await execute(request);
                 return { status: "ok" as const, patch: { productId: result.productId } };
               },
@@ -94,7 +92,7 @@ export function useQuickListingUpdateSubmit({
         onLifecycleEvent?.({
           type: "updated",
           productId: chain.ctx.productId,
-          published: publishNow,
+          published: shouldPublish,
           publicStorePath: detail.publicStorePath,
         });
       } finally {

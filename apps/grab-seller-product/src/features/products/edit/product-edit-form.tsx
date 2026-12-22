@@ -8,7 +8,12 @@ import { ProductFormValue, ProductLifecycleEvent } from "@/features/products/typ
 import ProductEditVariation from "./product-edit-variation";
 import { PricingEditStandalone } from "@/features/products/ui/slots/pricing/pricing-edit-standalone";
 import { HateoasLink } from "@khinemyaezin/seller-api";
-import { useContextBar, useResetAllSlots, useIsExtensionDirty } from "@khinemyaezin/seller-ui";
+import {
+  ContextBarValidationError,
+  useContextBar,
+  useResetAllSlots,
+  useIsExtensionDirty,
+} from "@khinemyaezin/seller-ui";
 import useProductNameWatch from "@/features/products/use-product-name-watch";
 import { InventoryEditStandalone } from "@/features/products/ui/slots/inventory/inventory-edit-standalone";
 import { ProductStatus } from "@/features/products/ui/product-status";
@@ -98,7 +103,7 @@ function ProductEditFormFields({
         },
       )();
       if (!valid) {
-        throw new Error("Form validation failed");
+        throw new ContextBarValidationError("Form validation failed");
       }
     },
     onDiscard: () => {

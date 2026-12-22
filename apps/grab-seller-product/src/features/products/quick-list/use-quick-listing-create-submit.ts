@@ -1,11 +1,7 @@
 import { useCallback, useRef } from "react";
 import { useFormContext } from "react-hook-form";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  runWorkflowChain,
-  toWorkflowStepResult,
-  type HateoasLink,
-} from "@khinemyaezin/seller-api";
+import { runWorkflowChain, toWorkflowStepResult, type HateoasLink } from "@khinemyaezin/seller-api";
 import { invalidateProductQueries } from "@/features/products/api/use-products";
 import { formatError } from "@/features/products/lib/error-formatter";
 import { buildCreateQuickListingRequest } from "@/features/products/lib/quick-listing-request";
@@ -45,7 +41,7 @@ export function useQuickListingCreateSubmit({
   const { execute, reset: resetCommand } = useCreateSellableProductCommand(link);
 
   const submit = useCallback(
-    async (publishNow: boolean) => {
+    async (publishNow?: boolean) => {
       if (inFlightRef.current || !context) {
         return;
       }
@@ -57,6 +53,7 @@ export function useQuickListingCreateSubmit({
       }
       clearErrors("medias");
 
+      const shouldPublish = publishNow ?? getValues("status") !== "DRAFT";
       inFlightRef.current = true;
       try {
         const chain = await runWorkflowChain<QuickListingCreateChainCtx>(
@@ -69,7 +66,7 @@ export function useQuickListingCreateSubmit({
             {
               id: "createEntity",
               run: async () => {
-                const request = buildCreateQuickListingRequest(getValues(), context, publishNow);
+                const request = buildCreateQuickListingRequest(getValues(), context, shouldPublish);
                 const result = await execute(request);
                 return { status: "ok" as const, patch: { productId: result.productId } };
               },
@@ -104,7 +101,7 @@ export function useQuickListingCreateSubmit({
         onLifecycleEvent?.({
           type: "created",
           productId,
-          published: publishNow,
+          published: shouldPublish,
           publicStorePath,
         });
       } finally {

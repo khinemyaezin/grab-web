@@ -1,10 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useQuickListingUpdateSubmit } from "./use-quick-listing-update-submit";
-import type {
-  QuickListingDetailResponse,
-  QuickListingFormValue,
-} from "@/features/products/types";
+import type { QuickListingDetailResponse, QuickListingFormValue } from "@/features/products/types";
 
 const mockGetValues = vi.fn();
 const mockSetError = vi.fn();
@@ -75,6 +72,7 @@ const formValues: QuickListingFormValue = {
   category: { id: "cat-1", name: "Audio" },
   condition: "NEW",
   conditionNote: "",
+  status: "ACTIVE",
   priceAmount: "50000",
   quantity: "2",
   description: "Brand new",

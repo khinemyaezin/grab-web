@@ -1,6 +1,11 @@
 import { useEffect } from "react";
 import { FormProvider, useForm, useFormContext, useWatch } from "react-hook-form";
-import { useContextBar, useResetAllSlots, useIsExtensionDirty } from "@khinemyaezin/seller-ui";
+import {
+  ContextBarValidationError,
+  useContextBar,
+  useResetAllSlots,
+  useIsExtensionDirty,
+} from "@khinemyaezin/seller-ui";
 import {
   Card,
   CardAction,
@@ -122,7 +127,7 @@ function ProductVariantEditFormFields({
         },
       )();
       if (!valid) {
-        throw new Error("Form validation failed");
+        throw new ContextBarValidationError("Form validation failed");
       }
     },
     onDiscard: () => {

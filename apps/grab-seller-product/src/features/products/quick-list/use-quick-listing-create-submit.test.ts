@@ -49,6 +49,7 @@ const formValues: QuickListingFormValue = {
   category: { id: "cat-1", name: "Cameras" },
   condition: "USED",
   conditionNote: "Clean lens",
+  status: "ACTIVE",
   priceAmount: "25000",
   quantity: "1",
   description: "",

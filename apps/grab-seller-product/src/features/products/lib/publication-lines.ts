@@ -82,7 +82,12 @@ export function togglePublicationChannelForSkus(
 
   if (currentlyPublished) {
     return current.filter(
-      (line) => !(typeof line.sku === "string" && skuSet.has(line.sku) && line.salesChannelId === channelId),
+      (line) =>
+        !(
+          typeof line.sku === "string" &&
+          skuSet.has(line.sku) &&
+          line.salesChannelId === channelId
+        ),
     );
   }
 

@@ -1,9 +1,23 @@
 import { useEffect, useId, useRef } from "react";
 import { usePlatform } from "@/context";
 
+export class ContextBarValidationError extends Error {
+  constructor(message = "Form validation failed") {
+    super(message);
+    this.name = "ContextBarValidationError";
+  }
+}
+
+function isValidationFailure(error: unknown): boolean {
+  return (
+    error instanceof ContextBarValidationError ||
+    (error instanceof Error && error.message === "Form validation failed")
+  );
+}
+
 export type UseContextBarOptions = {
   dirty: boolean;
-  onSave: () => void | Promise<void>;
+  onSave: () => void | boolean | Promise<void | boolean>;
   onDiscard?: () => void;
   groupId?: string;
   label?: string;
@@ -60,13 +74,22 @@ export function useContextBar({
           if (msg.groupId !== resolvedGroupId) return;
 
           try {
-            await onSaveRef.current();
+            const result = await onSaveRef.current();
             events.emit("form:saved:v1", {
               producerId,
               groupId: resolvedGroupId,
-              status: "success",
+              status: result === false ? "aborted" : "success",
             });
           } catch (error) {
+            if (isValidationFailure(error)) {
+              events.emit("form:saved:v1", {
+                producerId,
+                groupId: resolvedGroupId,
+                status: "aborted",
+                error: error instanceof Error ? error.message : String(error),
+              });
+              return;
+            }
             console.error(`[useContextBar] Save failed for group "${resolvedGroupId}":`, error);
             events.emit("form:saved:v1", {
               producerId,

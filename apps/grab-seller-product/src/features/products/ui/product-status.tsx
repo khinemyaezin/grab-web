@@ -6,12 +6,14 @@ import {
   SelectTrigger,
 } from "@khinemyaezin/seller-ui/components/select";
 import { useFormContext } from "react-hook-form";
-import type {
-  ProductFormValue,
-  ProductStatus as ProductStatusValue,
-} from "@/features/products/types";
+import type { ProductStatus as ProductStatusValue } from "@/features/products/types";
 
 const SELECTABLE_STATUSES: ProductStatusValue[] = ["DRAFT", "ACTIVE"];
+
+export type ProductStatusProps = {
+  name?: string;
+  disabled?: boolean;
+};
 
 export function formatProductStatus(status: string): string {
   return status
@@ -55,9 +57,12 @@ function isLockedStatus(status: string): status is "ARCHIVED" | "SUSPENDED" {
   return status === "ARCHIVED" || status === "SUSPENDED";
 }
 
-export function ProductStatus() {
-  const { setValue, watch } = useFormContext<ProductFormValue>();
-  const status = (watch("product.status") ?? "DRAFT").toUpperCase() as ProductStatusValue;
+export function ProductStatus({ name = "product.status", disabled = false }: ProductStatusProps) {
+  const { setValue, watch } = useFormContext<Record<string, unknown>>();
+  const rawStatus = watch(name);
+  const status = (
+    typeof rawStatus === "string" && rawStatus.trim() ? rawStatus : "DRAFT"
+  ).toUpperCase() as ProductStatusValue;
   const locked = isLockedStatus(status);
   const cannotDraft = status === "ACTIVE";
   const options: ProductStatusValue[] = locked ? [status] : SELECTABLE_STATUSES;
@@ -70,9 +75,9 @@ export function ProductStatus() {
       <CardContent>
         <Select
           value={status}
-          disabled={locked}
+          disabled={locked || disabled}
           onValueChange={(next) =>
-            setValue("product.status", next as ProductStatusValue, { shouldDirty: true })
+            setValue(name, next as ProductStatusValue, { shouldDirty: true })
           }
         >
           <SelectTrigger className="w-full" aria-label="Status">

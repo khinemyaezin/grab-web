@@ -1,16 +1,15 @@
-import { useState } from "react";
 import { FormProvider, useForm, useFormContext } from "react-hook-form";
 import type { HateoasLink } from "@khinemyaezin/seller-api";
+import { ContextBarValidationError, useContextBar } from "@khinemyaezin/seller-ui";
 import { Alert, AlertDescription, AlertTitle } from "@khinemyaezin/seller-ui/components/alert";
-import { Button } from "@khinemyaezin/seller-ui/components/button";
 import { Spinner } from "@khinemyaezin/seller-ui/components/spinner";
-import { formatError } from "@/features/products/lib/error-formatter";
 import { DEFAULT_QUICK_LISTING_FORM_VALUE } from "@/features/products/lib/quick-listing-request";
 import type {
   QuickListingContextResponse,
   QuickListingFormValue,
   QuickListingLifecycleEvent,
 } from "@/features/products/types";
+import { ProductStatus } from "@/features/products/ui/product-status";
 import { QuickListingDetailsFieldSet } from "@/features/products/ui/quick-listing-details-fieldset";
 import { QuickListingMediaFieldSet } from "@/features/products/ui/quick-listing-media-fieldset";
 import { QuickListingOptionalFieldSet } from "@/features/products/ui/quick-listing-optional-fieldset";
@@ -27,7 +26,7 @@ export type QuickListingCreateFormProps = {
 export function QuickListingCreateForm(props: QuickListingCreateFormProps) {
   const methods = useForm<QuickListingFormValue>({
     defaultValues: DEFAULT_QUICK_LISTING_FORM_VALUE,
-    mode: "onTouched",
+    mode: "onSubmit",
   });
 
   return (
@@ -43,10 +42,11 @@ function QuickListingCreateFormBody({
   isReady,
   onLifecycleEvent,
 }: QuickListingCreateFormProps) {
-  const { handleSubmit } = useFormContext<QuickListingFormValue>();
-  const [submittingMode, setSubmittingMode] = useState<"publish" | "draft" | null>(null);
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  const isBusy = submittingMode !== null;
+  const {
+    handleSubmit,
+    reset,
+    formState: { isDirty, isSubmitting },
+  } = useFormContext<QuickListingFormValue>();
 
   const { submit } = useQuickListingCreateSubmit({
     link: createLink,
@@ -55,24 +55,38 @@ function QuickListingCreateFormBody({
     onLifecycleEvent,
   });
 
-  const runAction = (publishNow: boolean) =>
-    handleSubmit(async () => {
-      if (!isReady || isBusy) {
-        return;
-      }
-      setSubmitError(null);
-      setSubmittingMode(publishNow ? "publish" : "draft");
-      try {
-        await submit(publishNow);
-      } catch (error) {
-        setSubmitError(formatError(error, "Could not save your listing. Your inputs are safe."));
-      } finally {
-        setSubmittingMode(null);
-      }
-    });
+  const runSave = async () => {
+    if (!isReady) {
+      throw new ContextBarValidationError("Store setup is still in progress.");
+    }
+    let valid = false;
+    await handleSubmit(
+      async () => {
+        valid = true;
+        await submit();
+      },
+      (errors) => {
+        valid = false;
+        console.error("[QuickListingCreateForm] Validation failed:", errors);
+      },
+    )();
+    if (!valid) {
+      throw new ContextBarValidationError("Form validation failed");
+    }
+  };
+
+  useContextBar({
+    dirty: isReady && isDirty,
+    onSave: runSave,
+    onDiscard: () => {
+      reset(DEFAULT_QUICK_LISTING_FORM_VALUE);
+    },
+    groupId: "quick-listing-new",
+    label: "New Listing",
+  });
 
   return (
-    <form className="space-y-6" onSubmit={(event) => event.preventDefault()}>
+    <form className="space-y-6" onSubmit={handleSubmit(() => submit())}>
       {!isReady ? (
         <Alert>
           <Spinner className="size-4" />
@@ -84,49 +98,17 @@ function QuickListingCreateFormBody({
         </Alert>
       ) : null}
 
-      {submitError ? (
-        <Alert variant="destructive">
-          <AlertTitle>Unable to save listing</AlertTitle>
-          <AlertDescription>{submitError}</AlertDescription>
-        </Alert>
-      ) : null}
-
       <div className="space-y-6">
-        <QuickListingDetailsFieldSet disabled={isBusy} />
-        <QuickListingMediaFieldSet disabled={isBusy} />
+        <QuickListingDetailsFieldSet disabled={isSubmitting} />
+        <QuickListingMediaFieldSet disabled={isSubmitting} />
 
         <QuickListingPricingFieldSet
           currencyCode={context?.currencyCode}
           currencyScale={context?.currencyScale ?? 2}
-          disabled={isBusy}
+          disabled={isSubmitting}
         />
-        <QuickListingOptionalFieldSet disabled={isBusy} />
-      </div>
-
-      <div className="flex flex-wrap items-center justify-end gap-3 border-t pt-4">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={!isReady || isBusy}
-          onClick={() => void runAction(false)()}
-        >
-          {submittingMode === "draft" ? (
-            <>
-              <Spinner className="mr-2 size-4" /> Saving...
-            </>
-          ) : (
-            "Save as Draft"
-          )}
-        </Button>
-        <Button type="button" disabled={!isReady || isBusy} onClick={() => void runAction(true)()}>
-          {submittingMode === "publish" ? (
-            <>
-              <Spinner className="mr-2 size-4" /> Publishing...
-            </>
-          ) : (
-            "Publish to My Store now"
-          )}
-        </Button>
+        <ProductStatus name="status" disabled={isSubmitting} />
+        <QuickListingOptionalFieldSet disabled={isSubmitting} />
       </div>
     </form>
   );

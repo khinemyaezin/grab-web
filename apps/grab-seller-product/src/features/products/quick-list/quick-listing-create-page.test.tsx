@@ -7,6 +7,7 @@ import type { QuickListingLifecycleEvent } from "@/features/products/types";
 const mockUseRoot = vi.fn();
 const mockUseQuickListingContext = vi.fn();
 const mockEmit = vi.fn();
+const mockSubscribe = vi.fn(() => () => undefined);
 
 vi.mock("@/features/products/api/use-root", () => ({
   useRoot: () => mockUseRoot(),
@@ -20,7 +21,7 @@ vi.mock("@khinemyaezin/seller-ui", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@khinemyaezin/seller-ui")>();
   return {
     ...actual,
-    usePlatform: () => ({ events: { emit: mockEmit } }),
+    usePlatform: () => ({ events: { emit: mockEmit, subscribe: mockSubscribe } }),
   };
 });
 

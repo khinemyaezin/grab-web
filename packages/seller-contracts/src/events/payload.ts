@@ -23,7 +23,7 @@ export type FormDirtyPayload = {
 };
 
 export type FormSavedPayload = EventBusMeta & {
-  status: "success" | "failed";
+  status: "success" | "failed" | "aborted";
   error?: string;
 };
 

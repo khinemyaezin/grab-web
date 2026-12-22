@@ -162,6 +162,128 @@ describe("ContextBar", () => {
     });
   });
 
+  it("clears failed save status immediately when discard is clicked", async () => {
+    const events = createHostEventBus();
+    const platform = createMockPlatform({ events });
+
+    const { getByRole, queryByRole } = render(
+      <PlatformProvider platform={platform}>
+        <ContextBar />
+      </PlatformProvider>,
+    );
+
+    act(() => {
+      events.emit("form:dirty:v1", {
+        producerId: "test-form",
+        groupId: "group-1",
+        payload: { dirty: true },
+      });
+    });
+
+    fireEvent.click(getByRole("button", { name: /save/i }));
+
+    await act(async () => {
+      events.emit("form:saved:v1", {
+        producerId: "test-form",
+        groupId: "group-1",
+        status: "failed",
+      });
+    });
+
+    expect(getByRole("button", { name: /save failed/i })).toBeTruthy();
+
+    fireEvent.click(getByRole("button", { name: /discard/i }));
+
+    expect(queryByRole("button", { name: /save failed/i })).toBeNull();
+    expect(getByRole("button", { name: /save/i })).toBeTruthy();
+  });
+
+  it("resets failed status when dirty entries clear and form becomes dirty again", async () => {
+    const events = createHostEventBus();
+    const platform = createMockPlatform({ events });
+
+    const { getByRole, queryByRole } = render(
+      <PlatformProvider platform={platform}>
+        <ContextBar />
+      </PlatformProvider>,
+    );
+
+    act(() => {
+      events.emit("form:dirty:v1", {
+        producerId: "test-form",
+        groupId: "group-1",
+        payload: { dirty: true },
+      });
+    });
+
+    fireEvent.click(getByRole("button", { name: /save/i }));
+
+    await act(async () => {
+      events.emit("form:saved:v1", {
+        producerId: "test-form",
+        groupId: "group-1",
+        status: "failed",
+      });
+    });
+
+    expect(getByRole("button", { name: /save failed/i })).toBeTruthy();
+
+    act(() => {
+      events.emit("form:dirty:v1", {
+        producerId: "test-form",
+        groupId: "group-1",
+        payload: { dirty: false },
+      });
+    });
+
+    expect(queryByRole("region")).toBeNull();
+
+    act(() => {
+      events.emit("form:dirty:v1", {
+        producerId: "test-form",
+        groupId: "group-1",
+        payload: { dirty: true },
+      });
+    });
+
+    expect(queryByRole("button", { name: /save failed/i })).toBeNull();
+    expect(getByRole("button", { name: /save/i })).toBeTruthy();
+  });
+
+  it("returns Save button to idle without showing Save failed when a group aborts on validation", async () => {
+    const events = createHostEventBus();
+    const platform = createMockPlatform({ events });
+
+    const { getByRole, queryByRole } = render(
+      <PlatformProvider platform={platform}>
+        <ContextBar />
+      </PlatformProvider>,
+    );
+
+    act(() => {
+      events.emit("form:dirty:v1", {
+        producerId: "test-form",
+        groupId: "group-1",
+        payload: { dirty: true },
+      });
+    });
+
+    fireEvent.click(getByRole("button", { name: /save/i }));
+
+    await act(async () => {
+      events.emit("form:saved:v1", {
+        producerId: "test-form",
+        groupId: "group-1",
+        status: "aborted",
+        error: "Form validation failed",
+      });
+    });
+
+    expect(queryByRole("button", { name: /save failed/i })).toBeNull();
+    expect(queryByRole("button", { name: /saved/i })).toBeNull();
+    expect(getByRole("button", { name: /^save$/i })).toBeTruthy();
+  });
+
   it("aborts active save and cleans up timers on unmount", () => {
     const events = createHostEventBus();
     const platform = createMockPlatform({ events });

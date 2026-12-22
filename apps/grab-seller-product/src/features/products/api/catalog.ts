@@ -189,9 +189,6 @@ export const catalogService = {
     headers?: Record<string, string>,
   ) => api.followLink<QuickListingContextResponse>(link, "GET", undefined, undefined, headers),
 
-  getQuickListing: (
-    api: PlatformApiClient,
-    link: HateoasLink,
-    headers?: Record<string, string>,
-  ) => api.followLink<QuickListingDetailResponse>(link, "GET", undefined, undefined, headers),
+  getQuickListing: (api: PlatformApiClient, link: HateoasLink, headers?: Record<string, string>) =>
+    api.followLink<QuickListingDetailResponse>(link, "GET", undefined, undefined, headers),
 };

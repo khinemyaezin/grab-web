@@ -30,6 +30,7 @@ vi.mock("@tanstack/react-query", () => ({
 }));
 
 vi.mock("@khinemyaezin/seller-ui", () => ({
+  ContextBarValidationError: class ContextBarValidationError extends Error {},
   collectSlotFieldErrors: (...args: unknown[]) => mockCollectSlotFieldErrors(...args),
   mergeContributions: (...args: unknown[]) => mockMergeContributions(...args),
   useApi: () => ({}),

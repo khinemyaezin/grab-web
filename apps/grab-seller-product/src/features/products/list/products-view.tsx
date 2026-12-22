@@ -3,7 +3,10 @@ import { HateoasLink } from "@khinemyaezin/seller-api";
 import { Button } from "@khinemyaezin/seller-ui/components/button";
 import { Card, CardHeader } from "@khinemyaezin/seller-ui/components/card";
 import { useRoot } from "@/features/products/api/use-root";
-import { canQuickEditProduct, isQuickListingOnlyCatalog } from "@/features/products/lib/catalog-capabilities";
+import {
+  canQuickEditProduct,
+  isQuickListingOnlyCatalog,
+} from "@/features/products/lib/catalog-capabilities";
 import ProductTable from "./product-table";
 import ProductsFilter from "./products-filter";
 import { useProductFilter } from "./use-product-filter";

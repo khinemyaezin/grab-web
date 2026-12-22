@@ -68,9 +68,7 @@ export function QuickListingOptionalFieldSet({
                 name="description"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="quick-list-description">
-                      Description (Optional)
-                    </FieldLabel>
+                    <FieldLabel htmlFor="quick-list-description">Description (Optional)</FieldLabel>
                     <Textarea
                       id="quick-list-description"
                       disabled={disabled}

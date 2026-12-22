@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { useFormContext } from "react-hook-form";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  ContextBarValidationError,
   collectSlotFieldErrors,
   mergeContributions,
   useApi,
@@ -71,7 +72,7 @@ export function useProductVariantUpdateSubmit({
 
     if (results.some((result) => !result.valid)) {
       onLifecycleEvent?.({ type: "validationFailed", errors });
-      throw new Error("Validation failed");
+      throw new ContextBarValidationError("Validation failed");
     }
 
     const values = getValues();

@@ -3,6 +3,7 @@ import { useFormContext } from "react-hook-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { PRODUCT_CONTRIBUTION_SLICES } from "@khinemyaezin/seller-contracts";
 import {
+  ContextBarValidationError,
   collectSlotFieldErrors,
   mergeContributions,
   useApi,
@@ -93,7 +94,7 @@ export function useProductUpdateSubmit({
       const errors = collectSlotFieldErrors(results);
       if (results.some((result) => !result.valid)) {
         onLifecycleEvent?.({ type: "validationFailed", errors });
-        throw new Error("Validation failed");
+        throw new ContextBarValidationError("Validation failed");
       }
       slotContributions = mergeContributions(results, PRODUCT_SLICES) as UpdateProductContributions;
     }

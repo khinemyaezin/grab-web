@@ -15,6 +15,7 @@ export const DEFAULT_QUICK_LISTING_FORM_VALUE: QuickListingFormValue = {
   category: null,
   condition: "NEW",
   conditionNote: "",
+  status: "ACTIVE",
   priceAmount: "",
   quantity: "1",
   description: "",
@@ -56,6 +57,7 @@ export function toQuickListingFormValue(detail: QuickListingDetailResponse): Qui
     category: detail.categoryId ? { id: detail.categoryId, name: detail.categoryName ?? "" } : null,
     condition: normalizeCondition(detail.condition),
     conditionNote: detail.conditionNote ?? "",
+    status: detail.status ?? "DRAFT",
     priceAmount:
       detail.priceAmount !== null && detail.priceAmount !== undefined
         ? String(detail.priceAmount)
@@ -73,8 +75,9 @@ export function buildCreateQuickListingRequest(
     QuickListingContextResponse,
     "currencyCode" | "homeDispatchLocationId" | "websiteSalesChannelId"
   >,
-  publishNow: boolean,
+  publishNow?: boolean,
 ): CreateSellableProductRequest {
+  const shouldPublish = publishNow ?? values.status !== "DRAFT";
   const title = values.title.trim();
   const condition = normalizeCondition(values.condition);
   const trimmedNote = values.conditionNote.trim();
@@ -90,7 +93,7 @@ export function buildCreateQuickListingRequest(
       categoryId: values.category?.id ?? "",
       condition,
       ...(trimmedNote ? { conditionNote: trimmedNote } : {}),
-      status: publishNow ? "ACTIVE" : "DRAFT",
+      status: shouldPublish ? "ACTIVE" : "DRAFT",
       variants: [
         {
           sku: null,
@@ -124,7 +127,7 @@ export function buildCreateQuickListingRequest(
         ]
       : [],
     publicationLines:
-      publishNow && context.websiteSalesChannelId
+      shouldPublish && context.websiteSalesChannelId
         ? [{ sku: null, salesChannelId: context.websiteSalesChannelId }]
         : [],
     medias: toReplaceMediaPayload(values.medias),
@@ -147,8 +150,9 @@ export function buildUpdateQuickListingRequest(
     | "websiteSalesChannelId"
   >,
   values: QuickListingFormValue,
-  publishNow: boolean,
+  publishNow?: boolean,
 ): UpdateSellableProductRequest {
+  const shouldPublish = publishNow ?? values.status === "ACTIVE";
   const title = values.title.trim();
   const condition = normalizeCondition(values.condition);
   const trimmedNote = values.conditionNote.trim();
@@ -157,7 +161,7 @@ export function buildUpdateQuickListingRequest(
   const normalizedBarcode = normalizeBarcode(values.barcode);
   const amount = Number(values.priceAmount.trim());
   const quantity = Number.parseInt(values.quantity.trim(), 10);
-  const targetStatus = publishNow || detail.status === "ACTIVE" ? "ACTIVE" : "DRAFT";
+  const targetStatus = shouldPublish || detail.status === "ACTIVE" ? "ACTIVE" : "DRAFT";
 
   return {
     productId: detail.productId,

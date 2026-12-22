@@ -2,7 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { resolveUrlTemplate, type HateoasLink } from "@khinemyaezin/seller-api";
 import { useApi } from "@khinemyaezin/seller-ui";
 import { catalogService } from "./catalog";
-import type { QuickListingContextResponse, QuickListingDetailResponse } from "@/features/products/types";
+import type {
+  QuickListingContextResponse,
+  QuickListingDetailResponse,
+} from "@/features/products/types";
 
 export const quickListingKeys = {
   context: (href?: string) => ["quick-listing-context", href] as const,

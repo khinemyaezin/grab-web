@@ -13,7 +13,7 @@ type DirtyEntry = {
   label?: string;
 };
 
-type SaveStatus = "success" | "failed";
+type SaveStatus = "success" | "failed" | "aborted";
 
 function runSave(
   events: PlatformEvents,
@@ -103,35 +103,65 @@ export function ContextBar({
   const saveAbortControllerRef = useRef<AbortController | null>(null);
   const statusTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
+  const clearStatusTimer = useCallback(() => {
+    if (statusTimerRef.current !== undefined) {
+      clearTimeout(statusTimerRef.current);
+      statusTimerRef.current = undefined;
+    }
+  }, []);
+
   useEffect(() => {
     if (!events) return;
 
-    return events.subscribe("form:dirty:v1", (msg) => {
-      setEntries((prev) => {
-        const current = prev.get(msg.groupId);
-        if (current && current.dirty === msg.payload.dirty && current.label === msg.payload.label) {
-          return prev;
-        }
-        const next = new Map(prev);
-        next.set(msg.groupId, { dirty: msg.payload.dirty, label: msg.payload.label });
-        return next;
-      });
-    });
-  }, [events]);
+    const unsubs = [
+      events.subscribe("form:dirty:v1", (msg) => {
+        setEntries((prev) => {
+          const current = prev.get(msg.groupId);
+          if (
+            current &&
+            current.dirty === msg.payload.dirty &&
+            current.label === msg.payload.label
+          ) {
+            return prev;
+          }
+          const next = new Map(prev);
+          next.set(msg.groupId, { dirty: msg.payload.dirty, label: msg.payload.label });
+          return next;
+        });
+      }),
+      events.subscribe(
+        "form:discard:v1",
+        () => {
+          if (!savingRef.current) {
+            clearStatusTimer();
+            setStatus("idle");
+          }
+        },
+        { replay: false },
+      ),
+    ];
+
+    return () => unsubs.forEach((unsub) => unsub());
+  }, [events, clearStatusTimer]);
 
   useEffect(() => {
     return () => {
       saveAbortControllerRef.current?.abort();
-      if (statusTimerRef.current !== undefined) {
-        clearTimeout(statusTimerRef.current);
-      }
+      clearStatusTimer();
     };
-  }, []);
+  }, [clearStatusTimer]);
 
   const dirtyGroups = useMemo(
     () => [...entries].filter(([, entry]) => entry.dirty).map(([groupId]) => groupId),
     [entries],
   );
+
+  useEffect(() => {
+    if (dirtyGroups.length === 0 && !savingRef.current) {
+      clearStatusTimer();
+      setStatus("idle");
+    }
+  }, [dirtyGroups.length, clearStatusTimer]);
   const label = useMemo(() => {
     for (const [, entry] of entries) {
       if (entry.dirty && entry.label) return entry.label;
@@ -143,9 +173,7 @@ export function ContextBar({
     if (!events || savingRef.current || dirtyGroups.length === 0) return;
 
     savingRef.current = true;
-    if (statusTimerRef.current !== undefined) {
-      clearTimeout(statusTimerRef.current);
-    }
+    clearStatusTimer();
     setStatus("pending");
 
     const controller = new AbortController();
@@ -162,26 +190,36 @@ export function ContextBar({
       if (controller.signal.aborted) {
         return;
       }
-      const failed = [...results.values()].some((result) => result === "failed");
-      setStatus(failed ? "failed" : "success");
+      const values = [...results.values()];
+      if (values.some((result) => result === "failed")) {
+        setStatus("failed");
+        statusTimerRef.current = setTimeout(() => setStatus("idle"), STATUS_RESET_MS);
+      } else if (values.some((result) => result === "aborted")) {
+        setStatus("idle");
+      } else {
+        setStatus("success");
+        statusTimerRef.current = setTimeout(() => setStatus("idle"), STATUS_RESET_MS);
+      }
     } catch {
       if (!controller.signal.aborted) {
         setStatus("failed");
+        statusTimerRef.current = setTimeout(() => setStatus("idle"), STATUS_RESET_MS);
       }
     } finally {
       savingRef.current = false;
       saveAbortControllerRef.current = null;
-      statusTimerRef.current = setTimeout(() => setStatus("idle"), STATUS_RESET_MS);
     }
-  }, [events, dirtyGroups, saveTimeoutMs, producerId]);
+  }, [events, dirtyGroups, saveTimeoutMs, producerId, clearStatusTimer]);
 
   const handleDiscard = useCallback(() => {
     if (!events || savingRef.current) return;
 
+    clearStatusTimer();
+    setStatus("idle");
     for (const groupId of dirtyGroups) {
       events.emit("form:discard:v1", { producerId, groupId });
     }
-  }, [events, dirtyGroups, producerId]);
+  }, [events, dirtyGroups, producerId, clearStatusTimer]);
 
   if (dirtyGroups.length === 0) return null;
 

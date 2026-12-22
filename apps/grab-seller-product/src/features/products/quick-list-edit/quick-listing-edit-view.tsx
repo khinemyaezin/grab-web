@@ -74,10 +74,7 @@ export function QuickListingEditView({
 
   return (
     <>
-      <Header
-        title={headerTitle}
-        description="Update your item details, price, and quantity."
-      >
+      <Header title={headerTitle} description="Update your item details, price, and quantity.">
         <ButtonGroup>
           <ButtonGroup>
             <Button type="button" variant="secondary" asChild>

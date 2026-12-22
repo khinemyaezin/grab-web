@@ -6,7 +6,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@khinemyaezin/seller-ui/components/card";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@khinemyaezin/seller-ui/components/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@khinemyaezin/seller-ui/components/field";
 import { Input } from "@khinemyaezin/seller-ui/components/input";
 import {
   validateQuickListingPrice,
