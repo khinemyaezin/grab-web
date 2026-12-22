@@ -4,6 +4,7 @@ import type {
   ProductFormValue,
 } from "@/features/products/types";
 import { generateSlug } from "./utils";
+import { normalizeBarcode } from "./barcode-validation";
 import { ProductContributions } from "@/features/products/types/catalog.request";
 import { tracksInventory } from "@/features/products/ui/manage-inventory-field";
 import { toReplaceMediaPayload } from "@/features/products/api/product-media";
@@ -14,22 +15,31 @@ export function buildCreateProductRequest(values: ProductFormValue): CreateProdu
   const trimmedName = values.product.name.trim();
   const explicitSlug = values.product.slug?.trim();
   const resolvedSlug = explicitSlug || generateSlug(trimmedName);
+  const trimmedConditionNote = (values.product.conditionNote ?? "").trim();
 
   const mappedVariants = hasVariations
-    ? values.product.variants.map((variant) => ({
-        sku: variant.sku.trim(),
-        variations: variant.variations.map((variation) => ({
-          typeId: variation.typeId,
-          optionId: variation.optionId,
-        })),
-        manageInventory: tracksInventory(variant.manageInventory),
-      }))
+    ? values.product.variants.map((variant) => {
+        const barcode = normalizeBarcode(variant.barcode);
+        return {
+          sku: variant.sku.trim(),
+          ...(barcode ? { barcode } : {}),
+          variations: variant.variations.map((variation) => ({
+            typeId: variation.typeId,
+            optionId: variation.optionId,
+          })),
+          manageInventory: tracksInventory(variant.manageInventory),
+        };
+      })
     : [
-        {
-          sku: (values.product.standaloneVariant.sku ?? "").trim(),
-          variations: [],
-          manageInventory: tracksInventory(values.product.standaloneVariant.manageInventory),
-        },
+        (() => {
+          const barcode = normalizeBarcode(values.product.standaloneVariant.barcode);
+          return {
+            sku: (values.product.standaloneVariant.sku ?? "").trim(),
+            ...(barcode ? { barcode } : {}),
+            variations: [],
+            manageInventory: tracksInventory(values.product.standaloneVariant.manageInventory),
+          };
+        })(),
       ];
 
   return {
@@ -37,6 +47,7 @@ export function buildCreateProductRequest(values: ProductFormValue): CreateProdu
       name: trimmedName,
       categoryId: values.product.category?.id || "",
       condition: values.product.condition || "NEW",
+      ...(trimmedConditionNote ? { conditionNote: trimmedConditionNote } : {}),
       ...(resolvedSlug ? { slug: resolvedSlug } : {}),
       status: values.product.status,
       variants: mappedVariants,
@@ -52,13 +63,13 @@ export function buildCreateProductRequest(values: ProductFormValue): CreateProdu
   };
 }
 
-export function trimLineSkus<T extends { sku: string }>(lines: T[] | undefined): T[] {
+export function trimLineSkus<T extends { sku?: string | null }>(lines: T[] | undefined): T[] {
   if (!lines?.length) {
     return [];
   }
   return lines.map((line) => ({
     ...line,
-    sku: line.sku.trim(),
+    sku: typeof line.sku === "string" ? line.sku.trim() : line.sku,
   }));
 }
 

@@ -7,7 +7,11 @@ import {
   isGalleryDirty,
   stageProductMedia,
 } from "@/features/products/api/product-media";
-import type { ProductFormValue, ProductMediaFormItem } from "@/features/products/types";
+import type { ProductMediaFormItem } from "@/features/products/types";
+
+type MediaFormShape = {
+  medias: ProductMediaFormItem[];
+};
 import { useCatalogLink } from "@/features/products/api/use-root";
 
 export type ProductMediaSyncResult =
@@ -34,7 +38,7 @@ export function useProductMediaSync({
   actions,
 }: UseProductMediaSyncOptions = {}): UseProductMediaSyncResult {
   const api = useApi();
-  const { getValues, setValue } = useFormContext<ProductFormValue>();
+  const { getValues, setValue } = useFormContext<MediaFormShape>();
   const rootUploadLink = useCatalogLink("createStagedMediaUpload");
   const rootReplaceLink = useCatalogLink("replaceProductMedia");
 
@@ -42,7 +46,7 @@ export function useProductMediaSync({
     (id: string, patch: Partial<ProductMediaFormItem>) => {
       setValue(
         "medias",
-        getValues("medias").map((item) => (item.id === id ? { ...item, ...patch } : item)),
+        (getValues("medias") ?? []).map((item) => (item.id === id ? { ...item, ...patch } : item)),
         { shouldDirty: true, shouldValidate: false },
       );
     },

@@ -25,7 +25,10 @@ export function diffProductPublications(
   const publicationLines = currentLines.filter((line) => !seedKeys.has(lineKey(line)));
   const currentSkus = new Set(publicationTargetSkus(values));
   const unpublish = seedLines.filter(
-    (line) => !currentKeys.has(lineKey(line)) && currentSkus.has(line.sku),
+    (line) =>
+      !currentKeys.has(lineKey(line)) &&
+      typeof line.sku === "string" &&
+      currentSkus.has(line.sku),
   );
 
   return { publicationLines, unpublish };

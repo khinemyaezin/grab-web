@@ -124,8 +124,8 @@ export function useMatrixSync() {
 }
 
 function publicationLinesEqual(
-  left: { sku: string; salesChannelId: string }[],
-  right: { sku: string; salesChannelId: string }[],
+  left: { sku?: string | null; salesChannelId: string }[],
+  right: { sku?: string | null; salesChannelId: string }[],
 ): boolean {
   if (left.length !== right.length) {
     return false;

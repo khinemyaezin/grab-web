@@ -9,6 +9,8 @@ export interface SalesChannelResponse {
   owner: string;
   merchantId?: string | null;
   status: string;
+  defaultRegionName?: string | null;
+  defaultCurrencyCode?: string | null;
   _links?: Record<string, HateoasLink>;
 }
 

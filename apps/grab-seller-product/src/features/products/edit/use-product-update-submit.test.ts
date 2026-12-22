@@ -65,7 +65,7 @@ vi.mock("@/features/products/lib/update-product-request", () => ({
   determineUpdateIntent: () => "COLLAPSE_TO_STANDALONE",
 }));
 
-vi.mock("./use-product-update-command", () => ({
+vi.mock("@/features/products/use-update-sellable-product-command", () => ({
   useUpdateSellableProductCommand: () => ({
     execute: mockExecute,
     reset: mockResetCommand,

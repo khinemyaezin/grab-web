@@ -6,6 +6,7 @@ import type {
   UpdateSellableProductPricingLine,
 } from "@/features/products/types";
 import { tracksInventory } from "@/features/products/ui/manage-inventory-field";
+import { normalizeBarcode } from "./barcode-validation";
 
 export function buildUpdateProductVariantRequest(
   productId: string,
@@ -26,6 +27,8 @@ export function buildUpdateProductVariantRequest(
   const nextChannels = new Set(variant.salesChannelIds ?? []);
   const publishSalesChannelIds = [...nextChannels].filter((id) => !seedChannels.has(id));
   const unpublishSalesChannelIds = [...seedChannels].filter((id) => !nextChannels.has(id));
+  const hasBarcodeField = variant.barcode !== undefined || seed?.barcode !== undefined;
+  const barcode = normalizeBarcode(variant.barcode);
 
   return {
     productId,
@@ -35,6 +38,7 @@ export function buildUpdateProductVariantRequest(
       : {}),
     ...(variant.version !== undefined ? { expectedVariantVersion: variant.version } : {}),
     sku: trimmedSku,
+    ...(hasBarcodeField ? { barcode } : {}),
     manageInventory,
     ...(price ? { price } : {}),
     ...(inventoryLines ? { inventoryLines } : {}),

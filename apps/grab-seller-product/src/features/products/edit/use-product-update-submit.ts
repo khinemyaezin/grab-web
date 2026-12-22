@@ -24,7 +24,7 @@ import { isGalleryDirty, toReplaceMediaPayload } from "@/features/products/api/p
 import { invalidateProductQueries } from "@/features/products/api/use-products";
 import { useCatalogLink } from "@/features/products/api/use-root";
 import { attachVariantMedia } from "@/features/products/api/variant-media";
-import { useUpdateSellableProductCommand } from "./use-product-update-command";
+import { useUpdateSellableProductCommand } from "@/features/products/use-update-sellable-product-command";
 import { isCatalogFormDirty } from "@/features/products/lib/product-form-dirty";
 import { determineUpdateIntent } from "@/features/products/lib/update-product-request";
 import { buildUpdateSellableProductRequest } from "@/features/products/lib/update-sellable-product-request";

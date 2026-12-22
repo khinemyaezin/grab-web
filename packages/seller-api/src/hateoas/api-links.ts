@@ -104,6 +104,8 @@ export const SellerProductApiLinks = {
   deleteProduct: relation("delete-product"),
   getProduct: relation("get-product"),
   getProductBySlug: relation("get-product-by-slug"),
+  getQuickListing: relation("get-quick-listing"),
+  getQuickListingContext: relation("get-quick-listing-context"),
   getVariant: relation("get-variant"),
   listProducts: relation("list-products"),
   searchProducts: relation("search-products"),

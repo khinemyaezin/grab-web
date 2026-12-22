@@ -41,6 +41,7 @@ export function transformProductToFormValue(apiData: GetFullProductResponse): Pr
       name: apiData.name,
       slug: apiData.slug ?? "",
       condition: apiData.condition || "NEW",
+      conditionNote: apiData.conditionNote ?? "",
       version: apiData.version,
       category: apiData.category ?? null,
       status: apiData.status,
@@ -50,6 +51,7 @@ export function transformProductToFormValue(apiData: GetFullProductResponse): Pr
         name: getVariantName(variant, nameMap),
         matrixKey: variant.matrixKey,
         sku: variant.sku,
+        barcode: variant.barcode ?? "",
         price: "",
         manageInventory: variant.manageInventory === true,
         mediaIds: variant.mediaIds ?? [],
@@ -64,6 +66,7 @@ export function transformProductToFormValue(apiData: GetFullProductResponse): Pr
             id: standaloneVariant.id,
             version: standaloneVariant.version,
             sku: standaloneVariant.sku,
+            barcode: standaloneVariant.barcode ?? "",
             matrixKey: standaloneVariant.matrixKey,
             variations: standaloneVariant.variations,
             manageInventory: standaloneVariant.manageInventory === true,
@@ -72,6 +75,7 @@ export function transformProductToFormValue(apiData: GetFullProductResponse): Pr
           }
         : {
             sku: "",
+            barcode: "",
             manageInventory: false,
             mediaIds: [],
             thumbnailMediaId: null,

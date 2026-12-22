@@ -1,10 +1,13 @@
 import type { SlotValidationErrors } from "@khinemyaezin/seller-contracts";
 import type { UpdateSellableProductPublicationLine } from "./catalog.request";
 
+export type ProductCondition = "NEW" | "USED" | "REFURBISHED";
+
 export type Product = {
   name: string;
   slug?: string;
-  condition?: string;
+  condition?: ProductCondition | string;
+  conditionNote?: string;
   version?: number;
   status?: ProductStatus;
   category: Category | null;
@@ -22,6 +25,7 @@ export type Variant = {
   name: string;
   matrixKey: string;
   sku: string;
+  barcode?: string;
   id?: string;
   version?: number;
   variations: Variation[];
@@ -56,14 +60,16 @@ export type MatrixVariantVariation = {
   typeId: string;
 };
 
+export type CategoryListingRestriction = "OPEN" | "RESTRICTED";
+
 export type CategoryLeaf = {
   id: string;
   name: string;
   parentId: string | null;
   active: boolean;
   listingAllowed: boolean;
-  reviewRequired: boolean;
-  c2cAllowed: boolean;
+  reviewRequired?: boolean;
+  listingRestriction?: CategoryListingRestriction;
 };
 
 export type ProductLifecycleEvent =

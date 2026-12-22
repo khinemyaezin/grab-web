@@ -9,7 +9,7 @@ import {
 } from "@khinemyaezin/seller-ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { invalidateProductQueries } from "@/features/products/api/use-products";
-import { useCreateSellableProductCommand } from "./use-product-create-command";
+import { useCreateSellableProductCommand } from "@/features/products/use-create-sellable-product-command";
 import { buildCreateSellableProductRequest } from "@/features/products/lib/create-sellable-product-request";
 import type {
   ProductContributions,

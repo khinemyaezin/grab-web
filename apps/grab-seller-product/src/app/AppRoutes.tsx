@@ -9,10 +9,12 @@ import {
 } from "@khinemyaezin/seller-ui";
 import { Navigate, Route, Routes } from "react-router";
 import ProductListPage from "@/features/products/list/product-list-page";
-import ProductCreatePage from "@/features/products/create/product-create-page";
 import ProductEditPage from "@/features/products/edit/product-edit-page";
 import ProductVariantEditPage from "@/features/products/variant-edit/product-variant-edit-page";
+import QuickListingCreatePage from "@/features/products/quick-list/quick-listing-create-page";
+import QuickListingEditPage from "@/features/products/quick-list-edit/quick-listing-edit-page";
 import { SalesChannelLinkProvider } from "@/features/products/api/sales-channel-link";
+import ProductCreateRoute from "./ProductCreateRoute";
 import "../styles.css";
 
 export type AppRoutesProps = {
@@ -36,7 +38,9 @@ export default function AppRoutes({
             <SalesChannelLinkProvider link={salesChannelLink}>
               <Routes>
                 <Route index element={<ProductListPage />} />
-                <Route path="new" element={<ProductCreatePage />} />
+                <Route path="new" element={<ProductCreateRoute />} />
+                <Route path="quick-list" element={<QuickListingCreatePage />} />
+                <Route path="quick-list/:productId" element={<QuickListingEditPage />} />
                 <Route path=":productId" element={<ProductEditPage />} />
                 <Route path=":productId/variants" element={<Navigate to=".." relative="path" />} />
                 <Route path=":productId/variants/:variantId" element={<ProductVariantEditPage />} />

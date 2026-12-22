@@ -52,9 +52,12 @@ describe("NewProductPage", () => {
     expect(screen.queryByText("product-form")).toBeNull();
   });
 
-  it("renders the form when the create link exists", () => {
+  it("renders the full product form when create-sellable-product link exists", () => {
     mockUseRoot.mockReturnValue({
-      data: { createSellableProduct: { href: "/workflows/create-sellable-product" } },
+      data: {
+        createSellableProduct: { href: "/workflows/create-sellable-product" },
+        generateVariationMatrix: { href: "/catalog/variation-matrix" },
+      },
       isLoading: false,
       isError: false,
     });
@@ -65,7 +68,7 @@ describe("NewProductPage", () => {
       </MemoryRouter>,
     );
 
+    expect(screen.getByText("Add Product")).toBeTruthy();
     expect(screen.getByText("product-form")).toBeTruthy();
-    expect(screen.queryByText("Product creation is not available.")).toBeNull();
   });
 });

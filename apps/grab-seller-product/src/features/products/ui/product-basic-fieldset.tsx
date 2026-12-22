@@ -15,11 +15,16 @@ import {
   withOverviewDescription,
 } from "@/features/products/api/product-descriptions";
 import { generateSlug, SLUG_PATTERN } from "@/features/products/lib/utils";
+import {
+  validateCondition,
+  validateConditionNote,
+} from "@/features/products/lib/condition-validation";
+import { ProductConditionFieldSet } from "./product-condition-fieldset";
 import CategorySearch from "./category-search";
 import { ProductFormValue } from "@/features/products/types";
 
 export default function ProductBasicFieldSet() {
-  const { control, getValues, setValue } = useFormContext<ProductFormValue>();
+  const { control, getValues, setValue, trigger } = useFormContext<ProductFormValue>();
   const slugTouchedRef = useRef<boolean>(Boolean(getValues("product.slug")?.trim()));
 
   return (
@@ -84,6 +89,36 @@ export default function ProductBasicFieldSet() {
             )}
           />
         </div>
+        <Controller
+          control={control}
+          name="product.condition"
+          rules={{
+            validate: (value) => validateCondition(value),
+          }}
+          render={({ field: conditionField, fieldState: conditionState }) => (
+            <Controller
+              control={control}
+              name="product.conditionNote"
+              rules={{
+                validate: (value) => validateConditionNote(value, getValues("product.condition")),
+              }}
+              render={({ field: noteField, fieldState: noteState }) => (
+                <ProductConditionFieldSet
+                  condition={conditionField.value}
+                  conditionNote={noteField.value}
+                  onConditionChange={(nextCondition) => {
+                    conditionField.onChange(nextCondition);
+                    void trigger("product.conditionNote");
+                  }}
+                  onConditionNoteChange={(nextNote) => noteField.onChange(nextNote)}
+                  onConditionNoteBlur={noteField.onBlur}
+                  conditionError={conditionState.error}
+                  conditionNoteError={noteState.error}
+                />
+              )}
+            />
+          )}
+        />
         <Controller
           control={control}
           name="product.slug"

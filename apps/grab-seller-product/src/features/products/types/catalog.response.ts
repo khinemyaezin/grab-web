@@ -10,6 +10,8 @@ export interface CatalogRoot {
   replaceProductMedia?: HateoasLink;
   replaceProductDescriptions?: HateoasLink;
   getProduct?: HateoasLink;
+  getQuickListing?: HateoasLink;
+  getQuickListingContext?: HateoasLink;
   getVariant?: HateoasLink;
   searchCategoryLeaves?: HateoasLink;
   searchVariantTypes?: HateoasLink;
@@ -56,6 +58,8 @@ export interface ProductResponse {
   slug: string;
   categoryName: string;
   categoryId: string;
+  condition?: string;
+  conditionNote?: string | null;
   thumbnail?: ProductMedia | null;
   publications?: ProductPublication[];
   _links?: Record<string, HateoasLink>;
@@ -76,6 +80,7 @@ export interface GetVariantResponse {
   variantId: string;
   version?: number;
   sku: string;
+  barcode?: string | null;
   status: string;
   matrixKey: string;
   variations: {
@@ -176,6 +181,7 @@ export interface GetFullProductResponse {
   sellerId: string;
   sellerType: string;
   condition: string;
+  conditionNote?: string | null;
   offerEligible: boolean;
   status: "DRAFT" | "ACTIVE" | "ARCHIVED" | "SUSPENDED";
   slug: string;
@@ -187,6 +193,7 @@ export interface GetFullProductResponse {
     id: string;
     version?: number;
     sku: string;
+    barcode?: string | null;
     status: string;
     matrixKey: string;
     manageInventory?: boolean;

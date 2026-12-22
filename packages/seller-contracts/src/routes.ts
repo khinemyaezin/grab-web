@@ -15,6 +15,11 @@ export const routeTree: RouteNode[] = [
         children: [
           { path: "new", label: "New Product" },
           {
+            path: "quick-list",
+            label: "List an Item",
+            children: [{ path: ":productId", label: "Edit Item" }],
+          },
+          {
             path: ":productId",
             label: "Edit Product",
             children: [
@@ -118,6 +123,8 @@ export const routes = {
   // Products
   products: "products",
   newProduct: "products/new",
+  quickListProduct: "products/quick-list",
+  editQuickListing: (id: string) => `products/quick-list/${id}`,
   editProduct: (id: string) => `products/${id}`,
   editProductVariant: (productId: string, variantId: string) =>
     `products/${productId}/variants/${variantId}`,

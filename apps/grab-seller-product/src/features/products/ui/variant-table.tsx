@@ -23,6 +23,7 @@ import { Checkbox } from "@khinemyaezin/seller-ui/components/checkbox";
 import { Field, FieldError } from "@khinemyaezin/seller-ui/components/field";
 import type { ProductFormValue, ProductMediaFormItem, Variant } from "@/features/products/types";
 import { useRewritePublicationSku } from "@/features/products/lib/use-rewrite-publication-sku";
+import { validateBarcode } from "@/features/products/lib/barcode-validation";
 import { validateVariantSku } from "@/features/products/lib/validate-product-skus";
 
 type VariantTableProps = {
@@ -121,6 +122,7 @@ export function VariantTable({ columns }: VariantTableProps) {
               <TableHead className="w-[64px]">Image</TableHead>
               <TableHead>Name</TableHead>
               <TableHead>SKU</TableHead>
+              <TableHead>Barcode</TableHead>
               <TableHead>Track Stock</TableHead>
               {columns?.map((col) => (
                 <TableHead key={col.id}>{col.header}</TableHead>
@@ -181,6 +183,28 @@ export function VariantTable({ columns }: VariantTableProps) {
                               field.onChange(event);
                               rewritePublicationSku(previous, event.target.value);
                             }}
+                          />
+                          {fieldState.error && <FieldError>{fieldState.error?.message}</FieldError>}
+                        </Field>
+                      )}
+                    />
+                  </TableCell>
+                  <TableCell className="px-4 py-2">
+                    <Controller
+                      control={control}
+                      name={`product.variants.${index}.barcode`}
+                      rules={{
+                        validate: (value) => validateBarcode(value),
+                      }}
+                      render={({ field, fieldState }) => (
+                        <Field data-invalid={fieldState.invalid}>
+                          <Input
+                            {...field}
+                            value={field.value ?? ""}
+                            aria-invalid={fieldState.invalid}
+                            aria-label={`Barcode for ${variant.name || variant.sku || "variant"}`}
+                            placeholder="UPC / EAN / ISBN"
+                            className="w-full"
                           />
                           {fieldState.error && <FieldError>{fieldState.error?.message}</FieldError>}
                         </Field>

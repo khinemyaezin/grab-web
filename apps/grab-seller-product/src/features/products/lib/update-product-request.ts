@@ -4,6 +4,7 @@ import type {
   UPDATE_INTENT,
 } from "@/features/products/types";
 import { tracksInventory } from "@/features/products/ui/manage-inventory-field";
+import { normalizeBarcode } from "./barcode-validation";
 
 export function determineUpdateIntent({
   hasVariationTypes,
@@ -20,11 +21,13 @@ export function buildUpdateProductRequest(
 ): UpdateProductRequest {
   const trimmedName = values.product.name.trim();
   const explicitSlug = values.product.slug?.trim();
+  const conditionNote = (values.product.conditionNote ?? "").trim();
 
   const mappedVariants: UpdateProductRequest["variantSync"]["overrides"] =
     values.variationTypes.length > 0
       ? values.product.variants.map((variant) => ({
           sku: variant.sku.trim(),
+          barcode: normalizeBarcode(variant.barcode),
           matrixKey: variant.matrixKey,
           variations: variant.variations.map((v) => ({
             typeId: v.typeId,
@@ -35,6 +38,7 @@ export function buildUpdateProductRequest(
       : [
           {
             sku: (values.product.standaloneVariant.sku ?? "").trim(),
+            barcode: normalizeBarcode(values.product.standaloneVariant.barcode),
             matrixKey: "",
             variations: [],
             manageInventory: tracksInventory(values.product.standaloneVariant.manageInventory),
@@ -57,6 +61,7 @@ export function buildUpdateProductRequest(
     name: trimmedName,
     categoryId: values.product.category?.id || "",
     condition: values.product.condition || "NEW",
+    conditionNote,
     ...(explicitSlug ? { slug: explicitSlug } : {}),
     status: values.product.status,
 

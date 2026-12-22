@@ -29,6 +29,8 @@ import type {
   BatchVariantImagesResponse,
   UnpublishProductFromChannelRequest,
   ProductPublicationResponse,
+  QuickListingContextResponse,
+  QuickListingDetailResponse,
 } from "@/features/products/types";
 import type { PlatformApiClient } from "@khinemyaezin/seller-contracts";
 import { toPageParams, type HateoasLink } from "@khinemyaezin/seller-api";
@@ -180,4 +182,16 @@ export const catalogService = {
     request: BatchVariantImagesRequest,
     headers?: Record<string, string>,
   ) => api.followLink<BatchVariantImagesResponse>(link, "POST", request, undefined, headers),
+
+  getQuickListingContext: (
+    api: PlatformApiClient,
+    link: HateoasLink,
+    headers?: Record<string, string>,
+  ) => api.followLink<QuickListingContextResponse>(link, "GET", undefined, undefined, headers),
+
+  getQuickListing: (
+    api: PlatformApiClient,
+    link: HateoasLink,
+    headers?: Record<string, string>,
+  ) => api.followLink<QuickListingDetailResponse>(link, "GET", undefined, undefined, headers),
 };

@@ -35,10 +35,12 @@ export type CreateProductRequestProduct = {
   name: string;
   categoryId: string;
   condition: string;
+  conditionNote?: string;
   slug?: string;
   status?: string;
   variants: {
-    sku: string | undefined;
+    sku?: string | null;
+    barcode?: string;
     variations: CreateProductRequestVariation[];
     manageInventory?: boolean;
   }[];
@@ -59,7 +61,7 @@ export type CreateSellableProductRequest = CreateProductRequest & {
 };
 
 export type CreateSellableProductPricingLine = {
-  sku: string;
+  sku?: string | null;
   title?: string;
   currencyCode: string;
   amount: number;
@@ -90,7 +92,7 @@ export type UpdateProductContributions = Partial<
 >;
 
 export type CreateSellableProductInventoryLine = {
-  sku: string;
+  sku?: string | null;
   locationId: string;
   initialQuantity: number;
   safetyStock?: number;
@@ -105,12 +107,14 @@ export interface UpdateProductRequest {
   name: string;
   categoryId: string;
   condition: string;
+  conditionNote?: string;
   slug?: string;
   status?: string;
   variantSync: {
     intent: UPDATE_INTENT;
     overrides: {
       sku: string;
+      barcode?: string;
       matrixKey: string;
       variations: {
         typeId: string;
@@ -132,7 +136,7 @@ export type UpdateSellableProductInventoryLine = {
   sku: string;
   locationId?: string;
   inventoryItemId?: string;
-  op: "CREATE" | "ADJUST";
+  op: "CREATE" | "ADJUST" | "UPSERT";
   create?: {
     initialQuantity: number;
     safetyStock?: number;
@@ -163,7 +167,7 @@ export type UpdateSellableProductPricingLine = {
 };
 
 export type UpdateSellableProductPublicationLine = {
-  sku: string;
+  sku?: string | null;
   salesChannelId: string;
 };
 
@@ -200,6 +204,7 @@ export type UpdateProductVariantRequest = {
   expectedProductVersion?: number;
   expectedVariantVersion?: number;
   sku: string;
+  barcode?: string;
   manageInventory?: boolean;
   price?: UpdateProductVariantPrice;
   inventoryLines?: UpdateSellableProductInventoryLine[];

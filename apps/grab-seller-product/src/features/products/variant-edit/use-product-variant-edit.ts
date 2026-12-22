@@ -9,6 +9,7 @@ export const DEFAULT_PRODUCT_VARIANT_FORM_VALUE: ProductVariantForm = {
   name: "",
   matrixKey: "",
   sku: "",
+  barcode: "",
   manageInventory: false,
   variations: [],
   mediaIds: [],
@@ -35,6 +36,7 @@ export function transformVariantToFormValue(apiData: GetVariantResponse): Produc
     name: getVariantName(apiData),
     matrixKey: apiData.matrixKey ?? "",
     sku: apiData.sku ?? "",
+    barcode: apiData.barcode ?? "",
     manageInventory: apiData.manageInventory === true,
     variations: (apiData.variations ?? []).map((v) => ({
       typeId: v.typeId,

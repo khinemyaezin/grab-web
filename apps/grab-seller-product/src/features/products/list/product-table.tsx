@@ -44,6 +44,10 @@ import {
   formatProductStatus,
   getProductStatusBadgeClass,
 } from "@/features/products/ui/product-status";
+import {
+  conditionBadgeVariant,
+  formatConditionLabel,
+} from "@/features/products/lib/condition-validation";
 import { useSalesChannelLink } from "@/features/products/api/sales-channel-link";
 import { useSalesChannels } from "@/features/products/api/use-sales-channels";
 import {
@@ -57,6 +61,7 @@ type FeatureProduct = {
   productId: string;
   name: string;
   status: string;
+  condition?: string;
   slug: string;
   categoryName: string;
   thumbnailUrl?: string | null;
@@ -67,6 +72,7 @@ type FeatureProduct = {
 export type ProductTableProps = {
   link: HateoasLink;
   filter: ProductFilterFormValue;
+  useQuickEdit?: boolean;
   onPageChange?: (page: number) => void;
   onLifecycleEvent?: (event: ProductLifecycleEvent) => void;
 };
@@ -77,6 +83,7 @@ function transformToProducts(data?: ProductSearchResponse): FeatureProduct[] {
     productId: product.productId,
     name: product.productName,
     status: product.status,
+    condition: product.condition,
     slug: product.slug,
     categoryName: product.categoryName,
     thumbnailUrl: product.thumbnail?.url,
@@ -88,6 +95,7 @@ function transformToProducts(data?: ProductSearchResponse): FeatureProduct[] {
 export default function ProductTable({
   link,
   filter,
+  useQuickEdit = false,
   onPageChange,
   onLifecycleEvent,
 }: ProductTableProps) {
@@ -155,6 +163,7 @@ export default function ProductTable({
             <TableRow className="bg-muted">
               <TableHead className="w-[48px]"></TableHead>
               <TableHead>Product</TableHead>
+              <TableHead>Condition</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Channels</TableHead>
               <TableHead></TableHead>
@@ -186,12 +195,20 @@ export default function ProductTable({
                     </div>
                   </TableCell>
                   <TableCell className="grid grid-rows-2 gap-1">
-                    <Link to={product.productId} className="font-medium hover:underline">
+                    <Link
+                      to={useQuickEdit ? `quick-list/${product.productId}` : product.productId}
+                      className="font-medium hover:underline"
+                    >
                       {product.name}
                     </Link>
                     <span className="font-normal text-muted-foreground">
                       {product.categoryName}
                     </span>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={conditionBadgeVariant(product.condition)}>
+                      {formatConditionLabel(product.condition)}
+                    </Badge>
                   </TableCell>
                   <TableCell>
                     <Badge variant={getProductStatusBadgeClass(product.status)}>
@@ -258,7 +275,7 @@ export default function ProductTable({
           {showPagination && (
             <TableFooter className="bg-transparent">
               <TableRow>
-                <TableCell colSpan={5} className="px-(--card-spacing)">
+                <TableCell colSpan={6} className="px-(--card-spacing)">
                   <div className="flex w-full items-center justify-between py-3">
                     <span className="text-muted-foreground grow">
                       Showing {data?.page ? data.page.number * data.page.size + 1 : 0} -{" "}

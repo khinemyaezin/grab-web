@@ -43,7 +43,7 @@ vi.mock("@/features/products/lib/create-sellable-product-request", () => ({
     mockBuildCreateSellableProductRequest(...args),
 }));
 
-vi.mock("./use-product-create-command", () => ({
+vi.mock("@/features/products/use-create-sellable-product-command", () => ({
   useCreateSellableProductCommand: () => ({
     execute: mockExecute,
     reset: mockResetCommand,

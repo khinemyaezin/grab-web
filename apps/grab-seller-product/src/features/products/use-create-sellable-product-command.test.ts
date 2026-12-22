@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { renderHook } from "@testing-library/react";
-import { useCreateSellableProductCommand } from "./use-product-create-command";
+import { useCreateSellableProductCommand } from "./use-create-sellable-product-command";
 import type { CreateSellableProductRequest } from "@/features/products/types";
 
 const mockMutateAsync = vi.fn();

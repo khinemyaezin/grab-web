@@ -45,6 +45,7 @@ describe("transformVariantToFormValue & getVariantName", () => {
       name: "Red / Large",
       matrixKey: "red-l",
       sku: "TSHIRT-RED-L",
+      barcode: "",
       manageInventory: true,
       variations: [
         { typeId: "t1", optionId: "o1" },
@@ -78,6 +79,7 @@ describe("transformVariantToFormValue & getVariantName", () => {
       name: "Simple Mug",
       matrixKey: "",
       sku: "MUG-1",
+      barcode: "",
       manageInventory: false,
       variations: [],
       mediaIds: [],
@@ -154,6 +156,7 @@ describe("useProductVariantEdit hook", () => {
         name: "Black / 42",
         matrixKey: "blk-42",
         sku: "SNK-BLK-42",
+        barcode: "",
         manageInventory: true,
         variations: [
           { typeId: "t1", optionId: "o1" },

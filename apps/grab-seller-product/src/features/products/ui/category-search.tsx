@@ -10,18 +10,31 @@ import { ComponentPropsWithoutRef } from "react";
 export type CategoryPickerProps = {
   onChange: (category: Category) => void;
   value: string;
+  c2cOnly?: boolean;
+  allowEmptySearch?: boolean;
 };
 
 export default function CategorySearch({
   value,
   onChange,
+  c2cOnly = false,
+  allowEmptySearch = false,
   ...inputProps
 }: ComponentPropsWithoutRef<typeof Input> & CategoryPickerProps) {
   const link = useCatalogLink("searchCategoryLeaves");
   const [query, setQuery] = useState<string>(value);
-  const { data, isLoading } = useCategoryLeaveSearch(link, query);
+  const { data, isLoading } = useCategoryLeaveSearch(link, query, {
+    c2cOnly,
+    allowEmptySearch,
+  });
 
-  const leaves = data?._embedded?.categoryResponseList ?? data?.leaves ?? [];
+  const rawLeaves = data?._embedded?.categoryResponseList ?? data?.leaves ?? [];
+  const leaves = rawLeaves.filter(
+    (leaf) =>
+      leaf.active !== false &&
+      leaf.listingAllowed !== false &&
+      (!c2cOnly || (leaf.listingRestriction ?? "OPEN") === "OPEN"),
+  );
   const items: DisplayItem[] = leaves.map((leaf) => ({
     id: leaf.id,
     name: leaf.name,
@@ -46,8 +59,8 @@ export default function CategorySearch({
             {...inputProps}
             {...props}
             type="text"
-            placeholder="Search category"
-            id="category-search"
+            placeholder={c2cOnly ? "Search eligible category" : "Search category"}
+            id={inputProps.id ?? "category-search"}
             className="pl-9"
           />
         </div>

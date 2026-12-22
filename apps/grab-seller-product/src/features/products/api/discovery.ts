@@ -18,6 +18,11 @@ export async function fetchCatalogRoot(
     self: resolveLink(response._links, SellerApiLinks.discovery.self),
     searchProducts: resolveLink(response._links, SellerApiLinks.product.searchProducts),
     getProduct: resolveLink(response._links, SellerApiLinks.product.getProduct),
+    getQuickListing: resolveLink(response._links, SellerApiLinks.product.getQuickListing),
+    getQuickListingContext: resolveLink(
+      response._links,
+      SellerApiLinks.product.getQuickListingContext,
+    ),
     getVariant: resolveLink(response._links, SellerApiLinks.product.getVariant),
     createProduct: resolveLink(response._links, SellerApiLinks.product.createProduct),
     createProductMediaUpload: resolveLink(

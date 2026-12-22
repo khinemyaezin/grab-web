@@ -5,11 +5,13 @@ export const DEFAULT_PRODUCT_FORM_VALUE: ProductFormValue = {
     name: "",
     slug: "",
     condition: "NEW",
+    conditionNote: "",
     category: null,
     status: "DRAFT",
     variants: [],
     standaloneVariant: {
       sku: "",
+      barcode: "",
       manageInventory: false,
       mediaIds: [],
       thumbnailMediaId: null,

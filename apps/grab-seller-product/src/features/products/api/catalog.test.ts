@@ -49,3 +49,36 @@ describe("catalogService.searchProducts", () => {
     expect(result._embedded?.productSummaryResponseList?.[0]?.productId).toBe("prod-1");
   });
 });
+
+describe("catalogService quick-listing endpoints", () => {
+  it("fetches quick-listing context via GET", async () => {
+    const followLink = vi.fn().mockResolvedValue({
+      provisioningReadiness: "READY",
+      currencyCode: "MMK",
+      currencyScale: 0,
+      homeDispatchRouted: true,
+    });
+    const api = { followLink } as unknown as PlatformApiClient;
+    const link = { href: "/api/v1/products/quick-listing-context" };
+
+    const result = await catalogService.getQuickListingContext(api, link);
+
+    expect(followLink).toHaveBeenCalledWith(link, "GET", undefined, undefined, undefined);
+    expect(result.provisioningReadiness).toBe("READY");
+  });
+
+  it("fetches quick-listing detail via GET", async () => {
+    const followLink = vi.fn().mockResolvedValue({
+      quickListingSupported: true,
+      productId: "prod-1",
+      title: "Vintage Camera",
+    });
+    const api = { followLink } as unknown as PlatformApiClient;
+    const link = { href: "/api/v1/products/prod-1/quick-listing" };
+
+    const result = await catalogService.getQuickListing(api, link);
+
+    expect(followLink).toHaveBeenCalledWith(link, "GET", undefined, undefined, undefined);
+    expect(result.productId).toBe("prod-1");
+  });
+});

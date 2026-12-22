@@ -4,9 +4,9 @@ import { Button } from "@khinemyaezin/seller-ui/components/button";
 import { ButtonGroup } from "@khinemyaezin/seller-ui/components/button-group";
 import { QueryState } from "@khinemyaezin/seller-ui/components/query-state";
 import { ArrowLeftIcon } from "lucide-react";
+import ProductActionsMenu from "@/features/products/ui/product-actions-menu";
 import { useProductEdit } from "./use-product-edit";
 import ProductEditForm from "./product-edit-form";
-import ProductActionsMenu from "./product-edit-actions";
 import { formatLoadError } from "@/features/products/lib/error-formatter";
 import type { ProductLifecycleEvent } from "@/features/products/types";
 
